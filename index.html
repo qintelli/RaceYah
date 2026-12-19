@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race Yah</title>
+<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Similar to virtual race and Strava-style challenge apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0e1c);--ink:light-dark(#0b1030,#eef1ff);--mute:light-dark(#525a7a,#a3abcc);--blue:light-dark(#1c37e6,#1a2bb0);--ice:light-dark(#eaefff,#161d3a);--line:light-dark(#d6ddf5,#26305a);--hot:#ff5b2e;--card:light-dark(#fff,#10162c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.01em}
+h2{font-size:clamp(32px,6vw,46px)}
+.w{max-width:1240px;margin:0 auto;padding:0 18px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{background:var(--hot);color:#fff}.ghost{background:transparent;border:2px solid currentColor}
+.sec{padding:44px 0}.lead{color:var(--mute);max-width:62ch;margin:8px 0 20px}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff}
+.top{display:flex;align-items:center;gap:12px;height:64px}
+.logo{display:flex;align-items:center;gap:8px;font:28px Anton,sans-serif;letter-spacing:.03em;white-space:nowrap;flex:none}
+.top .sp{flex:1}
+.grp{font-size:13px;opacity:.85;text-align:right;line-height:1.3}
+</style>
+<header>
+ <div class="w top">
+  <div class="logo"><svg width="34" height="26" viewBox="0 0 34 26"><path d="M0 26 12 6l5 8 5-10 12 22z" fill="#fff"/><path d="M19.5 9 22 4l2.6 5.2-2.6 1.6z" fill="#ff5b2e"/></svg>RACE YAH</div>
+  <span class="sp"></span>
+  <span class="grp" id="grpName">Saturday Grinders · 6 mates</span>
+ </div>
+</header>
+
+<style>
+.hero{background:var(--blue);color:#fff;padding:8px 0 26px}
+.hero h1{font-size:clamp(40px,9vw,72px)}
+.tag{opacity:.85;margin:6px 0 14px;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 10px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font:clamp(26px,5vw,38px) Anton,sans-serif;line-height:1.1}
+.stats span{font-size:13px;opacity:.8}
+#prof{width:100%;height:clamp(260px,42vw,380px);display:block;border-radius:16px;background:rgba(255,255,255,.07)}
+#prof[hidden],#mapBox[hidden]{display:none}
+#mapBox{position:relative;height:clamp(340px,58vw,560px);border-radius:16px;overflow:hidden;background:#050817;touch-action:none}
+#globe{width:100%;height:100%;display:block;cursor:grab}
+.mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.mapctl button{background:rgba(8,12,30,.72);color:#fff;min-height:40px;font-size:14px;padding:0 12px}
+.mapctl button[aria-pressed=true]{background:#ff5b2e}
+.maplbl{position:absolute;left:12px;bottom:10px;right:12px;font-size:13px;color:#fff;opacity:.85;pointer-events:none}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.ctl select{background:rgba(255,255,255,.14);border:0;border-radius:12px;min-height:44px;padding:0 12px;color:#fff}
+.ctl select option{color:#0b1030}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:12px;padding:3px}
+.seg button{min-height:38px;background:transparent;color:inherit;font-weight:600;padding:0 14px;border-radius:9px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--blue)}
+.hero .btn{margin-left:auto}
+</style>
+<section class="hero" id="race">
+ <div class="w">
+  <h1 id="cName">Race up Everest</h1>
+  <p class="tag" id="cTag"></p>
+  <div class="stats" id="stats"></div>
+  <div id="mapBox"><canvas id="globe" aria-label="3D globe with the route and racer positions. Drag to spin, scroll or pinch to zoom."></canvas>
+   <div class="mapctl"><button id="gFly">Route</button><button id="gMe">Follow me</button><button id="gWorld">Globe</button></div>
+   <div class="maplbl" id="mapLbl">Loading the globe…</div></div>
+  <svg id="prof" hidden role="img" aria-label="Elevation profile with racer positions"></svg>
+  <div class="ctl">
+   <div class="seg" id="viewSeg"><button data-v="map" aria-pressed="true">Map</button><button data-v="profile">Profile</button></div>
+   <div class="seg" id="modeSeg"><button data-m="race" aria-pressed="true">Race mates</button><button data-m="team">Team</button><button data-m="solo">Solo</button></div>
+   <select id="sportSel" aria-label="Sport rule"></select>
+   <button class="btn" id="logJump">Log workout</button>
+  </div>
+  <p class="note" style="color:#fff;opacity:.8;margin-top:10px"><span id="syncNote"></span> Sample mates and workouts for the demo. Routes and heights are approximate.</p>
+ </div>
+</section>
+
+<style>
+.lbhead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.seg2{display:inline-flex;background:var(--ice);border-radius:12px;padding:3px}
+.seg2 button{background:transparent;min-height:38px;font-weight:600;border-radius:9px}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:grid;grid-template-columns:30px 36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rk{font:22px Anton,sans-serif;color:var(--mute)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+.nm{font-weight:700;display:flex;gap:8px;align-items:baseline}.nm small{font-weight:500;color:var(--mute);font-size:13px}
+.bar{height:10px;background:var(--ice);border-radius:6px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.val{text-align:right;font-weight:800}.val small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.me{background:linear-gradient(90deg,rgba(255,91,46,.10),transparent)}
+</style>
+<style>
+#rulesSec{padding:26px 0 0}
+.rb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;background:var(--ice);border-radius:18px;padding:18px}
+@media(max-width:820px){.rb{grid-template-columns:minmax(0,1fr)}}
+.rb h3{font-size:26px}
+.tg{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.tg input{width:22px;height:22px;accent-color:var(--hot)}
+.rb select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 10px;max-width:100%}
+.share{display:flex;flex-direction:column;gap:10px}
+.wa{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:#1fa855;color:#fff;font-weight:700;text-decoration:none}
+.msg{background:var(--card);border-radius:12px;padding:12px;font-size:14px;white-space:pre-wrap}
+</style>
+<section id="rulesSec">
+ <div class="w"><div class="rb">
+  <div><h3>Race rules</h3><p class="note" id="ruleVer" style="margin:2px 0 8px"></p><div id="ruleBox"></div></div>
+  <div class="share"><h3>Share</h3><div class="msg" id="msg"></div>
+   <a class="wa" id="waUp" target="_blank" rel="noopener">Send update on WhatsApp</a>
+   <a class="wa" id="waInv" target="_blank" rel="noopener" style="background:transparent;color:#1fa855;border:2px solid #1fa855">Invite mates on WhatsApp</a>
+   <button class="ghost" id="cpy" type="button">Copy update</button></div>
+ </div></div>
+</section>
+
+<style>
+#postcards{padding-top:34px}
+.pcs{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.pc{flex:0 0 min(86%,380px);scroll-snap-align:start;background:var(--ice);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pc svg{display:block;width:100%;height:auto}
+.pc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.pc p{margin:0;font-size:15px}
+.pc .acts{display:flex;gap:8px;margin-top:auto}.pc .acts>*{flex:1}
+.pc.lock{opacity:.6}
+.pnav{display:flex;gap:8px}.pnav button{background:var(--ice)}
+.ov{position:fixed;inset:0;background:rgba(5,8,23,.62);display:grid;place-items:center;z-index:9;padding:16px}
+.ov[hidden]{display:none}
+.dlg{background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;max-width:540px;width:100%;max-height:90vh;overflow:auto}
+.dlg h3{font-size:32px}
+.hct{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+.hct td,.hct th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.hct td:not(:first-child),.hct th:not(:first-child){text-align:right}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:2px solid var(--line);border-radius:14px;margin-top:8px;cursor:pointer}
+.opt input{width:22px;height:22px;accent-color:var(--hot);flex:none;margin-top:2px}
+.opt:has(input:checked){border-color:var(--hot)}
+</style>
+<section id="postcards">
+ <div class="w">
+  <div class="lbhead"><h2>Postcards</h2><div class="pnav"><button id="pcPrev" aria-label="Previous postcard">‹</button><button id="pcNext" aria-label="Next postcard">›</button></div></div>
+  <p class="lead" style="margin-top:0">Every checkpoint you pass sends you a postcard with a fact about the place. Send it to the group on WhatsApp.</p>
+  <div class="pcs" id="pcs"></div>
+ </div>
+</section>
+
+<div class="ov" id="hcOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hcTitle">
+ <h3 id="hcTitle">Start the race</h3>
+ <p style="margin:6px 0 0">Handicaps let everyone race against their own fitness. Each racer's baseline is their average weekly credit over the last 3 weeks. The suggestion scales everyone to the group's middle racer, between ×0.6 and ×1.8.</p>
+ <table class="hct"><thead><tr><th>Racer</th><th>Weekly baseline</th><th>Handicap</th></tr></thead><tbody id="hcBody"></tbody></table>
+ <label class="opt"><input type="radio" name="hcOn" id="hcYes" value="1"><span><b>Race with handicaps</b><br><span class="note">Best when fitness levels differ. Multipliers lock when the race starts.</span></span></label>
+ <label class="opt"><input type="radio" name="hcOn" id="hcNo" value="0"><span><b>Straight race</b><br><span class="note">Everyone's credit counts as it is.</span></span></label>
+ <div style="display:flex;gap:10px;margin-top:16px"><button class="ghost" id="hcCancel" type="button" style="flex:1">Cancel</button><button class="btn" id="hcGo" type="button" style="flex:2">Start race</button></div>
+</div></div>
+
+<section class="sec" id="board">
+ <div class="w">
+  <div class="lbhead"><h2>Leaderboard</h2>
+   <div class="seg2" id="lbSeg"><button data-l="group" aria-pressed="true">My group</button><button data-l="global">Global</button></div></div>
+  <div id="lb"></div>
+  <p class="note" id="lbNote"></p>
+ </div>
+</section>
+
+<style>
+#challenges{background:var(--ice)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent;text-align:left;font-weight:400;min-height:0}
+.card[aria-pressed=true]{border-color:var(--hot)}
+.card h3{font-size:26px}
+.card svg{width:100%;height:64px;display:block;margin:4px 0}
+.card .meta{font-size:13px;color:var(--mute)}
+.ai{background:var(--blue);color:#fff;border-radius:18px;padding:20px;margin-top:18px}
+.ai h3{font-size:30px}
+.ai form{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ai input{flex:1 1 240px;min-height:48px;border-radius:12px;border:0;padding:0 14px;color:#0b1030;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{background:rgba(255,255,255,.16);color:#fff;font-weight:500;min-height:36px;border-radius:20px;font-size:14px}
+#aiOut{margin-top:10px;font-size:14px;min-height:1.4em}
+</style>
+<section class="sec" id="challenges">
+ <div class="w">
+  <h2>Pick a challenge</h2>
+  <p class="lead">Every challenge has a real-world route with its own relief map. Tap one to make it your group's race.</p>
+  <div class="grid" id="cards"></div>
+  <div class="ai">
+   <h3>Dream one up</h3>
+   <p style="margin:4px 0 0;opacity:.85">Describe any epic and AI builds the route, target, metric and elevation profile.</p>
+   <form id="aiForm"><input id="aiIn" placeholder="e.g. Swim the English Channel" aria-label="Describe a challenge"><button class="btn" id="aiBtn">Generate</button></form>
+   <div class="chips" id="aiChips"></div>
+   <div id="aiOut" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.logwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:820px){.logwrap{grid-template-columns:minmax(0,1fr)}}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f label{display:flex;flex-direction:column;font-size:14px;font-weight:600;gap:4px}
+.f .full{grid-column:1/-1}
+.f input,.f select{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 12px}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:0 0 18px}
+.sc{background:var(--ice);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.sc b{display:flex;align-items:center;gap:8px}.sc b i{width:10px;height:10px;border-radius:50%;background:#9aa3c0;flex:none}
+.sc b i.on{background:#1fa855}.sc b i.warn{background:#ff9f1a}
+.sc span{font-size:13px;color:var(--mute)}
+.sc button{min-height:40px;background:var(--card);border:2px solid var(--line);font-size:14px}
+.prev{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px}
+.prev .big{font:clamp(44px,8vw,64px) Anton,sans-serif;line-height:1}
+.prev .ln{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(128,128,160,.3)}
+.recent .row{grid-template-columns:minmax(0,1fr) auto}
+</style>
+<section class="sec" id="log">
+ <div class="w">
+  <h2>Log a workout</h2>
+  <p class="lead">Sync from your watch or app, or enter it by hand. The score updates as you type. Every source shows when it last synced, and reconnecting fills in any days it missed.</p>
+  <div class="src" id="srcs"></div>
+  <div class="logwrap">
+   <form class="f" id="logForm">
+    <label class="full">Sport<select id="lSport"></select></label>
+    <label id="kmL">Distance (km)<input id="lKm" type="number" inputmode="decimal" min="0" step="0.1" value="10"></label>
+    <label id="stL" hidden>Steps<input id="lSteps" type="number" inputmode="numeric" min="0" step="100" value="12000"></label>
+    <label>Duration (min)<input id="lMin" type="number" inputmode="numeric" min="0" value="60"></label>
+    <label id="upL">Ascent (m)<input id="lUp" type="number" inputmode="numeric" min="0" value="250"></label>
+    <label id="dnL">Descent (m)<input id="lDn" type="number" inputmode="numeric" min="0" value="250"></label>
+    <button class="btn full" id="lSave">Add to my races</button>
+   </form>
+   <div class="prev" id="prev"></div>
+  </div>
+  <div class="recent" style="margin-top:22px"><h3 style="font-size:24px;margin-bottom:6px">My recent workouts</h3><div id="recent"></div></div>
+ </div>
+</section>
+
+<style>
+#scoring{background:var(--ink);color:var(--bg)}
+#scoring .lead{color:inherit;opacity:.8}
+.fx{font:clamp(18px,3vw,24px)/1.4 "Inter Tight",sans-serif;font-weight:700;background:rgba(128,140,255,.16);border-radius:14px;padding:14px 16px;margin:10px 0}
+.fx em{color:var(--hot);font-style:normal}
+.tbl{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+.tbl th,.tbl td{padding:10px 8px;border-bottom:1px solid rgba(128,140,200,.3);text-align:left}
+.tbl td:not(:first-child),.tbl th:not(:first-child){text-align:right}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.rules li{margin:6px 0}
+</style>
+<section class="sec" id="scoring">
+ <div class="w">
+  <h2>How scoring stays fair</h2>
+  <p class="lead">Every workout converts into the race's currency with published rules. Each scored activity shows its actual distance, climb, multiplier, bonus and credit, so nobody has to trust a black box.</p>
+  <div class="two">
+   <div>
+    <h3 style="font-size:26px">Distance races (credited km)</h3>
+    <div class="fx">V = <em>F</em> × ( D + min( <em>E</em> × H ÷ 100 , <em>C</em> × D ) )</div>
+    <p style="margin:0;opacity:.85">D is actual km, H is positive climb in m, F the sport multiplier, E the km credited per 100 m climbed, and C the climb cap (50% of D by default).</p>
+    <h3 style="font-size:26px;margin-top:18px">Climb races (vertical metres)</h3>
+    <div class="fx">VM = ascent × <em>climb</em> + descent × <em>down</em> + km × <em>flat</em></div>
+    <ul class="rules">
+     <li>Single-sport races skip the multipliers: every km or metre counts 1:1.</li>
+     <li>Running is set at 1.2: a walk and a run over the same distance burn similar energy, so the run gets a modest edge for intensity, not 50% more.</li>
+     <li>Distance races never credit descents. Climb races credit them at a lower rate only if the organiser keeps that rule on.</li>
+     <li>Steps convert at 1,300 to the km, and are never counted again on top of a synced workout.</li>
+     <li>Rules are frozen at the start. Suspect entries are flagged for the organiser, with an audit trail, not auto-rejected.</li>
+    </ul>
+   </div>
+   <div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Sport</th><th>F</th><th>E</th><th>Climb</th><th>Down</th><th>Flat /km</th></tr></thead><tbody id="spTbl"></tbody></table></div>
+    <h3 style="font-size:24px;margin-top:22px">Worked examples</h3>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Activity</th><th>Actual</th><th>Credited km</th></tr></thead><tbody id="exTbl"></tbody></table></div>
+    <p class="note" style="color:inherit;opacity:.7">Computed live by the app's scoring engine with the mixed-sport preset, climb bonus on and the 50% cap. These are the spec's acceptance tests, with the run multiplier at 1.2 (the spec had 1.5).</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.ints{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.int{border:2px solid var(--line);border-radius:18px;padding:16px}
+.int b{font-size:18px}.int p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;margin-left:6px}
+.ok{background:#d9f7e4;color:#0b5a2a}.warn{background:#ffe2d8;color:#9a2a08}
+</style>
+<section class="sec" id="sync">
+ <div class="w">
+  <h2>Where workouts come from</h2>
+  <p class="lead">How each source plugs in for the real build.</p>
+  <div class="ints" id="ints"></div>
+ </div>
+</section>
+
+<style>
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav.bot div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:640px;margin:0 auto}
+nav.bot a{display:flex;align-items:center;justify-content:center;min-height:60px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none}
+nav.bot a.on{color:var(--hot)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--hot);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6;max-width:90vw}
+</style>
+<nav class="bot"><div><a href="#race" class="on">Race</a><a href="#challenges">Challenges</a><a href="#log">Log</a><a href="#scoring">Scoring</a></div></nav>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-ZA');
+
+// Sport weights: climb, down, flat (VM per km), pace (EK per km)
+// F: distance multiplier, E: km credit per 100 m climbed (distance races). c, d, f: climb, descent and flat-km weights (vertical races)
+const SP={run:{n:'Run / trail',F:1.2,Ft:'1.2',E:1,c:1,d:.25,f:10},walk:{n:'Walk / hike',F:1,Ft:'1',E:1,c:1,d:.25,f:10},cycle:{n:'Road cycling',F:1/3,Ft:'1/3',E:1,c:.5,d:0,f:2},mtb:{n:'Mountain biking',F:.5,Ft:'0.5',E:1,c:.6,d:0,f:3},swim:{n:'Swimming',F:4,Ft:'4',E:0,c:0,d:0,f:40},row:{n:'Paddle / row',F:1.5,Ft:'1.5',E:0,c:0,d:0,f:8},steps:{n:'Steps',F:1,Ft:'1 per 1,300',E:0,c:1,d:.25,f:10}};
+const DEF={climb:true,cap:true,capC:.5,down:true,flat:true,format:'journey'};
+
+const BASE=[
+ {id:'everest',name:'Race up Everest',tag:'Sea level to the summit. Every metre you climb lifts you up the mountain.',metric:'vert',target:8849,sport:'any',kind:'land',
+  pts:[[0,0,'Bay of Bengal',[88.1,21.65]],[.15,1400,'Kathmandu',[85.32,27.71]],[.25,2860,'Lukla',[86.73,27.69]],[.33,3440,'Namche',[86.71,27.81]],[.45,4410,'Dingboche',[86.83,27.89]],[.55,5364,'Base Camp',[86.853,28.002]],[.64,6065,'Camp 1',[86.885,27.985]],[.72,6400,'Camp 2',[86.905,27.978]],[.82,7162,'Camp 3',[86.918,27.974]],[.9,7950,'Camp 4',[86.932,27.973]],[1,8849,'Summit',[86.925,27.988]]]},
+ {id:'kili',name:'Kilimanjaro',tag:'From the Indian Ocean to Uhuru Peak, the roof of Africa.',metric:'vert',target:5895,sport:'any',kind:'land',
+  pts:[[0,0,'Indian Ocean',[39.1,-5.07]],[.25,890,'Moshi',[37.34,-3.35]],[.36,1860,'Marangu Gate',[37.52,-3.24]],[.5,2720,'Mandara Hut',[37.53,-3.2]],[.65,3720,'Horombo Hut',[37.49,-3.13]],[.8,4700,'Kibo Hut',[37.38,-3.09]],[.92,5685,"Gilman's Point",[37.367,-3.07]],[1,5895,'Uhuru Peak',[37.355,-3.076]]]},
+ {id:'atlantic',name:'Row the Atlantic',tag:'La Gomera to Antigua. 4,800 km of open ocean above the Mid-Atlantic Ridge.',metric:'dist',target:4800,sport:'any',kind:'ocean',
+  pts:[[0,0,'La Gomera',[-17.24,28.09]],[250,-3600,'',[-19.5,27.2]],[900,-5000,'Canary Basin',[-25,25.5]],[1800,-4300,'',[-33,22]],[2500,-2300,'Mid-Atlantic Ridge',[-40,19.8]],[3100,-4600,'',[-46,18.6]],[4000,-5700,'Nares Plain',[-55,17.6]],[4650,-1500,'',[-60.5,17.2]],[4800,0,'Antigua',[-61.8,17.07]]]},
+ {id:'africa',name:'Walk the length of Africa',tag:'Cape Town to Cairo, over the highveld, the Rift and down the Nile.',metric:'dist',target:10500,sport:'any',kind:'land',
+  pts:[[0,0,'Cape Town',[18.42,-33.92]],[460,850,'Beaufort West',[22.58,-32.35]],[1400,1753,'Johannesburg',[28.05,-26.2]],[2500,1490,'Harare',[31.05,-17.83]],[3000,1279,'Lusaka',[28.28,-15.42]],[5300,1795,'Nairobi',[36.82,-1.29]],[6900,2355,'Addis Ababa',[38.75,9.03]],[8500,381,'Khartoum',[32.53,15.5]],[9600,194,'Aswan',[32.9,24.09]],[10500,23,'Cairo',[31.24,30.04]]]},
+ {id:'world',name:'Race around the world',tag:'One lap of the equator: jungle, rift valleys, oceans and the Andes.',metric:'dist',target:40075,sport:'any',kind:'land',
+  pts:[[9.45,0,'Libreville'],[20,500,'Congo Basin'],[36.5,1900,'Great Rift'],[43,0,'Indian Ocean'],[101,900,'Sumatra'],[113,600,'Borneo'],[130,0,'Pacific'],[200,0,''],[260,0,''],[281.5,2850,'Quito'],[282.5,3800,'Andes'],[290,120,'Amazon'],[309,0,'Macap\u00e1'],[330,0,'Atlantic'],[369.45,0,'Libreville']].map((p,i,a)=>[i===a.length-1?40075:Math.round((p[0]-9.45)*111.32),p[1],p[2],[((p[0]+180)%360)-180,0]])},
+ {id:'comrades',name:'Comrades up run',tag:'Durban to Pietermaritzburg. 87 km of hills that break legends.',metric:'dist',target:87,sport:'run',kind:'land',
+  pts:[[0,10,'Durban',[31.02,-29.86]],[17,450,'Cowies Hill',[30.88,-29.83]],[33,560,'Fields Hill',[30.83,-29.8]],[45,700,'Botha\u2019s Hill',[30.74,-29.75]],[56,580,'Drummond',[30.7,-29.75]],[67,820,'Cato Ridge',[30.59,-29.73]],[80,810,'Polly Shorts',[30.43,-29.64]],[87,640,'PMB',[30.38,-29.6]]]}
+];
+
+const MATES=[
+ {id:'me',n:'You',col:'#ff5b2e',mix:['run','run','cycle','walk']},
+ {id:'th',n:'Thabo M',col:'#00b39b',mix:['run','run','run','walk']},
+ {id:'le',n:'Lerato K',col:'#ffb800',mix:['cycle','cycle','run']},
+ {id:'pi',n:'Pieter V',col:'#8a5cff',mix:['walk','mtb','run']},
+ {id:'ai',n:'Aisha N',col:'#ff4fa3',mix:['swim','run','row']},
+ {id:'si',n:'Sipho D',col:'#4fc3ff',mix:['steps','steps','walk']}
+];
+const GLOBAL=[['Kenji O','JP',1.08],['Marta R','ES',1.02],['Lindiwe Z','ZA',.96],['Liam B','IE',.91],['Ana P','BR',.88],['Tomas H','CZ',.83],['Grace W','KE',.79],['Noah S','NZ',.74],['Priya R','IN',.66],['Jonas E','NO',.61],['Chloe D','FR',.55],['Ahmed F','EG',.49]];
+
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gen(m,seed){const r=rng(seed),out=[];const R=(a,b)=>a+r()*(b-a);
+ const N=6+Math.floor(r()*8);for(let i=0;i<N;i++){const sp=m.mix[Math.floor(r()*m.mix.length)];let w={sport:sp,ago:Math.floor(R(0,21)),min:0,km:0,up:0,dn:0,steps:0,src:['Garmin','Apple Health','Health Connect'][Math.floor(r()*3)]};
+  if(sp==='run'){w.km=R(6,18);w.up=w.km*R(8,45);w.min=w.km*R(5,6.5)}
+  if(sp==='walk'){w.km=R(6,16);w.up=w.km*R(30,90);w.min=w.km*R(11,15)}
+  if(sp==='cycle'){w.km=R(30,95);w.up=w.km*R(6,16);w.min=w.km*R(2,2.8)}
+  if(sp==='mtb'){w.km=R(18,45);w.up=w.km*R(15,30);w.min=w.km*R(3.5,5)}
+  if(sp==='swim'){w.km=R(1.5,3.5);w.min=w.km*R(20,28)}
+  if(sp==='row'){w.km=R(5,12);w.min=w.km*R(4.5,5.5)}
+  if(sp==='steps'){w.steps=R(9000,19000);w.up=Math.round(R(6,30))*3;w.min=w.steps/110}
+  w.dn=w.up*R(.85,1);out.push(w)}
+ return out}
+MATES.forEach((m,i)=>m.w=gen(m,i*977+31));
+
+function kmOf(w){return w.sport==='steps'?w.steps/1300:w.km}
+function rules(c){return{...DEF,...(st.rules[c.id]||{})}}
+function parts(w,c){const s=SP[w.sport],D=kmOf(w),H=w.up||0,dn=w.dn||0,nat=c.sport!=='any',R=rules(c);
+ if(nat&&!(c.sport===w.sport||(c.sport==='walk'&&w.sport==='steps')))return{v:0,no:1};
+ if(c.metric==='vert'){const a=H*(nat?1:s.c),b=R.down?dn*s.d:0,f=R.flat?D*s.f:0;let v=a+b+f;if(w.manual)v=Math.min(v,3000);return{v,a,b,f,s,D,H,dn,nat,R}}
+ const F=nat?1:s.F,E=R.climb&&w.sport!=='steps'?(nat?Math.min(1,s.E):s.E):0,raw=E*H/100,B=R.cap?Math.min(raw,R.capC*D):raw;
+ return{v:F*(D+B),F,E,raw,B,D,H,s,nat,R}}
+function score(w,c){return parts(w,c).v}
+
+let st={cur:'everest',mode:'race',lb:'group',logs:[],custom:[],rules:{},hc:{},sync:{}};
+try{const s=JSON.parse(localStorage.getItem('peakrace1')||'null');if(s)st={...st,...s,rules:s.rules||{},hc:s.hc||{},sync:s.sync||{}}}catch(e){}
+const H=window.claude?.hot;
+function save(){try{localStorage.setItem('peakrace1',JSON.stringify(st))}catch(e){}}
+H?.snapshot?.(()=>st);
+const all=()=>BASE.concat(st.custom);
+const ch=()=>all().find(c=>c.id===st.cur)||BASE[0];
+const unit=c=>c.metric==='vert'?'m':'km';
+function myW(){return MATES[0].w.concat(st.logs)}
+function hcOn(c){const h=st.hc[c.id];return!!(h&&h.on)}
+function baselines(c){return MATES.map((m,i)=>{const W=i?m.w:myW();return{id:m.id,n:m.n,col:m.col,b:W.filter(w=>w.ago<21).reduce((a,w)=>a+score(w,c),0)/3}})}
+function suggest(c){const B=baselines(c),pos=B.map(x=>x.b).filter(x=>x>0).sort((a,b)=>a-b),med=pos.length?pos[Math.floor(pos.length/2)]:0,f={};
+ B.forEach(x=>f[x.id]=x.b>0&&med>0?Math.round(Math.min(1.8,Math.max(.6,med/x.b))*20)/20:1);return{B,f}}
+function totals(c,raw){const h=!raw&&hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=i?m.w:myW(),k=h?(h[m.id]||1):1;
+ return{...m,k,v:k*W.reduce((a,w)=>a+score(w,c),0),rate:k*W.filter(w=>w.ago<14).reduce((a,w)=>a+score(w,c),0)/14}})}
+function eta(m,c){if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No recent activity';const d=new Date();d.setDate(d.getDate()+Math.ceil((c.target-m.v)/m.rate));return'Est. finish '+d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}
+const fv=(c,v)=>c.metric==='vert'?fmt(v):(v<1000?v.toFixed(1):fmt(v));
+
+// profile geometry: normalised x 0..1
+function norm(c){return c.pts.map(p=>[c.metric==='vert'?p[0]:p[0]/c.target,p[1],p[2],p[3]])}
+function elevAt(P,x){for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+t*(b[1]-a[1])}return P[P.length-1][1]}
+function xOf(c,P,v){if(c.metric==='dist')return Math.min(v/c.target,1);
+ if(v>=c.target)return 1;for(let i=1;i<P.length;i++)if(v<=P[i][1]){const a=P[i-1],b=P[i],t=(v-a[1])/((b[1]-a[1])||1);return a[0]+t*(b[0]-a[0])}return 1}
+
+function draw(){const svg=$('prof'),W=svg.clientWidth||600,Ht=svg.clientHeight||300,c=ch(),P=norm(c),oc=c.kind==='ocean';
+ const L=14,Rr=14,T=58,B=26;let lo=Math.min(0,...P.map(p=>p[1])),hi=Math.max(...P.map(p=>p[1]));if(oc)hi=900;if(hi-lo<200)hi=lo+400;
+ const X=x=>L+x*(W-L-Rr),Y=e=>T+(1-(e-lo)/(hi-lo))*(Ht-T-B);
+ let line=P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(''),g='';
+ if(oc){g+=`<rect x="${L}" y="${Y(0)}" width="${W-L-Rr}" height="${Ht-B-Y(0)}" fill="#3d6bff" opacity=".45"/>`;
+  g+=`<path d="${line}L${X(1)} ${Ht-B}L${X(0)} ${Ht-B}Z" fill="#0b1550"/><line x1="${L}" x2="${W-Rr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#fff" stroke-width="2"/>`}
+ else g+=`<path d="${line}L${X(1)} ${Ht-B}L${X(0)} ${Ht-B}Z" fill="#fff" opacity=".95"/><path d="${line}" fill="none" stroke="#fff" stroke-width="3"/>`;
+ let lastX=-99;P.forEach((p,i)=>{if(!p[2])return;const x=X(p[0]),last=i===P.length-1;if(x-lastX<70&&!last)return;if(last&&x-lastX<50)return;lastX=x;
+  const anc=i===0?'start':last?'end':'middle';g+=`<text x="${x}" y="${Ht-8}" fill="#fff" font-size="12" text-anchor="${anc}" opacity=".85">${esc(p[2])}</text>`;
+  if(!oc)g+=`<circle cx="${x}" cy="${Y(p[1])}" r="3" fill="${'#1c37e6'}"/>`});
+ const tots=totals(c);let mk=st.mode==='team'?[{n:'Team',col:'#ff5b2e',v:tots.reduce((a,t)=>a+t.v,0),id:'me'}]:st.mode==='solo'?[tots[0]]:tots;
+ mk=mk.map(m=>{const x=xOf(c,P,m.v);return{...m,x:X(x),y:oc?Y(0):Y(elevAt(P,x))}}).sort((a,b)=>a.x-b.x);
+ const bxs=[];mk.sort((a,b)=>(b.id==='me')-(a.id==='me')).forEach(m=>{const w=m.n.split(' ')[0].length*7.5+8;for(m.l=0;m.l<8;m.l++){const y=m.y-24-m.l*17,bx=[m.x-w/2,y-12,w,15];if(!bxs.some(q=>bx[0]<q[0]+q[2]&&q[0]<bx[0]+bx[2]&&bx[1]<q[1]+q[3]&&q[1]<bx[1]+bx[3])){bxs.push(bx);break}}});
+ mk.reverse().forEach(m=>{const ly=m.y-24-m.l*17,me=m.id==='me';
+  g+=`<line x1="${m.x}" x2="${m.x}" y1="${m.y-13}" y2="${ly+4}" stroke="${m.col}" stroke-width="2"/>`;
+  g+=`<text x="${Math.min(Math.max(m.x,30),W-30)}" y="${ly}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle" paint-order="stroke" stroke="${'#1c37e6'}" stroke-width="4">${esc(m.n.split(' ')[0])}</text>`;
+  g+=`<circle cx="${m.x}" cy="${m.y}" r="${me?11:9}" fill="${m.col}" stroke="#fff" stroke-width="${me?4:2.5}"/>`});
+ svg.setAttribute('viewBox',`0 0 ${W} ${Ht}`);svg.innerHTML=g}
+
+function mini(c){const P=norm(c),oc=c.kind==='ocean',W=260,Ht=64;let lo=Math.min(0,...P.map(p=>p[1])),hi=Math.max(...P.map(p=>p[1]));if(oc)hi=600;if(hi-lo<200)hi=lo+400;
+ const X=x=>x*W,Y=e=>4+(1-(e-lo)/(hi-lo))*(Ht-6);const d=P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+ return `<svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none">${oc?`<rect x="0" y="${Y(0)}" width="${W}" height="${Ht}" fill="#3d6bff" opacity=".35"/>`:''}<path d="${d}L${W} ${Ht}L0 ${Ht}Z" fill="${oc?'#0b1550':'#1c37e6'}"/></svg>`}
+
+function hero(){const c=ch(),u=unit(c),t=totals(c),me=t[0],sorted=[...t].sort((a,b)=>b.v-a.v),rank=sorted.findIndex(x=>x.id==='me')+1,team=t.reduce((a,x)=>a+x.v,0);
+ $('cName').textContent=c.name;$('cTag').textContent=c.tag;
+ const v=st.mode==='team'?team:me.v,P=norm(c),x=xOf(c,P,v),here=[...P].filter(p=>p[2]&&p[0]<=x+1e-9).pop();
+ const s=[[fmt(Math.min(v,c.target))+' '+u,st.mode==='team'?'Team total':'Your '+(c.metric==='vert'?'vertical':'credited km')+(hcOn(c)?' (×'+me.k+' handicap)':'')],[Math.min(100,v/c.target*100).toFixed(1)+'%','of '+fmt(c.target)+' '+u],[here?esc(here[2]):'Start','Last checkpoint']];
+ if(st.mode==='race')s.push([rank+' of '+t.length,sorted[0].id==='me'?'Leading':'Gap '+fmt(sorted[0].v-me.v)+' '+u]);
+ $('stats').innerHTML=s.map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+ $('sportSel').innerHTML=[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${c.sport===k?'selected':''}>${n}</option>`).join('');
+ document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
+ draw();gFocus()}
+
+function board(){const c=ch(),u=unit(c);let rows;
+ if(st.lb==='group'){rows=totals(c).map(m=>({n:m.n,col:m.col,v:m.v,id:m.id,sub:'',rate:m.rate}));$('lbNote').textContent='Group: everyone who accepted your invite to this challenge.'}
+ else{rows=GLOBAL.map((g,i)=>({n:g[0],sub:g[1],v:g[2]*c.target*(c.metric==='vert'?1:.06),col:['#1c37e6','#00b39b','#8a5cff','#ffb800'][i%4]}));rows.push({...totals(c,1)[0],sub:'ZA'});$('lbNote').textContent='Global: everyone on this challenge, sample data. Past 100% you keep climbing for the season ranking.'}
+ rows.sort((a,b)=>b.v-a.v);const mx=Math.max(c.target,...rows.map(r=>r.v));
+ rows.forEach((r,i)=>r.gap=st.lb!=='group'?'':(hcOn(c)?'×'+st.hc[c.id].f[r.id]+' · ':'')+(i?fv(c,rows[i-1].v-r.v)+' '+u+' behind '+rows[i-1].n.split(' ')[0]+' · ':'Leading · ')+eta(r,c));
+ $('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${Math.min(100,r.v/c.target*100).toFixed(0)}%</small></div></div>`).join('');
+ document.querySelectorAll('#lbSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lb))}
+
+function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=new Date();end.setDate(end.getDate()+42);
+ const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''}>${l}</label>`;
+ $('ruleVer').textContent='Rules v1 · freeze when the race starts. Changing them after that means a new race.';
+ $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1"><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`+
+  (vert?t('down','Count descents at a lower rate')+t('flat','Count flat kilometres at a lower rate'):t('climb','Climb bonus: 1 km for every 100 m climbed')+t('cap','Cap the climb bonus at 50% of the distance'))+
+  `<div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span>Handicap: ${st.hc[c.id]?(hcOn(c)?'on':'off'):'not chosen yet'}</span><button type="button" class="ghost" data-hc="1" style="min-height:40px">${st.hc[c.id]?'Review':'See suggestion'}</button></div>`+
+  `<p class="note">${c.sport==='any'?'Mixed sports, scaled by the preset in Scoring below.':'Single sport: every km counts 1:1.'} Ends in the event's time zone, with a 48-hour late-upload window.</p>`;
+ const tt=totals(c).sort((a,b)=>b.v-a.v),i=tt.findIndex(x=>x.id==='me'),me=tt[i],P=norm(c),here=[...P].filter(p=>p[2]&&p[0]<=xOf(c,P,me.v)+1e-9).pop();
+ const msg=`Race Yah | ${c.name}\nI'm ${i+1}${['st','nd','rd'][i]||'th'} of ${tt.length} with ${fv(c,me.v)} ${u}${here?' at '+here[2]:''}. `+(i?`${tt[i-1].n.split(' ')[0]} is ${fv(c,tt[i-1].v-me.v)} ${u} ahead. `:'Leading the pack. ')+(me.v<c.target?`${fv(c,c.target-me.v)} ${u} to go.`:'Finished!');
+ $('msg').textContent=msg;$('waUp').href='https://wa.me/?text='+encodeURIComponent(msg);
+ $('waInv').href='https://wa.me/?text='+encodeURIComponent(`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish. [invite link]`)}
+function cards(){$('cards').innerHTML=all().map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="${c.id===st.cur}"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'} · ${c.sport==='any'?'any sport':esc(SP[c.sport]?.n||c.sport)}${c.ai?' · AI built':''}</span></button>`).join('')}
+
+function form(){const sp=$('lSport').value,steps=sp==='steps',flat=['swim','row'].includes(sp);
+ $('kmL').hidden=steps;$('stL').hidden=!steps;$('upL').hidden=flat;$('dnL').hidden=flat||steps;
+ $('upL').firstChild.textContent=steps?'Floors climbed ':'Ascent (m)';
+ const n=i=>Math.max(0,+$(i).value||0);
+ return{sport:sp,km:n('lKm'),steps:n('lSteps'),up:flat?0:steps?n('lUp')*3:n('lUp'),dn:flat?0:steps?n('lUp')*3*.9:n('lDn'),min:n('lMin'),manual:true,src:'Manual',ago:0}}
+function preview(){const w=form(),c=ch(),u=unit(c),p=parts(w,c),v=p.v;let ln;
+ if(p.no)ln=[['This challenge is '+SP[c.sport].n.toLowerCase()+' only',0]];
+ else if(c.metric==='vert')ln=[['Ascent '+fmt(p.H)+' m × '+(p.nat?1:p.s.c),p.a],['Descent '+fmt(p.dn)+' m × '+(p.R.down?p.s.d:0),p.b],['Flat '+p.D.toFixed(1)+' km × '+(p.R.flat?p.s.f:0),p.f]];
+ else ln=[['Actual distance D',p.D],['Climb bonus '+fmt(p.H)+' m × '+p.E+' ÷ 100'+(p.R.cap&&p.B<p.raw?' (capped at '+p.R.capC*100+'% of D)':''),p.B],['Sport multiplier F = '+(p.nat?'1':p.s.Ft),p.v]];
+ const others=all().filter(x=>x.id!==c.id).slice(0,4).map(x=>`<div class="ln"><span>${esc(x.name)}</span><b>${fmt(score(w,x))} ${unit(x)}</b></div>`).join('');
+ $('prev').innerHTML=`<div style="font-size:14px;opacity:.8">${esc(c.name)} gains</div><div class="big">+${c.metric==='vert'?fmt(v):v.toFixed(2)} ${u}</div>${ln.map(l=>`<div class="ln"><span>${l[0]}</span><b>${c.metric==='vert'?fmt(l[1]):l[1].toFixed(2)}</b></div>`).join('')}<div style="margin-top:14px;font-size:14px;opacity:.8">Same workout elsewhere</div>${others}`}
+function recent(){const r=[...st.logs].reverse().slice(0,6);$('recent').innerHTML=r.length?r.map(w=>`<div class="row"><div><b>${esc(SP[w.sport].n)}</b> · ${w.sport==='steps'?fmt(w.steps)+' steps':kmOf(w).toFixed(1)+' km'}${w.up?' · '+fmt(w.up)+' m up':''}<div class="note">${esc(w.src)}${w.manual?'':' · verified'}</div></div><div class="val">+${fmt(score(w,ch()))} ${unit(ch())}</div></div>`).join(''):'<p class="note">Nothing logged yet. Add one above or sync a source.</p>'}
+
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
+const FACTS={
+ everest:{'Bay of Bengal':'Sea level. Everything from here is uphill: 8,849 m to the top of the world.','Kathmandu':"Nepal's capital sits in a valley ringed by the Himalaya.",'Lukla':"Tenzing-Hillary Airport's short, sloping runway is the gateway to the Khumbu.",'Namche':'The Sherpa trading town where trekkers stop for a day to acclimatise.','Dingboche':'Another acclimatisation stop, with big views of Ama Dablam and the Lhotse wall.','Base Camp':'On the Khumbu Glacier. Climbers spend weeks here getting used to the thin air.','Camp 1':'Reached through the Khumbu Icefall, the most dangerous part of the route.','Camp 2':'Advanced base camp in the Western Cwm, a valley that can bake by day.','Camp 3':'Tents cut into the steep blue ice of the Lhotse Face.','Camp 4':'The South Col, on the edge of the death zone. Each breath holds about a third of the oxygen at sea level.','Summit':'The top of the world, first reached by Tenzing Norgay and Edmund Hillary in 1953.'},
+ kili:{'Indian Ocean':'Starting at sea level on the Tanzanian coast.','Moshi':'The town at the foot of Kilimanjaro, base for most climbs.','Marangu Gate':"Start of the Marangu route, the only one with huts to sleep in.",'Mandara Hut':'First night, at the top of the rainforest belt.','Horombo Hut':'Moorland, dotted with giant groundsels found only on East Africa\u2019s high mountains.','Kibo Hut':'Alpine desert on the saddle between Mawenzi and Kibo.',"Gilman's Point":'On the crater rim after the steep night climb on scree.','Uhuru Peak':"Africa's highest point and the world's highest free-standing mountain."},
+ atlantic:{'La Gomera':'The Canary Island where ocean rowers start the crossing to Antigua.','Canary Basin':'About 5 km of water lies beneath your hull.','Mid-Atlantic Ridge':'Rowing over the undersea mountain range where the plates pull apart and new sea floor forms.','Nares Plain':'One of the deepest, flattest stretches of the Atlantic floor.','Antigua':'Landfall at English Harbour, the finish line for Atlantic rowers.'},
+ africa:{'Cape Town':'Under Table Mountain, the start of the Cape to Cairo dream.','Beaufort West':'The main town of the Great Karoo on the N1.','Johannesburg':'The City of Gold, about 1,750 m up on the Witwatersrand.','Harare':"Zimbabwe's capital, high on the plateau.",'Lusaka':"Zambia's capital. Next comes the long haul north.",'Nairobi':"Kenya's capital, with a national park on the city's edge.",'Addis Ababa':"One of the world's highest capitals, at about 2,355 m.",'Khartoum':'Where the Blue Nile and the White Nile meet.','Aswan':'On the Nile, beside the Aswan High Dam.','Cairo':'The finish, a short ride from the pyramids of Giza.'},
+ world:{'Libreville':"Gabon's capital, almost exactly on the equator.",'Congo Basin':"The world's second-largest tropical rainforest.",'Great Rift':'The East African Rift, where the continent is slowly pulling apart.','Indian Ocean':"The world's third-largest ocean.",'Sumatra':'The equator crosses this Indonesian island.','Borneo':"The world's third-largest island.",'Pacific':"The largest ocean, covering about a third of Earth's surface.",'Quito':"Ecuador's capital, about 2,850 m up and just south of the equator.",'Andes':"The world's longest continental mountain range.",'Amazon':'The largest rainforest on Earth.','Macap\u00e1':'A Brazilian city on the equator at the mouth of the Amazon.','Atlantic':'The last ocean on the way home.'},
+ comrades:{'Durban':'The up run starts in Durban before dawn.','Cowies Hill':'The first of the Big Five hills.','Fields Hill':'Big Five hill number two, a long grind out of Pinetown.','Botha\u2019s Hill':'Big Five hill number three, along the Valley of a Thousand Hills.','Drummond':'The traditional halfway point.','Cato Ridge':'Past Inchanga, the fourth of the Big Five.','Polly Shorts':'The last of the Big Five, a cruel climb near the end.','PMB':'The finish in Pietermaritzburg.'}};
+function pcSVG(c,p,i){const P=norm(c),oc=c.kind==='ocean',W=480,H=300,lo=Math.min(0,...P.map(q=>q[1])),hi=Math.max(oc?400:1,...P.map(q=>q[1])),X=x=>x*W,Y=e=>170+(1-(e-lo)/((hi-lo)||1))*110;
+ const d=P.map((q,j)=>(j?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('');const sub=c.metric==='vert'?fmt(p[1])+' m':'km '+fmt(p[0]*c.target)+(oc?' · '+fmt(Math.abs(p[1]))+' m deep':' · '+fmt(p[1])+' m up');
+ const bg=oc?['#0f3fb8','#3d7bff']:c.metric==='vert'?['#1c37e6','#7f9bff']:['#d9480f','#ffb347'];
+ return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Postcard from ${esc(p[2])}"><defs><linearGradient id="pg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#pg${i})"/>`+
+ (oc?`<rect y="${Y(0)}" width="${W}" height="${H-Y(0)}" fill="#0a2a7a"/><path d="${d}L${W} ${H}L0 ${H}Z" fill="#061748"/>`:`<path d="${d}L${W} ${H}L0 ${H}Z" fill="#fff" opacity=".92"/>`)+
+ `<circle cx="${X(p[0])}" cy="${oc?Y(0):Y(p[1])}" r="9" fill="#ff5b2e" stroke="#fff" stroke-width="3"/>`+
+ `<text x="22" y="40" fill="#fff" font-family="Inter Tight,Arial,sans-serif" font-size="14" opacity=".9">Postcard from</text><text x="22" y="86" fill="#fff" font-family="Anton,Impact,sans-serif" font-size="${p[2].length>14?36:46}">${esc(p[2])}</text><text x="22" y="114" fill="#fff" font-family="Inter Tight,Arial,sans-serif" font-size="16" font-weight="700">${esc(sub)}</text>`+
+ `<g transform="translate(400 22) rotate(6)"><rect width="58" height="66" fill="#fff" stroke="#ff5b2e" stroke-width="3" stroke-dasharray="5 3"/><text x="29" y="40" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="22" fill="#ff5b2e">RY</text></g>`+
+ `<text x="${W-14}" y="${H-12}" text-anchor="end" fill="${oc?'#fff':'#1c37e6'}" font-family="Anton,Impact,sans-serif" font-size="16">RACE YAH · ${esc(c.name.toUpperCase())}</text></svg>`}
+function pcList(){const c=ch(),P=norm(c),me=totals(c)[0],x=xOf(c,P,me.v),fx=FACTS[c.id]||{};
+ const got=P.map((p,i)=>({p,i})).filter(o=>o.p[2]&&o.p[0]<=x+1e-9).reverse(),next=P.find(p=>p[2]&&p[0]>x+1e-9);
+ return{c,me,got,next,fx,x}}
+function pcs(){const{c,got,next,fx}=pcList(),u=unit(c);
+ const card=(o,k)=>{const f=fx[o.p[2]]||c.tag,msg=`Postcard from ${o.p[2]} | ${c.name}\n${f}\nRacing my mates on Race Yah.`;
+  return `<div class="pc">${pcSVG(c,o.p,k)}<div class="bd"><p>${esc(f)}</p><div class="acts"><a class="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="ghost" type="button" data-save="${o.i}">Save image</button></div></div></div>`};
+ let h=got.map((o,k)=>card(o,k)).join('');
+ if(next){const P=norm(c),need=c.metric==='vert'?next[1]-totals(c)[0].v:(next[0]*c.target-totals(c)[0].v);h+=`<div class="pc lock">${pcSVG(c,next,99)}<div class="bd"><p><b>Next postcard:</b> ${esc(next[2])}, ${fv(c,Math.max(0,need))} ${u} to go.</p></div></div>`}
+ $('pcs').innerHTML=h||'<p class="note">Log your first workout to earn a postcard.</p>'}
+async function savePc(i){const c=ch(),p=norm(c)[i];if(!p)return;const dl=await window.claude?.use?.('downloads').catch(()=>null);
+ if(!dl){toast('Saving images is not available in this view');return}
+ const svg=pcSVG(c,p,'s'),img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+ img.onload=()=>{const cv2=document.createElement('canvas');cv2.width=960;cv2.height=600;cv2.getContext('2d').drawImage(img,0,0,960,600);URL.revokeObjectURL(url);
+  cv2.toBlob(b=>dl.save({filename:'race-yah-postcard-'+String(p[2]).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png',data:b}).then(()=>toast('Postcard saved. Attach it in WhatsApp.'),()=>toast('Save cancelled')),'image/png')};img.src=url}
+// sync status
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function syncUI(){const S=st.sync;$('srcs').innerHTML=SRC.map(s=>{const x=S[s[0]],on=!!x;const st2=s[0]==='Strava'?'warn':on?'on':'';
+  return `<div class="sc"><b><i class="${st2}"></i>${s[1]}</b><span>${on?'Connected · synced '+ago(x.t)+' · '+x.n+' workouts':'Not connected'}${s[0]==='Strava'?' · your own log only':''}</span><button type="button" data-s="${s[0]}">${on?'Sync now':'Connect'}</button></div>`}).join('');
+ const last=Math.max(0,...Object.values(S).map(x=>x.t||0));$('syncNote').textContent=last?'Synced '+ago(last)+'.':''}
+// handicap dialog
+let hcFor=null;
+function openHc(id){const c=all().find(x=>x.id===id);if(!c)return;hcFor=id;const{B,f}=suggest(c),u=unit(c),cur=st.hc[id];
+ $('hcTitle').textContent='Start: '+c.name;
+ $('hcBody').innerHTML=B.map(x=>`<tr><td><b style="color:${x.col}">●</b> ${esc(x.n)}</td><td>${fv(c,x.b)} ${u}</td><td><b>×${(cur&&cur.f?cur.f[x.id]:f[x.id])}</b></td></tr>`).join('');
+ const spread=Math.max(...Object.values(f))/Math.min(...Object.values(f));(cur?cur.on:spread>1.3)?$('hcYes').checked=true:$('hcNo').checked=true;
+ $('hcOv').hidden=false;$('hcGo').focus()}
+function closeHc(){$('hcOv').hidden=true;hcFor=null}
+function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI()}
+
+$('lSport').innerHTML=Object.entries(SP).map(([k,s])=>`<option value="${k}">${s.n}</option>`).join('');
+$('spTbl').innerHTML=Object.values(SP).map(s=>`<tr><td>${s.n}</td><td>${s.Ft}</td><td>${s.E}</td><td>${s.c}</td><td>${s.d}</td><td>${s.f}</td></tr>`).join('');
+{const X={id:'_ex',metric:'dist',target:1,sport:'any'},EX=[['Walk',{sport:'walk',km:8,up:250},'8 km, 250 m',10.5],['Run',{sport:'run',km:10,up:200},'10 km, 200 m',14.4],['Road ride',{sport:'cycle',km:30,up:400},'30 km, 400 m',11.33],['MTB',{sport:'mtb',km:20,up:600},'20 km, 600 m',13],['Swim',{sport:'swim',km:2},'2 km',8],['Paddle',{sport:'row',km:6},'6 km',9],['Steps',{sport:'steps',steps:13000},'13,000 steps',10],['Steep hike',{sport:'walk',km:4,up:500},'4 km, 500 m',6]];
+ $('exTbl').innerHTML=EX.map(e=>{const v=score(e[1],X);return`<tr><td>${e[0]}</td><td>${e[2]}</td><td>${v.toFixed(2)}${Math.abs(v-e[3])<.006?'':' (check)'}</td></tr>`}).join('')}
+
+const SRC=[['Garmin','Garmin Connect','ok','Live','Activity API via the Garmin Connect Developer Program (approval needed). Pushes each finished activity to our server with distance, ascent, descent and steps.'],
+ ['Apple Health','Apple Health','ok','Needs iOS app','HealthKit lives on the phone, so it needs the native app (or a Capacitor/React Native wrapper). Reads workouts, steps and flights climbed.'],
+ ['Health Connect','Samsung Health / Health Connect','ok','Needs Android app','Samsung Health and Google Fit write to Android Health Connect; the Android app reads it with the user\u2019s permission.'],
+ ['Strava','Strava','warn','Own view only','Strava\u2019s API terms only let an athlete\u2019s data be shown to that same athlete, so it can\u2019t feed mates or global boards. Prompt people to sync from the watch source instead.']];
+if(!st.sync.Garmin)st.sync.Garmin={t:Date.now()-12*60000,n:23};
+$('ints').innerHTML=SRC.map(s=>`<div class="int"><b>${s[1]}</b><span class="pill ${s[2]}">${s[3]}</span><p>${s[4]}</p></div>`).join('')+`<div class="int"><b>GPX, FIT or TCX upload</b><span class="pill ok">Phase 3</span><p>Upload a workout file from any device. Checked and de-duplicated against synced activities.</p></div><div class="int"><b>Manual entry</b><span class="pill ok">Always</span><p>For gym stairs, treadmills and rowing machines. Capped and marked unverified.</p></div>`;
+
+const IDEAS=['Swim the English Channel','Cycle the Tour de France','Climb Table Mountain 50 times','Run the Great Wall of China'];
+$('aiChips').innerHTML=IDEAS.map(t=>`<button type="button">${t}</button>`).join('');
+
+// events
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;all3()});
+$('lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.lb=b.dataset.l;board();save()});
+$('sportSel').addEventListener('change',e=>{ch().sport=e.target.value;const cc=st.custom.find(c=>c.id===st.cur);all3()});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;st.cur=b.dataset.id;all3();location.hash='race';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')});
+$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
+$('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
+$('logJump').addEventListener('click',()=>$('log').scrollIntoView({behavior:'smooth'}));
+$('logForm').addEventListener('input',preview);
+$('logForm').addEventListener('submit',e=>{e.preventDefault();const w=form();if(!(kmOf(w)||w.up)){toast('Add a distance or climb first');return}st.logs.push(w);all3();toast('Logged · +'+fmt(score(w,ch()))+' '+unit(ch()))});
+$('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset.s,x=st.sync[s];
+ const k=x?1:1+Math.floor(Math.random()*3),ws=gen({mix:['run','walk','cycle']},Date.now()%100000).slice(0,k);
+ ws.forEach((w,i)=>{w.ago=x?0:i*4;w.src=s+(x?' (demo sync)':' (demo backfill)');if(s!=='Strava')st.logs.push(w)});
+ st.sync[s]={t:Date.now(),n:(x?x.n:0)+k};all3();
+ toast(s==='Strava'?'Strava synced to your own log only':x?'Synced from '+s:'Connected '+s+' · backfilled '+k+' workout'+(k>1?'s':'')+' from the last 14 days')});
+setInterval(syncUI,30000);
+$('ruleBox').addEventListener('click',e=>{if(e.target.closest('[data-hc]'))openHc(st.cur)});
+$('hcCancel').addEventListener('click',closeHc);
+$('hcOv').addEventListener('click',e=>{if(e.target.id==='hcOv')closeHc()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hcOv').hidden)closeHc()});
+$('hcGo').addEventListener('click',()=>{const c=all().find(x=>x.id===hcFor);if(!c)return closeHc();const on=$('hcYes').checked;st.hc[c.id]={on,f:suggest(c).f};closeHc();all3();toast(c.name+(on?' started with handicaps':' started, straight race'))});
+$('pcs').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b)savePc(+b.dataset.save)});
+$('pcPrev').addEventListener('click',()=>$('pcs').scrollBy({left:-$('pcs').clientWidth*.8,behavior:'smooth'}));
+$('pcNext').addEventListener('click',()=>$('pcs').scrollBy({left:$('pcs').clientWidth*.8,behavior:'smooth'}));
+$('aiChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('aiIn').value=b.textContent;$('aiForm').requestSubmit()});
+
+let sample=null;window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
+$('aiForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('aiIn').value.trim();if(!q)return;const out=$('aiOut'),btn=$('aiBtn');
+ if(!sample){out.textContent='The AI builder is not available in this view.';return}
+ btn.disabled=true;out.textContent='Plotting the route\u2026';
+ try{const j=await sample.json(`Design a virtual fitness challenge for a group fitness app from this idea: "${q}".
+Decide the metric: "vert" if the essence is climbing height (target = total vertical metres), otherwise "dist" (target = total km). Use real-world geography with sensible approximate numbers.
+Return JSON only: {"name": short title max 32 chars, "tag": one-sentence hook max 110 chars, "metric": "vert"|"dist", "target": number, "sport": "any"|"run"|"walk"|"cycle"|"mtb"|"row"|"swim", "kind": "land"|"ocean" (ocean for water crossings, then elevations are sea-floor depths as negative metres with 0 at the start and end), "pts": array of 6 to 11 [position, elevation_m, label, longitude, latitude] where label is a real place name max 18 chars and longitude/latitude are its real decimal coordinates along the route. For "vert" position is a 0..1 fraction and elevations rise steadily from 0 at position 0 to exactly the target at position 1. For "dist" position is km from start, first 0, last exactly the target.}`,{modelTier:'default'});
+  const c=valid(j);if(!c)throw{message:'bad'};c.id='ai'+Date.now();c.ai=1;st.custom.push(c);st.cur=c.id;all3();out.textContent='Added "'+c.name+'" and made it your race.';location.hash='race'}
+ catch(err){out.textContent=err&&err.code==='rate_limited'?'Busy right now, try again in a minute.':err&&err.code==='not_granted'?'AI access was not allowed.':'Could not build that one. Try wording it differently.'}
+ btn.disabled=false});
+function valid(j){if(!j||typeof j!=='object')return null;const metric=j.metric==='vert'?'vert':'dist',target=+j.target;if(!(target>0))return null;
+ let pts=(Array.isArray(j.pts)?j.pts:[]).filter(p=>Array.isArray(p)&&isFinite(+p[0])&&isFinite(+p[1])).map(p=>[+p[0],+p[1],p[2]?String(p[2]).slice(0,22):'',isFinite(+p[3])&&isFinite(+p[4])&&p[3]!==null&&p[4]!==null?[+p[3],+p[4]]:null]).sort((a,b)=>a[0]-b[0]);if(pts.length<2)return null;
+ if(metric==='vert'){pts.forEach(p=>p[0]=Math.min(1,Math.max(0,p[0])));pts[0][0]=0;pts[pts.length-1][0]=1;for(let i=1;i<pts.length;i++)pts[i][1]=Math.max(pts[i][1],pts[i-1][1])}
+ else{pts[0][0]=0;pts[pts.length-1][0]=target}
+ return{name:String(j.name||'Custom challenge').slice(0,40),tag:String(j.tag||'').slice(0,140),metric,target,sport:SP[j.sport]?j.sport:'any',kind:j.kind==='ocean'?'ocean':'land',pts}}
+
+// ---------- 3D globe ----------
+const cv=$('globe'),gx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G={land:null,bord:null,grat:null,rot:[-150,-20,0],k:1,view:'map',last:null,auto:false,anim:0,W:0,H:0};
+let gReady=false,rq=0;
+const STARS=Array.from({length:170},(_,i)=>{const r=rng(i*7+3);return[r(),r(),r()*1.3+.3]});
+function gP(){return d3.geoOrthographic().translate([G.W/2,G.H/2]).scale(Math.min(G.W,G.H)*.42*G.k).rotate(G.rot).clipAngle(90).precision(.2)}
+function llAt(P,x){for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return d3.geoInterpolate(a[3],b[3])(t)}return P[P.length-1][3]}
+function racers(c){const P=norm(c);if(!P.every(p=>p[3]))return null;const t=totals(c);
+ const mk=st.mode==='team'?[{n:'Team',col:'#ff5b2e',v:t.reduce((a,x)=>a+x.v,0),id:'me'}]:st.mode==='solo'?[t[0]]:t;
+ return{P,mk:mk.map(m=>({...m,x01:xOf(c,P,m.v),ll:llAt(P,xOf(c,P,m.v))}))}}
+function halo(t,x,y){gx.lineWidth=4;gx.strokeStyle='rgba(5,8,23,.85)';gx.strokeText(t,x,y);gx.fillStyle='#fff';gx.fillText(t,x,y)}
+const fmtLL=ll=>Math.abs(ll[1]).toFixed(3)+'°'+(ll[1]<0?'S':'N')+' '+Math.abs(ll[0]).toFixed(3)+'°'+(ll[0]<0?'W':'E');
+function gdraw(){if(G.view!=='map'||!window.d3)return;const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ G.W=W;G.H=H;gx.setTransform(dpr,0,0,dpr,0,0);G.grat=G.grat||d3.geoGraticule10();
+ const pr=gP(),pa=d3.geoPath(pr,gx),R=pr.scale(),cx=W/2,cy=H/2,ctr=pr.invert([cx,cy]);
+ gx.fillStyle='#050817';gx.fillRect(0,0,W,H);gx.fillStyle='#fff';
+ STARS.forEach(s=>{gx.globalAlpha=.2+s[2]*.35;gx.fillRect(s[0]*W,s[1]*H,s[2],s[2])});gx.globalAlpha=1;
+ if(R<Math.max(W,H)){const gl=gx.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.14);gl.addColorStop(0,'rgba(100,160,255,.6)');gl.addColorStop(1,'rgba(100,160,255,0)');gx.fillStyle=gl;gx.beginPath();gx.arc(cx,cy,R*1.14,0,7);gx.fill()}
+ const oc=gx.createRadialGradient(cx-R*.35,cy-R*.4,R*.05,cx,cy,R);oc.addColorStop(0,'#3f80ee');oc.addColorStop(1,'#0a2463');
+ gx.beginPath();pa({type:'Sphere'});gx.fillStyle=oc;gx.fill();
+ gx.beginPath();pa(G.grat);gx.strokeStyle='rgba(255,255,255,.08)';gx.lineWidth=1;gx.stroke();
+ if(G.land){gx.beginPath();pa(G.land);gx.fillStyle='#71995a';gx.fill();gx.strokeStyle='rgba(230,240,200,.5)';gx.lineWidth=.7;gx.stroke()}
+ if(G.bord){gx.beginPath();pa(G.bord);gx.strokeStyle='rgba(255,255,255,.3)';gx.lineWidth=.6;gx.stroke()}
+ if(R<Math.max(W,H)*2){const sh=gx.createRadialGradient(cx-R*.3,cy-R*.35,R*.1,cx,cy,R);sh.addColorStop(0,'rgba(255,255,255,.14)');sh.addColorStop(.65,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,25,.5)');gx.beginPath();pa({type:'Sphere'});gx.fillStyle=sh;gx.fill()}
+ const c=ch(),r=racers(c);if(!r){$('mapLbl').textContent='This challenge has no map route yet. Try the profile view.';return}
+ const vis=ll=>d3.geoDistance(ll,ctr)<1.54;
+ gx.setLineDash([7,6]);gx.beginPath();pa({type:'LineString',coordinates:r.P.map(p=>p[3])});gx.strokeStyle='rgba(255,255,255,.85)';gx.lineWidth=2.5;gx.stroke();gx.setLineDash([]);
+ const lead=Math.max(...r.mk.map(m=>m.x01)),done=r.P.filter(p=>p[0]<=lead).map(p=>p[3]);done.push(llAt(r.P,lead));
+ if(done.length>1){gx.beginPath();pa({type:'LineString',coordinates:done});gx.strokeStyle='#ff5b2e';gx.lineWidth=4;gx.lineCap='round';gx.stroke()}
+ gx.font='600 12px "Inter Tight",sans-serif';gx.textAlign='center';const used=[];
+ r.P.forEach(p=>{if(!vis(p[3]))return;const[x,y]=pr(p[3]);gx.beginPath();gx.arc(x,y,4,0,7);gx.fillStyle='#fff';gx.fill();
+  if(p[2]&&!used.some(q=>Math.hypot(q[0]-x,q[1]-y)<60)){used.push([x,y]);halo(p[2],x,y+19)}});
+ const ms=r.mk.filter(m=>vis(m.ll)).map(m=>{const[x,y]=pr(m.ll);return{...m,x,y}}).sort((a,b)=>a.x-b.x);
+ gx.font='800 12px "Inter Tight",sans-serif';const box=[];
+ ms.sort((a,b)=>(b.id==='me')-(a.id==='me')).forEach(m=>{const t=m.n.split(' ')[0],w=gx.measureText(t).width+8;for(m.l=0;m.l<8;m.l++){const y=m.y-22-m.l*16,bx=[m.x-w/2,y-12,w,15];if(!box.some(q=>bx[0]<q[0]+q[2]&&q[0]<bx[0]+bx[2]&&bx[1]<q[1]+q[3]&&q[1]<bx[1]+bx[3])){box.push(bx);break}}});
+ ms.reverse().forEach(m=>{const me=m.id==='me',ly=m.y-22-m.l*16;
+  gx.strokeStyle=m.col;gx.lineWidth=2;gx.beginPath();gx.moveTo(m.x,m.y);gx.lineTo(m.x,ly+3);gx.stroke();
+  gx.beginPath();gx.arc(m.x,m.y,me?10:8,0,7);gx.fillStyle=m.col;gx.fill();gx.lineWidth=me?4:2.5;gx.strokeStyle='#fff';gx.stroke();halo(m.n.split(' ')[0],m.x,ly)});
+ const me=r.mk.find(m=>m.id==='me');$('mapLbl').textContent=(me.n==='Team'?'Team':'You')+' at '+fmtLL(me.ll)+' · drag to spin, pinch or scroll to zoom'}
+function req(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;gdraw()})}
+function fit(c){const P=norm(c);if(!P.every(p=>p[3])||!window.d3)return null;const r=racers(c),me=r.mk.find(m=>m.id==='me').ll;
+ let cen=d3.geoCentroid({type:'LineString',coordinates:P.map(p=>p[3])});const a=Math.max(...P.map(p=>d3.geoDistance(p[3],cen)));
+ if(!(a<1.2)||!isFinite(cen[0]))cen=me;return{rot:[-cen[0],-Math.max(-60,Math.min(60,cen[1])),0],k:Math.min(900,Math.max(1,.8/Math.sin(Math.min(a,1.4)))),me}}
+function fly(rot,k,after){if(!window.d3)return;G.auto=false;cancelAnimationFrame(G.anim);
+ if(RM){G.rot=rot;G.k=k;gdraw();after&&after();return}
+ const a=[-G.rot[0],-G.rot[1]],b=[-rot[0],-rot[1]],ir=d3.geoInterpolate(a,b),far=d3.geoDistance(a,b),k0=G.k,t0=performance.now(),D=1300+far*650;
+ const step=now=>{const t=Math.min(1,(now-t0)/D),e=t<.5?2*t*t:1-((2-2*t)**2)/2,p=ir(e);
+  G.rot=[-p[0],-p[1],0];G.k=Math.max(.9,Math.exp(Math.log(k0)+(Math.log(k)-Math.log(k0))*e)/(1+far*2.2*Math.sin(Math.PI*e)));gdraw();
+  if(t<1)G.anim=requestAnimationFrame(step);else after&&after()};G.anim=requestAnimationFrame(step)}
+function spin(){if(!G.auto||G.view!=='map')return;G.rot=[G.rot[0]+.15,G.rot[1],0];gdraw();G.anim=requestAnimationFrame(spin)}
+function gFocus(){if(!window.d3||!gReady)return;if(G.last!==st.cur){G.last=st.cur;const f=fit(ch());if(f)fly(f.rot,f.k);else{G.k=1;gdraw()}}else gdraw()}
+function setView(v){G.view=v;st.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';
+ document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v==='map')req();else draw();save()}
+function gInit(){if(!window.d3){setView('profile');$('viewSeg').hidden=true;return}
+ Promise.all([fetch('land.json').then(r=>r.json()),fetch('borders.json').then(r=>r.json())]).then(([l,b])=>{G.land=l;G.bord=b}).catch(()=>{$('mapLbl').textContent='Coastlines did not load.'}).finally(()=>{gReady=true;G.last=null;gFocus()});req()}
+const ptrs=new Map();let pd=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);G.auto=false;cancelAnimationFrame(G.anim);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!window.d3)return;const p=ptrs.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd);pd=d;return}
+ const s=180/(Math.PI*Math.min(G.W,G.H)*.42*G.k);G.rot=[G.rot[0]+dx*s,Math.max(-89,Math.min(89,G.rot[1]-dy*s)),0];req()});
+const pup=e=>{ptrs.delete(e.pointerId);pd=0;cv.style.cursor='grab'};cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+cv.addEventListener('wheel',e=>{e.preventDefault();G.auto=false;cancelAnimationFrame(G.anim);zoom(Math.exp(-e.deltaY*.0015))},{passive:false});
+function zoom(f){G.k=Math.max(.7,Math.min(1500,G.k*f));req()}
+$('gFly').addEventListener('click',()=>{const f=fit(ch());if(f)fly(f.rot,f.k)});
+$('gMe').addEventListener('click',()=>{const f=fit(ch());if(f)fly([-f.me[0],-f.me[1],0],Math.min(1500,Math.max(8,f.k*6)))});
+$('gWorld').addEventListener('click',()=>fly(G.rot,1,()=>{if(!RM){G.auto=true;spin()}}));
+$('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+const gro=new ResizeObserver(req);gro.observe($('mapBox'));
+
+const navs=[...document.querySelectorAll('nav.bot a')];
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+['race','challenges','log','scoring'].forEach(i=>io.observe($(i)));
+const ro=new ResizeObserver(draw);ro.observe($('prof'));
+
+function start(d){if(d&&d.cur)st={...st,...d};const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
+H?.ready?H.ready(start):start(H?.data);
+}
+</script>
+</body>
+</html>
