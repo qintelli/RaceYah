@@ -303,7 +303,7 @@ header{background:var(--blue);color:#fff}
      <li>Single-sport races skip the multipliers: every km or metre counts 1:1.</li>
      <li>Running is set at 1.2: a walk and a run over the same distance burn similar energy, so the run gets a modest edge for intensity, not 50% more.</li>
      <li>Distance races never credit descents. Climb races credit them at a lower rate only if the organiser keeps that rule on.</li>
-     <li>Steps convert at 1,300 to the km, and are never counted again on top of a synced workout.</li>
+     <li>Steps convert at 1,300 to the km. Steps taken inside a run, walk or hike are taken off that day's step total, so they never count twice. The watch's own step count is used when it sends one, otherwise about 1,000 steps a km for running and 1,300 for walking.</li>
      <li>Rules are frozen at the start. Suspect entries are flagged for the organiser, with an audit trail, not auto-rejected.</li>
     </ul>
    </div>
@@ -447,10 +447,16 @@ const ch=()=>all().find(c=>c.id===st.cur)||BASE[0];
 const unit=c=>c.metric==='vert'?'m':'km';
 function myW(){return MATES[0].w.concat(RY.live?[]:st.logs)}
 function hcOn(c){const h=st.hc[c.id];return!!(h&&h.on)}
-function baselines(c){return MATES.map((m,i)=>{const W=i?m.w:myW();return{id:m.id,n:m.n,col:m.col,b:W.filter(w=>w.ago<21).reduce((a,w)=>a+score(w,c),0)/3}})}
+// Steps already taken inside a run, walk or hike that day are taken off that day's step total, so they never count twice.
+// Uses the workout's own step count when the watch sends one, otherwise an estimate per km.
+const EST_SPK={run:1000,walk:1300};
+function wSteps(w){if(w.sport==='steps')return 0;if(+w.steps>0)return +w.steps;return(EST_SPK[w.sport]||0)*(+w.km||0)}
+function dedupe(W){const used={};W.forEach(w=>{if(w.sport!=='steps')used[w.ago]=(used[w.ago]||0)+wSteps(w)});
+ return W.map(w=>{if(w.sport!=='steps')return w;const u=used[w.ago]||0,take=Math.min(+w.steps||0,u);used[w.ago]=u-take;return take?{...w,steps:(+w.steps||0)-take,ded:Math.round(take)}:w})}
+function baselines(c){return MATES.map((m,i)=>{const W=dedupe(i?m.w:myW());return{id:m.id,n:m.n,col:m.col,b:W.filter(w=>w.ago<21).reduce((a,w)=>a+score(w,c),0)/3}})}
 function suggest(c){if(c.live&&RY.live&&RY.live.sug)return RY.live.sug;const B=baselines(c),pos=B.map(x=>x.b).filter(x=>x>0).sort((a,b)=>a-b),med=pos.length?pos[Math.floor(pos.length/2)]:0,f={};
  B.forEach(x=>f[x.id]=x.b>0&&med>0?Math.round(Math.min(1.8,Math.max(.6,med/x.b))*20)/20:1);return{B,f}}
-function totals(c,raw){const h=!raw&&hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=i?m.w:myW(),k=h?(h[m.id]||1):1;
+function totals(c,raw){const h=!raw&&hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=dedupe(i?m.w:myW()),k=h?(h[m.id]||1):1;
  return{...m,k,v:k*W.reduce((a,w)=>a+score(w,c),0),rate:k*W.filter(w=>w.ago<14).reduce((a,w)=>a+score(w,c),0)/14}})}
 function eta(m,c){if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No recent activity';const d=new Date();d.setDate(d.getDate()+Math.ceil((c.target-m.v)/m.rate));return'Est. finish '+d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}
 const fv=(c,v)=>c.metric==='vert'?fmt(v):(v<1000?v.toFixed(1):fmt(v));
@@ -520,13 +526,17 @@ function form(){const sp=$('lSport').value,steps=sp==='steps',flat=['swim','row'
  $('upL').firstChild.textContent=steps?'Floors climbed ':'Ascent (m)';
  const n=i=>Math.max(0,+$(i).value||0);
  return{sport:sp,km:n('lKm'),steps:n('lSteps'),up:flat?0:steps?n('lUp')*3:n('lUp'),dn:flat?0:steps?n('lUp')*3*.9:n('lDn'),min:n('lMin'),manual:true,src:'Manual',ago:0}}
-function preview(){const w=form(),c=ch(),u=unit(c),p=parts(w,c),v=p.v;let ln;
+function preview(){const w0=form(),c=ch(),u=unit(c);let w=w0,used=0;
+ if(w0.sport==='steps'){const today=(RY.live?RY.live.recent:myW()).filter(x=>(x.ago||0)===0);used=today.reduce((a,x)=>a+wSteps(x),0)-today.filter(x=>x.sport==='steps').reduce((a,x)=>a+(+x.steps||0),0);used=Math.max(0,Math.min(used,w0.steps));if(used)w={...w0,steps:w0.steps-used}}
+ const p=parts(w,c),v=p.v;let ln;
  if(p.no)ln=[['This challenge is '+SP[c.sport].n.toLowerCase()+' only',0]];
+ else if(used&&c.metric!=='vert')ln=[['Steps '+fmt(w0.steps)+' minus '+fmt(used)+' already in today\u2019s runs and walks',p.D],['Sport multiplier F = 1',p.v]];
  else if(c.metric==='vert')ln=[['Ascent '+fmt(p.H)+' m × '+(p.nat?1:p.s.c),p.a],['Descent '+fmt(p.dn)+' m × '+(p.R.down?p.s.d:0),p.b],['Flat '+p.D.toFixed(1)+' km × '+(p.R.flat?p.s.f:0),p.f]];
  else ln=[['Actual distance D',p.D],['Climb bonus '+fmt(p.H)+' m × '+p.E+' ÷ 100'+(p.R.cap&&p.B<p.raw?' (capped at '+p.R.capC*100+'% of D)':''),p.B],['Sport multiplier F = '+(p.nat?'1':p.s.Ft),p.v]];
  const others=all().filter(x=>x.id!==c.id).slice(0,4).map(x=>`<div class="ln"><span>${esc(x.name)}</span><b>${fmt(score(w,x))} ${unit(x)}</b></div>`).join('');
  $('prev').innerHTML=`<div style="font-size:14px;opacity:.8">${esc(c.name)} gains</div><div class="big">+${c.metric==='vert'?fmt(v):v.toFixed(2)} ${u}</div>${ln.map(l=>`<div class="ln"><span>${l[0]}</span><b>${c.metric==='vert'?fmt(l[1]):l[1].toFixed(2)}</b></div>`).join('')}<div style="margin-top:14px;font-size:14px;opacity:.8">Same workout elsewhere</div>${others}`}
-function recent(){const r=RY.live?RY.live.recent:[...st.logs].reverse().slice(0,6);$('recent').innerHTML=r.length?r.map(w=>`<div class="row"><div><b>${esc(SP[w.sport].n)}</b> · ${w.sport==='steps'?fmt(w.steps)+' steps':kmOf(w).toFixed(1)+' km'}${w.up?' · '+fmt(w.up)+' m up':''}<div class="note">${esc(w.src)}${w.manual?'':' · verified'}</div></div><div class="val">+${fmt(score(w,ch()))} ${unit(ch())}</div></div>`).join(''):'<p class="note">Nothing logged yet. Add one above or sync a source.</p>'}
+function recent(){const src=RY.live?RY.live.recent:myW(),D=dedupe(src),pairs=src.map((w,i)=>[w,D[i]]),r=RY.live?pairs:pairs.slice(MATES[0].w.length).reverse().slice(0,6);
+ $('recent').innerHTML=r.length?r.map(([w,d])=>`<div class="row"><div><b>${esc(SP[w.sport].n)}</b> · ${w.sport==='steps'?fmt(w.steps)+' steps':kmOf(w).toFixed(1)+' km'}${w.up?' · '+fmt(w.up)+' m up':''}<div class="note">${esc(w.src)}${w.manual?'':' · verified'}${d.ded?' · '+fmt(d.ded)+' steps already counted in runs and walks':''}</div></div><div class="val">+${fv(ch(),score(d,ch()))} ${unit(ch())}</div></div>`).join(''):'<p class="note">Nothing logged yet. Add one above or sync a source.</p>'}
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
 const FACTS={
@@ -586,7 +596,7 @@ function jsvg(k){const j=JER.find(x=>x.k===k);
 const dow=()=>(new Date().getDay()+6)%7;
 function week(c,off){const a=off?dow()+1+(off-1)*7:0,b=off?a+6:dow(),h=hcOn(c)?st.hc[c.id].f:null,frac=off?1:(dow()+1)/7;
  const maxAgo=Math.max(...MATES.map((m,i)=>Math.max(0,...(i?m.w:myW()).map(w=>w.ago)))),avail=Math.max(1,Math.min(21,maxAgo-b));
- return MATES.map((m,i)=>{const All=i?m.w:myW(),W=All.filter(w=>w.ago>=a&&w.ago<=b),k=h?(h[m.id]||1):1,raw=W.reduce((x,w)=>x+score(w,c),0),
+ return MATES.map((m,i)=>{const All=dedupe(i?m.w:myW()),W=All.filter(w=>w.ago>=a&&w.ago<=b),k=h?(h[m.id]||1):1,raw=W.reduce((x,w)=>x+score(w,c),0),
   base=All.filter(w=>w.ago>b&&w.ago<=b+21).reduce((x,w)=>x+score(w,c),0)/avail*7*frac;
   return{id:m.id,n:m.n,col:m.col,credit:k*raw,climb:W.reduce((x,w)=>x+(w.up||0),0),km:W.reduce((x,w)=>x+kmOf(w),0),min:W.reduce((x,w)=>x+(w.min||0),0),
    days:new Set(W.map(w=>w.ago)).size,n2:W.length,longest:Math.max(0,...W.map(w=>w.min||0)),imp:base>0?raw/base-1:(raw>0?1:0)}})}
@@ -635,6 +645,7 @@ $('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.ru
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>$('log').scrollIntoView({behavior:'smooth'}));
 $('logForm').addEventListener('input',preview);
+$('lSport').addEventListener('change',()=>{const st2=$('lSport').value==='steps';if(st2&&+$('lUp').value>60)$('lUp').value=10;if(!st2&&+$('lUp').value<=60&&$('lUp').value!=='0')$('lUp').value=250;preview()});
 $('logForm').addEventListener('submit',e=>{e.preventDefault();const w=form();if(!(kmOf(w)||w.up)){toast('Add a distance or climb first');return}if(RY.live){RY.backend.addWorkout(w);return}st.logs.push(w);all3();toast('Logged · +'+fmt(score(w,ch()))+' '+unit(ch()))});
 $('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset.s,x=st.sync[s];
  if(LIVE_ON){toast(s==='Garmin'?'Garmin sync switches on once Garmin approves our developer access':s==='Strava'?'Strava can only ever feed your own log':'Needs the Race Yah phone app, coming soon');return}

@@ -43,6 +43,26 @@ function entryFrom(uid, w, race) {
   return e;
 }
 
+// Re-score one person's day in one race so a step total never double counts that day's runs and walks.
+async function rescoreDay(raceRef, race, uid, startAt) {
+  const { from, to } = S.dayBounds(startAt.toDate());
+  const snap = await raceRef.collection('entries').where('uid', '==', uid)
+    .where('startAt', '>=', Timestamp.fromDate(from)).where('startAt', '<=', Timestamp.fromDate(to)).get();
+  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const net = S.dedupeSteps(list, () => 'day');
+  const batch = db.batch();
+  let delta = 0;
+  net.forEach((e, i) => {
+    const credit = S.score(e, race.challenge, race.rules), old = list[i].credit || 0;
+    if (Math.abs(credit - old) > 1e-9 || (list[i].stepsDeducted || 0) !== (e.stepsDeducted || 0)) {
+      delta += credit - old;
+      batch.update(raceRef.collection('entries').doc(e.id), { credit, stepsDeducted: e.stepsDeducted || 0 });
+    }
+  });
+  if (delta) batch.set(raceRef.collection('participants').doc(uid), { total: FieldValue.increment(delta) }, { merge: true });
+  await batch.commit();
+}
+
 const counts = (race, w) => {
   const t = w.startAt.toMillis();
   return ['open', 'live'].includes(race.status) && t >= race.startAt.toMillis() && (!race.endAt || t <= race.endAt.toMillis());
@@ -62,6 +82,9 @@ async function backfill(raceRef, race, uid) {
   });
   batch.set(raceRef.collection('participants').doc(uid), { total }, { merge: true });
   await batch.commit();
+  const days = new Map();
+  ws.forEach((d) => { const w = d.data(); if (counts(race, w)) days.set(S.dayKey(w.startAt.toDate()), w.startAt); });
+  for (const t of days.values()) await rescoreDay(raceRef, race, uid, t);
 }
 
 // ---------- Races and invites ----------
@@ -146,30 +169,34 @@ exports.onWorkoutCreated = onDocumentCreated('workouts/{wid}', async (event) => 
   const w = snap.data();
   if (!S.SP[w.sport] || !w.uid || !w.startAt) return;
   const races = await db.collection('races').where('memberUids', 'array-contains', w.uid).where('status', 'in', ['open', 'live']).get();
-  const batch = db.batch();
+  const batch = db.batch(), touched = [];
   races.forEach((r) => {
     const race = r.data();
     if (!counts(race, w)) return;
     const e = entryFrom(w.uid, w, race);
     batch.set(r.ref.collection('entries').doc(event.params.wid), e);
     batch.set(r.ref.collection('participants').doc(w.uid), { total: FieldValue.increment(e.credit), lastActivityAt: w.startAt }, { merge: true });
+    touched.push([r.ref, race]);
   });
   await batch.commit();
+  for (const [ref, race] of touched) await rescoreDay(ref, race, w.uid, w.startAt);
 });
 
 exports.onWorkoutDeleted = onDocumentDeleted('workouts/{wid}', async (event) => {
   const w = event.data && event.data.data();
   if (!w) return;
   const races = await db.collection('races').where('memberUids', 'array-contains', w.uid).get();
-  const batch = db.batch();
+  const batch = db.batch(), touched = [];
   for (const r of races.docs) {
     const eRef = r.ref.collection('entries').doc(event.params.wid);
     const e = await eRef.get();
     if (!e.exists) continue;
     batch.delete(eRef);
     batch.set(r.ref.collection('participants').doc(w.uid), { total: FieldValue.increment(-(e.data().credit || 0)) }, { merge: true });
+    touched.push([r.ref, r.data()]);
   }
   await batch.commit();
+  for (const [ref, race] of touched) await rescoreDay(ref, race, w.uid, w.startAt);
 });
 
 // Keep racers' names and photos on every race up to date when they edit their profile.

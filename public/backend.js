@@ -137,7 +137,7 @@ async function afterSignIn(opts = {}) {
   unsubUser.push(onSnapshot(
     query(collection(db, 'workouts'), where('uid', '==', uid), orderBy('startAt', 'desc'), limit(6)),
     (s) => {
-      recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source }; });
+      recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source, ago: w.startAt ? daysAgo(w.startAt) : 0 }; });
       if (A.live) { A.live.recent = recent; A.all3(); }
     },
   ));

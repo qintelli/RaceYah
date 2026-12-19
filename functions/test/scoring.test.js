@@ -64,3 +64,25 @@ test('week runs Monday to Sunday in Johannesburg', () => {
   assert.strictEqual(to.toISOString(), '2026-12-20T21:59:59.999Z');   // Sun 20 Dec 23:59:59 SAST
   assert.strictEqual(id, '2026-W51');
 });
+
+test('steps inside a run or walk are not counted twice', () => {
+  const day = () => 'd';
+  // 10 km run with no watch step count: about 10,000 steps estimated, taken off a 16,500-step day.
+  const net = S.dedupeSteps([{ sport: 'run', km: 10 }, { sport: 'steps', steps: 16500 }], day);
+  assert.strictEqual(net[1].steps, 6500);
+  assert.strictEqual(net[1].stepsDeducted, 10000);
+  // The watch's own count wins over the estimate, and a step total never goes below zero.
+  const net2 = S.dedupeSteps([{ sport: 'walk', km: 5, steps: 7200 }, { sport: 'steps', steps: 6000 }], day);
+  assert.strictEqual(net2[1].steps, 0);
+  // Cycling and swimming have no steps to take off.
+  const net3 = S.dedupeSteps([{ sport: 'cycle', km: 40 }, { sport: 'steps', steps: 9000 }], day);
+  assert.strictEqual(net3[1].steps, 9000);
+  // Credit in a mixed race: 6,500 net steps = 5 km.
+  close(S.score(net[1], mixed), 5);
+});
+
+test('days split at midnight Johannesburg time', () => {
+  assert.strictEqual(S.dayKey(new Date('2026-12-19T21:59:00Z')), '2026-12-19');
+  assert.strictEqual(S.dayKey(new Date('2026-12-19T22:01:00Z')), '2026-12-20');
+  assert.strictEqual(S.dayBounds(new Date('2026-12-19T10:00:00Z')).from.toISOString(), '2026-12-18T22:00:00.000Z');
+});

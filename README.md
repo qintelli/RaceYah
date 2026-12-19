@@ -46,6 +46,8 @@ VM = ascent × climb + descent × down + km × flat
 | Paddle / row    | 1.5         | 0 | 0     | 0    | 8        |
 | Steps           | 1 per 1,300 | 0 | 1     | 0.25 | 10       |
 
+Steps taken inside a run, walk or hike are taken off that day's step total (Johannesburg calendar day), so they never count twice. The watch's own step count is used when it sends one, otherwise about 1,000 steps a km for running and 1,300 for walking. Cycling, swimming and paddling have no steps to take off.
+
 Single-sport races skip the multipliers and count every km or metre 1:1. Manual entries are capped at 3,000 vertical metres a workout. The engine lives in `functions/scoring.js` (server, with tests) and is mirrored in `public/index.html` (client). Change both together.
 
 ## Backend

@@ -19,6 +19,28 @@ const MANUAL_VERT_CAP = 3000;
 const n = (v, lo = 0, hi = Infinity) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : 0);
 const kmOf = (w) => (w.sport === 'steps' ? n(w.steps) / STEPS_PER_KM : n(w.km));
 
+// Steps taken inside a run, walk or hike are taken off that day's step total so they never count twice.
+// Uses the workout's own step count when the watch sends one, otherwise an estimate per km.
+const EST_STEPS_PER_KM = { run: 1000, walk: 1300 };
+const workoutSteps = (w) => (w.sport === 'steps' ? 0 : n(w.steps) > 0 ? n(w.steps) : (EST_STEPS_PER_KM[w.sport] || 0) * n(w.km));
+// Johannesburg calendar day (UTC+2, no daylight saving).
+const dayKey = (d) => new Date(d.getTime() + 2 * 36e5).toISOString().slice(0, 10);
+function dayBounds(d) {
+  const k = dayKey(d), from = new Date(Date.parse(k + 'T00:00:00Z') - 2 * 36e5);
+  return { from, to: new Date(from.getTime() + 864e5 - 1) };
+}
+// Returns copies with step entries reduced; key(w) groups workouts by person and day.
+function dedupeSteps(list, key) {
+  const used = {};
+  for (const w of list) if (w.sport !== 'steps') used[key(w)] = (used[key(w)] || 0) + workoutSteps(w);
+  return list.map((w) => {
+    if (w.sport !== 'steps') return w;
+    const k = key(w), take = Math.min(n(w.steps), used[k] || 0);
+    used[k] = (used[k] || 0) - take;
+    return take ? { ...w, steps: n(w.steps) - take, stepsDeducted: Math.round(take) } : w;
+  });
+}
+
 function cleanRules(r) {
   r = r || {};
   return {
@@ -51,6 +73,7 @@ const score = (w, c, rules) => parts(w, c, rules).v;
 // entries: [{uid, sport, km, steps, up, dn, min, manual, startAt: Date}]
 function weekRows({ entries, members, challenge, rules, hc, from, to }) {
   const day = 864e5, baseFrom = new Date(from.getTime() - 21 * day);
+  entries = dedupeSteps(entries, (e) => e.uid + '|' + dayKey(e.startAt));
   return members.map((m) => {
     const mine = entries.filter((e) => e.uid === m.uid);
     const W = mine.filter((e) => e.startAt >= from && e.startAt <= to);
@@ -130,4 +153,4 @@ function weekBounds(now) {
 }
 
 const SPORTS = Object.keys(SP);
-module.exports = { SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds };
+module.exports = { SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds };
