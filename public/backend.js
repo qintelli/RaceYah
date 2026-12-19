@@ -1,0 +1,235 @@
+// Race Yah live backend: Google sign-in, Firestore races and workouts, Cloud Functions.
+// Loaded only when firebase-config.js has an apiKey. The page talks to it through window.RYapp.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot,
+  Timestamp, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-functions.js';
+
+const A = window.RYapp;
+const app = initializeApp(window.RY_FIREBASE);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const fns = getFunctions(app, window.RY_REGION || 'africa-south1');
+const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
+const $ = (id) => document.getElementById(id);
+const DAY = 864e5;
+const RACE_KEY = 'raceyah.race';
+
+let uid = null, races = [], race = null, raceId = null, parts = [], entries = [], recent = [], sugRaw = null;
+let unsubUser = [], unsubRace = [], joining = false, creating = false;
+
+const idOf = (u) => (u === uid ? 'me' : u);
+const uidOf = (id) => (id === 'me' ? uid : id);
+const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const daysAgo = (ts) => Math.max(0, Math.round((dayStart(Date.now()) - dayStart(ts.toDate())) / DAY));
+const inviteCode = () => { const m = location.hash.match(/^#join-([A-Za-z0-9]{6})$/); return m ? m[1].toUpperCase() : null; };
+const friendly = (e) => (e && e.message ? e.message.replace(/^.*?:\s*/, '') : 'Something went wrong');
+
+// Challenges: the page keeps route points as [position, elevation, label, [lon, lat]];
+// Firestore cannot hold nested arrays, so races store them as maps.
+const toServer = (c) => ({
+  id: c.id, name: c.name, tag: c.tag || '', metric: c.metric, target: c.target, sport: c.sport, kind: c.kind || 'land',
+  pts: c.pts.map((p) => ({ p: p[0], e: p[1], l: p[2] || '', lon: p[3] ? p[3][0] : null, lat: p[3] ? p[3][1] : null })),
+});
+const toApp = (rid, r) => ({
+  ...r.challenge, id: 'race_' + rid, baseId: r.challenge.id, live: true, name: r.name || r.challenge.name,
+  pts: r.challenge.pts.map((p) => [p.p, p.e, p.l, p.lon != null && p.lat != null ? [p.lon, p.lat] : undefined]),
+});
+
+// ---------- Render the live race into the page ----------
+
+function rebuild() {
+  if (!race || !uid) return;
+  const st = A.getSt(), cid = 'race_' + raceId;
+  A.liveCh = toApp(raceId, race);
+  st.cur = cid;
+  st.rules[cid] = race.rules || {};
+  if (race.hc) st.hc[cid] = { on: !!race.hc.on, f: Object.fromEntries(Object.entries(race.hc.f || {}).map(([u, k]) => [idOf(u), k])) };
+  else delete st.hc[cid];
+
+  const ordered = [...parts].sort((a, b) => (a.uid === uid ? -1 : b.uid === uid ? 1 : 0)
+    || ((a.joinedAt?.toMillis?.() || 0) - (b.joinedAt?.toMillis?.() || 0)));
+  A.MATES.length = 0;
+  for (const p of ordered) {
+    A.MATES.push({
+      id: idOf(p.uid), uid: p.uid, n: p.name || 'Racer', col: p.col || '#888', photo: p.photo || '', mix: [],
+      w: entries.filter((e) => e.uid === p.uid && e.startAt).map((e) => ({
+        sport: e.sport, km: e.km, steps: e.steps, up: e.up, dn: e.dn, min: e.min, manual: e.manual, src: e.source, ago: daysAgo(e.startAt),
+      })),
+    });
+  }
+  if (!A.MATES.length || A.MATES[0].id !== 'me') A.MATES.unshift({ id: 'me', uid, n: st.user?.name || 'You', col: '#ff5b2e', w: [], mix: [] });
+
+  const sug = sugRaw && {
+    B: A.MATES.map((m) => ({ id: m.id, n: m.n, col: m.col, b: sugRaw.baselines[m.uid] || 0 })),
+    f: Object.fromEntries(A.MATES.map((m) => [m.id, sugRaw.f[m.uid] || 1])),
+  };
+  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, races, recent, sug };
+
+  $('grpName').textContent = `${race.name} · ${parts.length} ${parts.length === 1 ? 'racer' : 'racers'}`;
+  $('sportSel').hidden = true;
+  const sel = $('raceSel');
+  sel.hidden = races.length < 2;
+  sel.innerHTML = races.map((r) => `<option value="${r.id}" ${r.id === raceId ? 'selected' : ''}></option>`).join('');
+  [...sel.options].forEach((o, i) => { o.textContent = races[i].name; });
+  A.meUI();
+  A.all3();
+}
+
+function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; race = null; parts = []; entries = []; sugRaw = null; }
+function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
+
+function watchRace(id) {
+  if (id === raceId && race) return;
+  stopRace();
+  raceId = id;
+  try { localStorage.setItem(RACE_KEY, id); } catch (_) {}
+  const ref = doc(db, 'races', id);
+  const fail = (e) => { console.error(e); A.toast('Lost connection to the race: ' + friendly(e)); };
+  unsubRace.push(onSnapshot(ref, (s) => { race = s.exists() ? s.data() : null; rebuild(); }, fail));
+  unsubRace.push(onSnapshot(collection(ref, 'participants'), (s) => { parts = s.docs.map((d) => ({ uid: d.id, ...d.data() })); rebuild(); }, fail));
+  unsubRace.push(onSnapshot(query(collection(ref, 'entries'), where('startAt', '>=', Timestamp.fromMillis(Date.now() - 60 * DAY))),
+    (s) => { entries = s.docs.map((d) => d.data()); rebuild(); }, fail));
+  call('suggestHandicaps', { raceId: id }).then((d) => { sugRaw = d; rebuild(); }).catch(() => {});
+}
+
+// ---------- After sign-in: races, invites, own workouts ----------
+
+async function afterSignIn(opts = {}) {
+  unsubUser.forEach((u) => u());
+  unsubUser = [];
+  const code = inviteCode();
+  if (code && !joining) {
+    joining = true;
+    try {
+      const r = await call('joinRace', { code });
+      A.toast('You\u2019re in: ' + r.name);
+      history.replaceState(null, '', location.pathname + '#race');
+      try { localStorage.setItem(RACE_KEY, r.raceId); } catch (_) {}
+    } catch (e) { A.toast(friendly(e)); }
+    joining = false;
+  }
+  unsubUser.push(onSnapshot(
+    query(collection(db, 'races'), where('memberUids', 'array-contains', uid), orderBy('createdAt', 'desc')),
+    async (s) => {
+      races = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (!races.length) {
+        if (creating) return;
+        creating = true;
+        const base = A.all().find((c) => c.id === A.getSt().cur && !c.live) || A.BASE[0];
+        try { const r = await call('createRace', { challenge: toServer(base), rules: A.getSt().rules[base.id] || {} }); watchRace(r.raceId); }
+        catch (e) { A.toast('Could not create your race: ' + friendly(e)); }
+        creating = false;
+        return;
+      }
+      let want = null;
+      try { want = localStorage.getItem(RACE_KEY); } catch (_) {}
+      watchRace(races.some((r) => r.id === want) ? want : races[0].id);
+      rebuild();
+    },
+    (e) => { console.error(e); A.toast('Could not load your races: ' + friendly(e)); },
+  ));
+  unsubUser.push(onSnapshot(
+    query(collection(db, 'workouts'), where('uid', '==', uid), orderBy('startAt', 'desc'), limit(6)),
+    (s) => {
+      recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source }; });
+      if (A.live) { A.live.recent = recent; A.all3(); }
+    },
+  ));
+  if (opts.create) setTimeout(() => $('challenges').scrollIntoView({ behavior: 'smooth' }), 600);
+}
+
+// ---------- Auth ----------
+
+getRedirectResult(auth).catch((e) => A.toast('Google sign-in failed: ' + friendly(e)));
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) { uid = null; stopAll(); A.setUser(null); $('grpName').textContent = 'Race Yah'; A.obOpen('welcome'); return; }
+  uid = u.uid;
+  let snap;
+  try { snap = await getDoc(doc(db, 'users', uid)); } catch (e) { A.toast('Could not load your profile: ' + friendly(e)); return; }
+  if (!snap.exists()) {
+    A.OB.method = 'google';
+    A.OB.draft = { ...A.OB.draft, name: u.displayName || '', photo: u.photoURL || '' };
+    A.obOpen('profile');
+    return;
+  }
+  A.setUser({ ...snap.data(), method: 'google', email: u.email || '' });
+  A.obClose();
+  afterSignIn();
+});
+
+// ---------- Actions the page calls ----------
+
+A.backend = {
+  async google() {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try { await signInWithPopup(auth, provider); }
+    catch (e) {
+      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
+        await signInWithRedirect(auth, provider);
+      } else if (e.code !== 'auth/popup-closed-by-user') {
+        A.toast('Google sign-in failed: ' + friendly(e));
+      }
+    }
+  },
+
+  async finish({ name, country, photo, create }) {
+    if (!uid) { A.toast('Sign in with Google first'); A.obOpen('welcome'); return; }
+    try {
+      await setDoc(doc(db, 'users', uid), { name, country, photo: photo || '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    } catch (e) { A.toast('Could not save your profile: ' + friendly(e)); return; }
+    A.setUser({ name, country, photo, method: 'google', email: auth.currentUser?.email || '' });
+    A.obClose();
+    A.toast('Welcome, ' + name.split(' ')[0] + '!');
+    afterSignIn({ create });
+  },
+
+  async saveProfile({ name, country, photo }) {
+    try { await setDoc(doc(db, 'users', uid), { name, country, photo: photo || '', updatedAt: serverTimestamp() }, { merge: true }); }
+    catch (e) { A.toast('Could not save your profile: ' + friendly(e)); }
+  },
+
+  async addWorkout(w) {
+    const steps = w.sport === 'steps';
+    try {
+      await addDoc(collection(db, 'workouts'), {
+        uid, sport: w.sport,
+        km: steps ? 0 : Math.round((+w.km || 0) * 100) / 100,
+        steps: steps ? Math.round(+w.steps || 0) : 0,
+        up: Math.round(+w.up || 0), dn: Math.round(+w.dn || 0), min: Math.round(+w.min || 0),
+        startAt: serverTimestamp(), source: 'Manual', manual: true, createdAt: serverTimestamp(),
+      });
+      A.toast('Logged. Scoring it now\u2026');
+    } catch (e) { A.toast('Could not log that workout: ' + friendly(e)); }
+  },
+
+  async updateRace(patch) {
+    if (!raceId) return;
+    const p = { ...patch, updatedAt: serverTimestamp() };
+    if (p.hc) p.hc = { on: !!p.hc.on, f: Object.fromEntries(Object.entries(p.hc.f || {}).map(([id, k]) => [uidOf(id), k])) };
+    try { await updateDoc(doc(db, 'races', raceId), p); A.toast(patch.hc ? (patch.hc.on ? 'Handicaps on' : 'Straight race') : 'Rules updated'); }
+    catch (e) { A.toast(race && race.status !== 'open' ? 'Rules are locked once the race is live' : 'Could not update the race: ' + friendly(e)); }
+  },
+
+  async newRace(c) {
+    A.toast('Setting up ' + c.name + '\u2026');
+    try {
+      const r = await call('createRace', { challenge: toServer(c), rules: A.getSt().rules[c.id] || {} });
+      watchRace(r.raceId);
+      location.hash = 'race';
+      A.toast('New race ready. Invite your mates from Share.');
+    } catch (e) { A.toast('Could not create the race: ' + friendly(e)); }
+  },
+
+  signOut() { try { localStorage.removeItem(RACE_KEY); } catch (_) {} signOut(auth); },
+};
+
+$('raceSel').addEventListener('change', (e) => watchRace(e.target.value));
+window.addEventListener('hashchange', () => { if (uid && inviteCode()) afterSignIn(); });

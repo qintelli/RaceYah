@@ -86,6 +86,7 @@ header{background:var(--blue);color:#fff}
    <div class="seg" id="viewSeg"><button data-v="map" aria-pressed="true">Map</button><button data-v="profile">Profile</button></div>
    <div class="seg" id="modeSeg"><button data-m="race" aria-pressed="true">Race mates</button><button data-m="team">Team</button><button data-m="solo">Solo</button></div>
    <select id="sportSel" aria-label="Sport rule"></select>
+   <select id="raceSel" aria-label="Your races" hidden></select>
    <button class="btn" id="logJump">Log workout</button>
   </div>
   <p class="note" style="color:#fff;opacity:.8;margin-top:10px"><span id="syncNote"></span> Sample mates and workouts for the demo. Routes and heights are approximate.</p>
@@ -373,6 +374,7 @@ nav.bot a.on{color:var(--hot)}
 <nav class="bot"><div><a href="#race" class="on">Race</a><a href="#challenges">Challenges</a><a href="#log">Log</a><a href="#scoring">Scoring</a></div></nav>
 <div id="toast" role="status"></div>
 
+<script src="firebase-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 {
@@ -435,16 +437,18 @@ function score(w,c){return parts(w,c).v}
 
 let st={cur:'everest',mode:'race',lb:'group',logs:[],custom:[],rules:{},hc:{},sync:{}};
 try{const s=JSON.parse(localStorage.getItem('peakrace1')||'null');if(s)st={...st,...s,rules:s.rules||{},hc:s.hc||{},sync:s.sync||{}}}catch(e){}
+const LIVE_ON=!!(window.RY_FIREBASE&&window.RY_FIREBASE.apiKey);
+const RY={live:null,liveCh:null,backend:null};window.RYapp=RY;
 const H=window.claude?.hot;
 function save(){try{localStorage.setItem('peakrace1',JSON.stringify(st))}catch(e){}}
 H?.snapshot?.(()=>st);
-const all=()=>BASE.concat(st.custom);
+const all=()=>BASE.concat(st.custom,RY.liveCh?[RY.liveCh]:[]);
 const ch=()=>all().find(c=>c.id===st.cur)||BASE[0];
 const unit=c=>c.metric==='vert'?'m':'km';
-function myW(){return MATES[0].w.concat(st.logs)}
+function myW(){return MATES[0].w.concat(RY.live?[]:st.logs)}
 function hcOn(c){const h=st.hc[c.id];return!!(h&&h.on)}
 function baselines(c){return MATES.map((m,i)=>{const W=i?m.w:myW();return{id:m.id,n:m.n,col:m.col,b:W.filter(w=>w.ago<21).reduce((a,w)=>a+score(w,c),0)/3}})}
-function suggest(c){const B=baselines(c),pos=B.map(x=>x.b).filter(x=>x>0).sort((a,b)=>a-b),med=pos.length?pos[Math.floor(pos.length/2)]:0,f={};
+function suggest(c){if(c.live&&RY.live&&RY.live.sug)return RY.live.sug;const B=baselines(c),pos=B.map(x=>x.b).filter(x=>x>0).sort((a,b)=>a-b),med=pos.length?pos[Math.floor(pos.length/2)]:0,f={};
  B.forEach(x=>f[x.id]=x.b>0&&med>0?Math.round(Math.min(1.8,Math.max(.6,med/x.b))*20)/20:1);return{B,f}}
 function totals(c,raw){const h=!raw&&hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=i?m.w:myW(),k=h?(h[m.id]||1):1;
  return{...m,k,v:k*W.reduce((a,w)=>a+score(w,c),0),rate:k*W.filter(w=>w.ago<14).reduce((a,w)=>a+score(w,c),0)/14}})}
@@ -499,17 +503,17 @@ function board(){const c=ch(),u=unit(c);let rows;
  document.querySelectorAll('#lbSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lb))}
 
 function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=new Date();end.setDate(end.getDate()+42);
- const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''}>${l}</label>`;
+ const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''} ${RY.live&&!RY.live.owner?'disabled':''}>${l}</label>`;
  $('ruleVer').textContent='Rules v1 · freeze when the race starts. Changing them after that means a new race.';
- $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1"><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`+
+ $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${RY.live&&!RY.live.owner?'disabled':''}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`+
   (vert?t('down','Count descents at a lower rate')+t('flat','Count flat kilometres at a lower rate'):t('climb','Climb bonus: 1 km for every 100 m climbed')+t('cap','Cap the climb bonus at 50% of the distance'))+
   `<div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span>Handicap: ${st.hc[c.id]?(hcOn(c)?'on':'off'):'not chosen yet'}</span><button type="button" class="ghost" data-hc="1" style="min-height:40px">${st.hc[c.id]?'Review':'See suggestion'}</button></div>`+
   `<p class="note">${c.sport==='any'?'Mixed sports, scaled by the preset in Scoring below.':'Single sport: every km counts 1:1.'} Ends in the event's time zone, with a 48-hour late-upload window.</p>`;
  const tt=totals(c).sort((a,b)=>b.v-a.v),i=tt.findIndex(x=>x.id==='me'),me=tt[i],P=norm(c),here=[...P].filter(p=>p[2]&&p[0]<=xOf(c,P,me.v)+1e-9).pop();
  const msg=`Race Yah | ${c.name}\nI'm ${i+1}${['st','nd','rd'][i]||'th'} of ${tt.length} with ${fv(c,me.v)} ${u}${here?' at '+here[2]:''}. `+(i?`${tt[i-1].n.split(' ')[0]} is ${fv(c,tt[i-1].v-me.v)} ${u} ahead. `:'Leading the pack. ')+(me.v<c.target?`${fv(c,c.target-me.v)} ${u} to go.`:'Finished!');
  $('msg').textContent=msg;$('waUp').href='https://wa.me/?text='+encodeURIComponent(msg);
- $('waInv').href='https://wa.me/?text='+encodeURIComponent(`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish. [invite link]`)}
-function cards(){$('cards').innerHTML=all().map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="${c.id===st.cur}"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'} · ${c.sport==='any'?'any sport':esc(SP[c.sport]?.n||c.sport)}${c.ai?' · AI built':''}</span></button>`).join('')}
+ $('waInv').href='https://wa.me/?text='+encodeURIComponent(`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish. ${RY.live?location.origin+location.pathname+'#join-'+RY.live.code:'[invite link]'}`)}
+function cards(){$('cards').innerHTML=all().filter(c=>!c.live).map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="${c.id===st.cur}"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'} · ${c.sport==='any'?'any sport':esc(SP[c.sport]?.n||c.sport)}${c.ai?' · AI built':''}</span></button>`).join('')}
 
 function form(){const sp=$('lSport').value,steps=sp==='steps',flat=['swim','row'].includes(sp);
  $('kmL').hidden=steps;$('stL').hidden=!steps;$('upL').hidden=flat;$('dnL').hidden=flat||steps;
@@ -522,7 +526,7 @@ function preview(){const w=form(),c=ch(),u=unit(c),p=parts(w,c),v=p.v;let ln;
  else ln=[['Actual distance D',p.D],['Climb bonus '+fmt(p.H)+' m × '+p.E+' ÷ 100'+(p.R.cap&&p.B<p.raw?' (capped at '+p.R.capC*100+'% of D)':''),p.B],['Sport multiplier F = '+(p.nat?'1':p.s.Ft),p.v]];
  const others=all().filter(x=>x.id!==c.id).slice(0,4).map(x=>`<div class="ln"><span>${esc(x.name)}</span><b>${fmt(score(w,x))} ${unit(x)}</b></div>`).join('');
  $('prev').innerHTML=`<div style="font-size:14px;opacity:.8">${esc(c.name)} gains</div><div class="big">+${c.metric==='vert'?fmt(v):v.toFixed(2)} ${u}</div>${ln.map(l=>`<div class="ln"><span>${l[0]}</span><b>${c.metric==='vert'?fmt(l[1]):l[1].toFixed(2)}</b></div>`).join('')}<div style="margin-top:14px;font-size:14px;opacity:.8">Same workout elsewhere</div>${others}`}
-function recent(){const r=[...st.logs].reverse().slice(0,6);$('recent').innerHTML=r.length?r.map(w=>`<div class="row"><div><b>${esc(SP[w.sport].n)}</b> · ${w.sport==='steps'?fmt(w.steps)+' steps':kmOf(w).toFixed(1)+' km'}${w.up?' · '+fmt(w.up)+' m up':''}<div class="note">${esc(w.src)}${w.manual?'':' · verified'}</div></div><div class="val">+${fmt(score(w,ch()))} ${unit(ch())}</div></div>`).join(''):'<p class="note">Nothing logged yet. Add one above or sync a source.</p>'}
+function recent(){const r=RY.live?RY.live.recent:[...st.logs].reverse().slice(0,6);$('recent').innerHTML=r.length?r.map(w=>`<div class="row"><div><b>${esc(SP[w.sport].n)}</b> · ${w.sport==='steps'?fmt(w.steps)+' steps':kmOf(w).toFixed(1)+' km'}${w.up?' · '+fmt(w.up)+' m up':''}<div class="note">${esc(w.src)}${w.manual?'':' · verified'}</div></div><div class="val">+${fmt(score(w,ch()))} ${unit(ch())}</div></div>`).join(''):'<p class="note">Nothing logged yet. Add one above or sync a source.</p>'}
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
 const FACTS={
@@ -626,13 +630,14 @@ $('aiChips').innerHTML=IDEAS.map(t=>`<button type="button">${t}</button>`).join(
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;all3()});
 $('lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.lb=b.dataset.l;board();save()});
 $('sportSel').addEventListener('change',e=>{ch().sport=e.target.value;const cc=st.custom.find(c=>c.id===st.cur);all3()});
-$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;st.cur=b.dataset.id;all3();location.hash='race';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')});
-$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;if(RY.live){const c=all().find(x=>x.id===b.dataset.id);if(c)RY.backend.newRace(c);return}st.cur=b.dataset.id;all3();location.hash='race';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')});
+$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(RY.live){if(!RY.live.owner){toast('Only the race organiser can change the rules');rulesUI();return}RY.backend.updateRace({rules:r});return}st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>$('log').scrollIntoView({behavior:'smooth'}));
 $('logForm').addEventListener('input',preview);
-$('logForm').addEventListener('submit',e=>{e.preventDefault();const w=form();if(!(kmOf(w)||w.up)){toast('Add a distance or climb first');return}st.logs.push(w);all3();toast('Logged · +'+fmt(score(w,ch()))+' '+unit(ch()))});
+$('logForm').addEventListener('submit',e=>{e.preventDefault();const w=form();if(!(kmOf(w)||w.up)){toast('Add a distance or climb first');return}if(RY.live){RY.backend.addWorkout(w);return}st.logs.push(w);all3();toast('Logged · +'+fmt(score(w,ch()))+' '+unit(ch()))});
 $('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset.s,x=st.sync[s];
+ if(LIVE_ON){toast(s==='Garmin'?'Garmin sync switches on once Garmin approves our developer access':s==='Strava'?'Strava can only ever feed your own log':'Needs the Race Yah phone app, coming soon');return}
  const k=x?1:1+Math.floor(Math.random()*3),ws=gen({mix:['run','walk','cycle']},Date.now()%100000).slice(0,k);
  ws.forEach((w,i)=>{w.ago=x?0:i*4;w.src=s+(x?' (demo sync)':' (demo backfill)');if(s!=='Strava')st.logs.push(w)});
  st.sync[s]={t:Date.now(),n:(x?x.n:0)+k};all3();
@@ -642,7 +647,7 @@ $('ruleBox').addEventListener('click',e=>{if(e.target.closest('[data-hc]'))openH
 $('hcCancel').addEventListener('click',closeHc);
 $('hcOv').addEventListener('click',e=>{if(e.target.id==='hcOv')closeHc()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hcOv').hidden)closeHc()});
-$('hcGo').addEventListener('click',()=>{const c=all().find(x=>x.id===hcFor);if(!c)return closeHc();const on=$('hcYes').checked;st.hc[c.id]={on,f:suggest(c).f};closeHc();all3();toast(c.name+(on?' started with handicaps':' started, straight race'))});
+$('hcGo').addEventListener('click',()=>{const c=all().find(x=>x.id===hcFor);if(!c)return closeHc();const on=$('hcYes').checked;if(RY.live&&c.live){if(!RY.live.owner){toast('Only the race organiser can set handicaps');closeHc();return}RY.backend.updateRace({hc:{on,f:suggest(c).f}});closeHc();return}st.hc[c.id]={on,f:suggest(c).f};closeHc();all3();toast(c.name+(on?' started with handicaps':' started, straight race'))});
 $('jwSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;jwView=b.dataset.j;document.querySelectorAll('#jwSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));jw()});
 $('pcs').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b)savePc(+b.dataset.save)});
 $('pcPrev').addEventListener('click',()=>$('pcs').scrollBy({left:-$('pcs').clientWidth*.8,behavior:'smooth'}));
@@ -745,11 +750,11 @@ const ART=`<svg class="art" viewBox="0 0 400 170" aria-hidden="true"><path d="M0
 function top(back,n){const order=['profile','watch','race'],k=order.indexOf(OB.step);return`<div class="obtop">${back?`<button type="button" data-go="${back}" aria-label="Back">‹</button>`:''}${k>=0&&!OB.edit?`<div class="dots">${order.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</div>`:''}</div>`}
 function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
  if(OB.step==='welcome')h=`<div style="margin-top:28px"></div>${ART}<h2 style="font-size:clamp(52px,15vw,84px);margin-top:18px;line-height:1">RACE YAH<br>THERE</h2>
-  ${invite()?`<div class="inv"><b>Thabo invited you</b> to <b>${esc(c.name)}</b>. Sign in and you go straight into the race.</div>`:''}
+  ${invite()?`<div class="inv">${LIVE_ON?'You\u2019ve been invited to a race.':`<b>Thabo invited you</b> to <b>${esc(c.name)}</b>.`} Sign in and you go straight into it.</div>`:''}
   <div class="stack"><button class="sso" data-m="google" type="button"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.9c-.5 3-3.1 6.9-7.9 9.1l-.1.4 6.3 4.9.4.1C40.8 38.7 45 32.3 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.6-5.4l-6.9-5.4c-1.9 1.3-4.4 2.2-7.7 2.2-5.8 0-10.8-3.9-12.6-9.3l-.3.1-6.6 5.1-.1.3C8.1 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.4 28.1c-.5-1.4-.7-2.8-.7-4.1s.3-2.8.7-4.1v-.3L4.7 14.5l-.2.1C3 17.4 2 20.6 2 24s1 6.6 2.5 9.4l6.9-5.3z"/><path fill="#EA4335" d="M24 10.6c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.4 29.9 2 24 2 15.5 2 8.1 7 4.5 14.6l6.9 5.3C13.2 14.5 18.2 10.6 24 10.6z"/></svg>Continue with Google</button>
   <button class="sso dark" data-m="apple" type="button"><svg width="18" height="20" viewBox="0 0 17 20" fill="#fff"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>
   <button class="sso line" data-m="phone" type="button">Continue with phone number</button>
-  <p class="fine">Demo sign-in: nothing is sent or stored outside this page.</p></div>`;
+  <p class="fine">${LIVE_ON?'Sign in with your Google account to race.':'Demo sign-in: nothing is sent or stored outside this page.'}</p></div>`;
  else if(OB.step==='phone')h=`${top('welcome')}<h2>Your number</h2><p>We'll text you a 6-digit code. Your mates can find you by it, if you let them.</p>
   <label>Mobile number<div class="ph"><select id="obDial" aria-label="Country code">${DIAL.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select><input id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="82 123 4567"></div></label><div class="err" id="obErr"></div>
   <div class="stack"><button class="btn" data-act="send" type="button">Send code</button><p class="fine">Demo: no SMS is sent.</p></div>`;
@@ -766,9 +771,9 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="stack"><button class="btn" data-act="watch" type="button">${d.watch?'Next':'Skip for now'}</button></div>`;
  else if(OB.step==='race')h=`${top('watch')}<h2>${invite()?'You\u2019re in':'Your first race'}</h2>
   <div class="inv"><b>${esc(c.name)}</b><br>${esc(c.tag)}<br><span style="opacity:.8">Saturday Grinders · 6 mates</span></div>
-  <p>${invite()?'Thabo is waiting at the start line.':'We\u2019ve dropped you into a sample group so you can see how it works. Create your own race any time.'}</p>
+  <p>${LIVE_ON?(invite()?'Your mates are waiting at the start line.':'We\u2019ll set up your first race on this challenge. Invite your mates from the Share panel, or pick a different challenge.'):(invite()?'Thabo is waiting at the start line.':'We\u2019ve dropped you into a sample group so you can see how it works. Create your own race any time.')}</p>
   <div class="stack"><button class="btn" data-act="done" type="button">${invite()?'Join the race':'Let\u2019s go'}</button><button type="button" class="sso line" data-act="create">Pick a different challenge</button></div>`;
- b.innerHTML=h;const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
+ b.innerHTML=h;if(LIVE_ON)b.querySelectorAll('[data-m=apple],[data-m=phone]').forEach(x=>x.remove());const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
 const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';
 function obOpen(step,edit){OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
 function obClose(){$('onb').hidden=true;document.body.style.overflow=''}
@@ -776,7 +781,7 @@ function meUI(){const u=st.user;MATES[0].n=u?.name||'You';if(u?.photo)MATES[0].p
  $('meAv').outerHTML=u?.photo?`<img id="meAv" src="${esc(u.photo)}" alt="">`:`<span id="meAv" style="background:#ff5b2e">${esc(ini(u?.name||'You'))}</span>`;
  $('meInfo').innerHTML=u?`<b>${esc(u.name)}</b><br><span class="note">${esc({google:'Signed in with Google',apple:'Signed in with Apple',phone:'Signed in with '+(u.phone||'phone')}[u.method]||'Signed in')}</span>`:'Not signed in'}
 $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[data-go],[data-act],[data-w]');if(!t)return;const d=OB.draft;
- if(t.dataset.m){OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
+ if(t.dataset.m){if(LIVE_ON){RY.backend?RY.backend.google():toast('Connecting, try again in a moment');return}OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
  if(t.dataset.go!==undefined){if(!t.dataset.go){obClose();return}OB.step=t.dataset.go;obRender();return}
  if(t.dataset.w){d.watch=d.watch===t.dataset.w?'':t.dataset.w;obRender();return}
  const a=t.dataset.act,err=m=>{const x=$('obErr');if(x)x.textContent=m};
@@ -785,8 +790,9 @@ $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[dat
  if(a==='resend'){toast('New code sent (demo)');return}
  if(a==='verify'){const v=[...document.querySelectorAll('#otp input')].map(i=>i.value).join('');if(!/^\d{6}$/.test(v)){err('Enter all 6 digits.');return}OB.step='profile';obRender();return}
  if(a==='profile'){d.name=$('obName').value.trim();d.country=$('obCountry').value;if(d.name.length<2){err('Add your name so your mates know who\u2019s chasing them.');return}
-  if(OB.edit){st.user={...st.user,name:d.name,country:d.country,photo:d.photo};obClose();meUI();all3();toast('Profile saved');return}OB.step='watch';obRender();return}
+  if(OB.edit){st.user={...st.user,name:d.name,country:d.country,photo:d.photo};if(RY.live||LIVE_ON)RY.backend?.saveProfile({name:d.name,country:d.country,photo:d.photo});obClose();meUI();all3();toast('Profile saved');return}OB.step='watch';obRender();return}
  if(a==='watch'){OB.step='race';obRender();return}
+ if((a==='done'||a==='create')&&LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,create:a==='create'});return}
  if(a==='done'||a==='create'){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};
   if(d.watch)st.sync[d.watch]=st.sync[d.watch]||{t:Date.now(),n:0};
   obClose();meUI();all3();if(a==='create')$('challenges').scrollIntoView();toast('Welcome, '+d.name.split(' ')[0]+'!')}});
@@ -802,16 +808,18 @@ $('obBody').addEventListener('change',async e=>{if(e.target.id!=='obPhoto')retur
 $('meBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('meMenu'),o=m.hidden;m.hidden=!o;$('meBtn').setAttribute('aria-expanded',o)});
 document.addEventListener('click',e=>{if(!e.target.closest('#meMenu'))$('meMenu').hidden=true});
 $('mEdit').addEventListener('click',()=>{$('meMenu').hidden=true;obOpen('profile',true)});
-$('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
+$('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;if(LIVE_ON){RY.backend?.signOut();return}st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
 
 const navs=[...document.querySelectorAll('nav.bot a')];
 const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
 ['race','challenges','log','scoring'].forEach(i=>io.observe($(i)));
 const ro=new ResizeObserver(draw);ro.observe($('prof'));
 
-function start(d){if(d&&d.cur)st={...st,...d};meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
+Object.assign(RY,{LIVE_ON,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
+function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
 H?.ready?H.ready(start):start(H?.data);
 }
 </script>
+<script type="module">if(window.RY_FIREBASE&&window.RY_FIREBASE.apiKey)import('./backend.js').catch(e=>{console.error(e);window.RYapp?.toast('Could not reach the Race Yah servers')})</script>
 </body>
 </html>

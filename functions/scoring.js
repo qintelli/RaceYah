@@ -1,0 +1,133 @@
+// Race Yah scoring engine (server copy). Keep in step with the copy in public/index.html.
+'use strict';
+
+// F: distance multiplier, E: km credit per 100 m climbed (distance races).
+// c, d, f: climb, descent and flat-km weights (vertical races).
+const SP = {
+  run:   { n: 'Run / trail',     F: 1.2,   E: 1, c: 1,   d: 0.25, f: 10 },
+  walk:  { n: 'Walk / hike',     F: 1,     E: 1, c: 1,   d: 0.25, f: 10 },
+  cycle: { n: 'Road cycling',    F: 1 / 3, E: 1, c: 0.5, d: 0,    f: 2 },
+  mtb:   { n: 'Mountain biking', F: 0.5,   E: 1, c: 0.6, d: 0,    f: 3 },
+  swim:  { n: 'Swimming',        F: 4,     E: 0, c: 0,   d: 0,    f: 40 },
+  row:   { n: 'Paddle / row',    F: 1.5,   E: 0, c: 0,   d: 0,    f: 8 },
+  steps: { n: 'Steps',           F: 1,     E: 0, c: 1,   d: 0.25, f: 10 },
+};
+const DEF = { climb: true, cap: true, capC: 0.5, down: true, flat: true, format: 'journey' };
+const STEPS_PER_KM = 1300;
+const MANUAL_VERT_CAP = 3000;
+
+const n = (v, lo = 0, hi = Infinity) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : 0);
+const kmOf = (w) => (w.sport === 'steps' ? n(w.steps) / STEPS_PER_KM : n(w.km));
+
+function cleanRules(r) {
+  r = r || {};
+  return {
+    climb: r.climb !== false, cap: r.cap !== false, capC: n(r.capC ?? 0.5, 0, 2),
+    down: r.down !== false, flat: r.flat !== false,
+    format: r.format === 'battle' ? 'battle' : 'journey',
+  };
+}
+
+// Full breakdown of one workout's credit in one challenge.
+function parts(w, c, rules) {
+  const s = SP[w.sport];
+  if (!s) return { v: 0, no: 1 };
+  const D = kmOf(w), H = n(w.up), dn = n(w.dn), nat = c.sport && c.sport !== 'any', R = { ...DEF, ...(rules || {}) };
+  if (nat && !(c.sport === w.sport || (c.sport === 'walk' && w.sport === 'steps'))) return { v: 0, no: 1 };
+  if (c.metric === 'vert') {
+    const a = H * (nat ? 1 : s.c), b = R.down ? dn * s.d : 0, f = R.flat ? D * s.f : 0;
+    let v = a + b + f;
+    if (w.manual) v = Math.min(v, MANUAL_VERT_CAP);
+    return { v, a, b, f, D, H, dn, nat };
+  }
+  const F = nat ? 1 : s.F;
+  const E = R.climb && w.sport !== 'steps' ? (nat ? Math.min(1, s.E) : s.E) : 0;
+  const raw = (E * H) / 100, B = R.cap ? Math.min(raw, R.capC * D) : raw;
+  return { v: F * (D + B), F, E, raw, B, D, H, nat };
+}
+const score = (w, c, rules) => parts(w, c, rules).v;
+
+// Weekly stats for every member between two dates (inclusive), plus a baseline from the 21 days before.
+// entries: [{uid, sport, km, steps, up, dn, min, manual, startAt: Date}]
+function weekRows({ entries, members, challenge, rules, hc, from, to }) {
+  const day = 864e5, baseFrom = new Date(from.getTime() - 21 * day);
+  return members.map((m) => {
+    const mine = entries.filter((e) => e.uid === m.uid);
+    const W = mine.filter((e) => e.startAt >= from && e.startAt <= to);
+    const pre = mine.filter((e) => e.startAt >= baseFrom && e.startAt < from);
+    const k = hc && hc.on && hc.f ? hc.f[m.uid] || 1 : 1;
+    const raw = W.reduce((x, w) => x + score(w, challenge, rules), 0);
+    const base = (pre.reduce((x, w) => x + score(w, challenge, rules), 0) / 21) * 7;
+    return {
+      uid: m.uid, name: m.name,
+      credit: k * raw,
+      climb: W.reduce((x, w) => x + n(w.up), 0),
+      km: W.reduce((x, w) => x + kmOf(w), 0),
+      min: W.reduce((x, w) => x + n(w.min), 0),
+      days: new Set(W.map((w) => w.startAt.toISOString().slice(0, 10))).size,
+      workouts: W.length,
+      longest: Math.max(0, ...W.map((w) => n(w.min))),
+      imp: base > 0 ? raw / base - 1 : raw > 0 ? 1 : 0,
+    };
+  });
+}
+
+// Tour rule: one jersey per rider. A rider leading several wears the most important; the next in line takes the other.
+function award(rows) {
+  const taken = new Set();
+  const pick = (f, t, list) => {
+    const r = [...(list || rows)].filter((x) => !taken.has(x.uid)).sort((a, b) => f(b) - f(a) || (t ? t(b) - t(a) : 0))[0];
+    if (r && f(r) > 0) { taken.add(r.uid); return r.uid; }
+    return null;
+  };
+  const live = rows.filter((r) => r.workouts > 0), A = {};
+  A.yellow = pick((r) => r.credit);
+  A.polka = pick((r) => r.climb);
+  A.green = pick((r) => r.days, (r) => r.workouts);
+  A.white = pick((r) => r.imp + 5, null, live);
+  A.red = pick((r) => r.longest);
+  const low = [...rows].sort((a, b) => a.credit - b.credit)[0];
+  A.lantern = rows.length > 2 && rows.some((r) => r.credit > 0) ? low.uid : null;
+  return A;
+}
+
+// Handicap suggestion: scale everyone to the group's middle racer, between x0.6 and x1.8.
+function suggestHandicaps(baselines) {
+  const pos = Object.values(baselines).filter((b) => b > 0).sort((a, b) => a - b);
+  const med = pos.length ? pos[Math.floor(pos.length / 2)] : 0, f = {};
+  for (const [uid, b] of Object.entries(baselines)) {
+    f[uid] = b > 0 && med > 0 ? Math.round(Math.min(1.8, Math.max(0.6, med / b)) * 20) / 20 : 1;
+  }
+  return f;
+}
+
+// Validate a challenge sent by a client (pre-built or AI-built) before it is stored on a race.
+function cleanChallenge(c) {
+  if (!c || typeof c !== 'object') return null;
+  const metric = c.metric === 'vert' ? 'vert' : 'dist', target = +c.target;
+  if (!(target > 0 && target <= 1e6)) return null;
+  const pts = (Array.isArray(c.pts) ? c.pts : []).slice(0, 30).map((p) => ({
+    p: n(p.p), e: n(p.e, -12000, 9000), l: String(p.l || '').slice(0, 24),
+    lon: Number.isFinite(+p.lon) ? n(p.lon, -180, 180) : null, lat: Number.isFinite(+p.lat) ? n(p.lat, -90, 90) : null,
+  }));
+  if (pts.length < 2) return null;
+  return {
+    id: String(c.id || 'custom').slice(0, 40), name: String(c.name || 'Custom challenge').slice(0, 40),
+    tag: String(c.tag || '').slice(0, 140), metric, target,
+    sport: SP[c.sport] ? c.sport : 'any', kind: c.kind === 'ocean' ? 'ocean' : 'land', pts,
+  };
+}
+
+// Monday 00:00 to Sunday 23:59:59 in Johannesburg (UTC+2, no daylight saving), with an ISO week id.
+function weekBounds(now) {
+  const offset = 2 * 36e5, local = new Date(now.getTime() + offset);
+  const dow = (local.getUTCDay() + 6) % 7;
+  const monLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - dow);
+  const from = new Date(monLocal - offset), to = new Date(monLocal - offset + 7 * 864e5 - 1);
+  const thu = new Date(monLocal + 3 * 864e5), jan1 = Date.UTC(thu.getUTCFullYear(), 0, 1);
+  const wk = Math.ceil(((thu - jan1) / 864e5 + 1) / 7);
+  return { from, to, id: `${thu.getUTCFullYear()}-W${String(wk).padStart(2, '0')}` };
+}
+
+const SPORTS = Object.keys(SP);
+module.exports = { SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds };

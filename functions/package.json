@@ -1,0 +1,17 @@
+{
+  "name": "race-yah-functions",
+  "private": true,
+  "description": "Race Yah Cloud Functions: races, invites, scoring, weekly jerseys and watch sync",
+  "main": "index.js",
+  "engines": { "node": "20" },
+  "scripts": {
+    "test": "node --test test/scoring.test.js",
+    "serve": "firebase emulators:start",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0"
+  }
+}

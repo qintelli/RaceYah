@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// Race Yah security rules.
+// Clients may write only their own profile, their own manual workouts, and (race owners) a race's rules.
+// Everything that decides standings (participants, entries, weekly awards, invites) is written by Cloud Functions only.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function race(raceId) { return get(/databases/$(database)/documents/races/$(raceId)).data; }
+    function isMember(raceId) { return signedIn() && me() in race(raceId).memberUids; }
+    function num(v, lo, hi) { return (v is int || v is float) && v >= lo && v <= hi; }
+
+    // Public racer profiles: name, photo and country are visible to signed-in users.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'country', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000))
+        && (!('country' in request.resource.data) || (request.resource.data.country is string && request.resource.data.country.size() <= 3));
+      allow delete: if false;
+
+      // Private settings, such as connected sources. Only the owner reads them; functions write sync state.
+      match /private/{doc} {
+        allow read: if signedIn() && me() == uid;
+        allow write: if false;
+      }
+    }
+
+    match /races/{raceId} {
+      // Queries must filter with memberUids array-contains the caller's uid.
+      allow read: if signedIn() && me() in resource.data.memberUids;
+      // Owners may tune rules, handicaps, name and dates while the race is open (status "open").
+      allow update: if signedIn() && resource.data.ownerUid == me()
+        && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rules', 'hc', 'name', 'status', 'startAt', 'endAt', 'updatedAt'])
+        && request.resource.data.status in ['open', 'live'];
+      allow create, delete: if false; // createRace and joinRace functions
+
+      match /participants/{uid} { allow read: if isMember(raceId); allow write: if false; }
+      match /entries/{workoutId} { allow read: if isMember(raceId); allow write: if false; }
+      match /weeks/{weekId} { allow read: if isMember(raceId); allow write: if false; }
+    }
+
+    // Workouts belong to one user. Synced workouts are written by functions; clients add manual ones.
+    match /workouts/{workoutId} {
+      allow read: if signedIn() && resource.data.uid == me();
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && request.resource.data.source == 'Manual'
+        && request.resource.data.manual == true
+        && request.resource.data.keys().hasOnly(['uid', 'sport', 'km', 'steps', 'up', 'dn', 'min', 'startAt', 'source', 'manual', 'createdAt'])
+        && request.resource.data.sport in ['run', 'walk', 'cycle', 'mtb', 'swim', 'row', 'steps']
+        && num(request.resource.data.km, 0, 400)
+        && num(request.resource.data.steps, 0, 150000)
+        && num(request.resource.data.up, 0, 10000)
+        && num(request.resource.data.dn, 0, 10000)
+        && num(request.resource.data.min, 0, 1440)
+        && request.resource.data.startAt is timestamp
+        && request.resource.data.startAt <= request.time
+        && request.resource.data.startAt > request.time - duration.value(14, 'd');
+      allow delete: if signedIn() && resource.data.uid == me();
+      allow update: if false;
+    }
+
+    match /invites/{code} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,251 @@
+'use strict';
+// Race Yah Cloud Functions (2nd gen), deployed to Johannesburg (africa-south1).
+const crypto = require('node:crypto');
+const { setGlobalOptions } = require('firebase-functions/v2');
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
+const { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const logger = require('firebase-functions/logger');
+const admin = require('firebase-admin');
+const S = require('./scoring');
+
+admin.initializeApp();
+const db = admin.firestore();
+const { FieldValue, Timestamp } = admin.firestore;
+
+const REGION = 'africa-south1';
+const TZ = 'Africa/Johannesburg';
+setGlobalOptions({ region: REGION, maxInstances: 10 });
+
+const COLOURS = ['#ff5b2e', '#00b39b', '#ffb800', '#8a5cff', '#ff4fa3', '#4fc3ff', '#1fa855', '#e10600', '#2d6cdf', '#b07a00'];
+const MAX_MEMBERS = 50;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const needAuth = (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  return req.auth.uid;
+};
+const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
+
+async function profileOf(uid) {
+  const snap = await db.doc(`users/${uid}`).get();
+  const u = snap.exists ? snap.data() : {};
+  return { name: u.name || 'Racer', photo: u.photo || '', country: u.country || '' };
+}
+
+// A workout as stored on a race: only what scoring and the race screens need.
+function entryFrom(uid, w, race) {
+  const e = {
+    uid, sport: w.sport, km: +w.km || 0, steps: +w.steps || 0, up: +w.up || 0, dn: +w.dn || 0,
+    min: +w.min || 0, manual: !!w.manual, source: w.source || 'Manual', startAt: w.startAt,
+  };
+  e.credit = S.score(e, race.challenge, race.rules);
+  return e;
+}
+
+const counts = (race, w) => {
+  const t = w.startAt.toMillis();
+  return ['open', 'live'].includes(race.status) && t >= race.startAt.toMillis() && (!race.endAt || t <= race.endAt.toMillis());
+};
+
+// Copy a user's workouts since the race start into the race and set their total.
+async function backfill(raceRef, race, uid) {
+  const ws = await db.collection('workouts').where('uid', '==', uid).where('startAt', '>=', race.startAt).get();
+  const batch = db.batch();
+  let total = 0;
+  ws.forEach((d) => {
+    const w = d.data();
+    if (!counts(race, w)) return;
+    const e = entryFrom(uid, w, race);
+    total += e.credit;
+    batch.set(raceRef.collection('entries').doc(d.id), e);
+  });
+  batch.set(raceRef.collection('participants').doc(uid), { total }, { merge: true });
+  await batch.commit();
+}
+
+// ---------- Races and invites ----------
+
+exports.createRace = onCall(async (req) => {
+  const uid = needAuth(req);
+  const challenge = S.cleanChallenge(req.data && req.data.challenge);
+  if (!challenge) throw new HttpsError('invalid-argument', 'That challenge is not valid.');
+  const rules = S.cleanRules(req.data.rules);
+  const name = String(req.data.name || challenge.name).slice(0, 60);
+  const p = await profileOf(uid);
+  const raceRef = db.collection('races').doc();
+
+  let code;
+  for (let i = 0; i < 6 && !code; i++) {
+    const c = newCode();
+    const ok = await db.runTransaction(async (tx) => {
+      const inv = db.doc(`invites/${c}`);
+      if ((await tx.get(inv)).exists) return false;
+      const now = Timestamp.now();
+      tx.set(inv, { raceId: raceRef.id, createdAt: now });
+      tx.set(raceRef, {
+        name, challenge, rules, hc: null, ownerUid: uid, memberUids: [uid], inviteCode: c,
+        status: 'open', startAt: now, endAt: null, createdAt: now,
+      });
+      tx.set(raceRef.collection('participants').doc(uid), {
+        name: p.name, photo: p.photo, country: p.country, col: COLOURS[0], total: 0, jerseys: {}, joinedAt: now,
+      });
+      return true;
+    });
+    if (ok) code = c;
+  }
+  if (!code) throw new HttpsError('resource-exhausted', 'Could not make an invite code. Try again.');
+  return { raceId: raceRef.id, inviteCode: code };
+});
+
+exports.joinRace = onCall(async (req) => {
+  const uid = needAuth(req);
+  const code = String((req.data && req.data.code) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) throw new HttpsError('invalid-argument', 'That invite code is not valid.');
+  const inv = await db.doc(`invites/${code}`).get();
+  if (!inv.exists) throw new HttpsError('not-found', 'That invite has expired or does not exist.');
+  const raceRef = db.doc(`races/${inv.data().raceId}`);
+  const p = await profileOf(uid);
+
+  const race = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(raceRef);
+    if (!snap.exists) throw new HttpsError('not-found', 'That race no longer exists.');
+    const r = snap.data();
+    if (r.memberUids.includes(uid)) return { ...r, already: true };
+    if (r.memberUids.length >= MAX_MEMBERS) throw new HttpsError('resource-exhausted', 'This race is full.');
+    tx.update(raceRef, { memberUids: FieldValue.arrayUnion(uid) });
+    tx.set(raceRef.collection('participants').doc(uid), {
+      name: p.name, photo: p.photo, country: p.country, col: COLOURS[r.memberUids.length % COLOURS.length],
+      total: 0, jerseys: {}, joinedAt: Timestamp.now(),
+    });
+    return r;
+  });
+  if (!race.already) await backfill(raceRef, race, uid);
+  return { raceId: raceRef.id, name: race.name };
+});
+
+// Owner suggests handicaps from each member's last 3 weeks (any sport, scored in this race's currency).
+exports.suggestHandicaps = onCall(async (req) => {
+  const uid = needAuth(req);
+  const raceRef = db.doc(`races/${String(req.data && req.data.raceId)}`);
+  const snap = await raceRef.get();
+  if (!snap.exists || !snap.data().memberUids.includes(uid)) throw new HttpsError('permission-denied', 'Not your race.');
+  const race = snap.data(), since = Timestamp.fromMillis(Date.now() - 21 * 864e5), base = {};
+  await Promise.all(race.memberUids.map(async (m) => {
+    const ws = await db.collection('workouts').where('uid', '==', m).where('startAt', '>=', since).get();
+    base[m] = (ws.docs.reduce((x, d) => x + S.score(d.data(), race.challenge, race.rules), 0) / 21) * 7;
+  }));
+  return { baselines: base, f: S.suggestHandicaps(base) };
+});
+
+// ---------- Workouts: fan out to every race the user is in ----------
+
+exports.onWorkoutCreated = onDocumentCreated('workouts/{wid}', async (event) => {
+  const snap = event.data;
+  if (!snap) return;
+  const w = snap.data();
+  if (!S.SP[w.sport] || !w.uid || !w.startAt) return;
+  const races = await db.collection('races').where('memberUids', 'array-contains', w.uid).where('status', 'in', ['open', 'live']).get();
+  const batch = db.batch();
+  races.forEach((r) => {
+    const race = r.data();
+    if (!counts(race, w)) return;
+    const e = entryFrom(w.uid, w, race);
+    batch.set(r.ref.collection('entries').doc(event.params.wid), e);
+    batch.set(r.ref.collection('participants').doc(w.uid), { total: FieldValue.increment(e.credit), lastActivityAt: w.startAt }, { merge: true });
+  });
+  await batch.commit();
+});
+
+exports.onWorkoutDeleted = onDocumentDeleted('workouts/{wid}', async (event) => {
+  const w = event.data && event.data.data();
+  if (!w) return;
+  const races = await db.collection('races').where('memberUids', 'array-contains', w.uid).get();
+  const batch = db.batch();
+  for (const r of races.docs) {
+    const eRef = r.ref.collection('entries').doc(event.params.wid);
+    const e = await eRef.get();
+    if (!e.exists) continue;
+    batch.delete(eRef);
+    batch.set(r.ref.collection('participants').doc(w.uid), { total: FieldValue.increment(-(e.data().credit || 0)) }, { merge: true });
+  }
+  await batch.commit();
+});
+
+// Keep racers' names and photos on every race up to date when they edit their profile.
+exports.onProfileUpdated = onDocumentUpdated('users/{uid}', async (event) => {
+  const before = event.data.before.data(), after = event.data.after.data(), uid = event.params.uid;
+  if (before.name === after.name && before.photo === after.photo && before.country === after.country) return;
+  const races = await db.collection('races').where('memberUids', 'array-contains', uid).get();
+  const batch = db.batch();
+  races.forEach((r) => batch.set(r.ref.collection('participants').doc(uid),
+    { name: after.name || 'Racer', photo: after.photo || '', country: after.country || '' }, { merge: true }));
+  await batch.commit();
+});
+
+// ---------- Weekly jerseys: awarded at 23:59 every Sunday, Johannesburg time ----------
+
+exports.weeklyJerseys = onSchedule({ schedule: '59 23 * * 0', timeZone: TZ }, async () => {
+  const { from, to, id } = S.weekBounds(new Date());
+  const since = Timestamp.fromDate(new Date(from.getTime() - 21 * 864e5));
+  const races = await db.collection('races').where('status', 'in', ['open', 'live']).get();
+  for (const r of races.docs) {
+    const race = r.data();
+    const [ps, es] = await Promise.all([
+      r.ref.collection('participants').get(),
+      r.ref.collection('entries').where('startAt', '>=', since).get(),
+    ]);
+    const members = ps.docs.map((d) => ({ uid: d.id, name: d.data().name }));
+    const entries = es.docs.map((d) => ({ ...d.data(), startAt: d.data().startAt.toDate() }));
+    const rows = S.weekRows({ entries, members, challenge: race.challenge, rules: race.rules, hc: race.hc, from, to });
+    const awards = S.award(rows);
+    const batch = db.batch();
+    batch.set(r.ref.collection('weeks').doc(id), { awards, rows, from: Timestamp.fromDate(from), to: Timestamp.fromDate(to), awardedAt: Timestamp.now() });
+    for (const [k, winner] of Object.entries(awards)) {
+      if (winner) batch.set(r.ref.collection('participants').doc(winner), { jerseys: { [k]: FieldValue.increment(1) } }, { merge: true });
+    }
+    await batch.commit();
+    logger.info('Jerseys awarded', { race: r.id, week: id, awards });
+  }
+});
+
+// ---------- Garmin push webhook (stub) ----------
+// Needs approval for the Garmin Connect Developer Program, then an OAuth link that stores
+// garminLinks/{garminUserId} = { uid }. Set GARMIN_WEBHOOK_SECRET in functions/.env and in Garmin's
+// endpoint settings. Check the field names against Garmin's current Activity API docs before going live.
+const GARMIN_SPORT = {
+  RUNNING: 'run', TRAIL_RUNNING: 'run', TREADMILL_RUNNING: 'run', WALKING: 'walk', HIKING: 'walk',
+  CYCLING: 'cycle', ROAD_BIKING: 'cycle', INDOOR_CYCLING: 'cycle', MOUNTAIN_BIKING: 'mtb', GRAVEL_CYCLING: 'mtb',
+  LAP_SWIMMING: 'swim', OPEN_WATER_SWIMMING: 'swim', ROWING: 'row', INDOOR_ROWING: 'row', KAYAKING: 'row', STAND_UP_PADDLEBOARDING: 'row',
+};
+
+exports.garminWebhook = onRequest(async (req, res) => {
+  const secret = process.env.GARMIN_WEBHOOK_SECRET;
+  if (!secret) { res.status(503).send('Garmin sync is not configured'); return; }
+  const given = String(req.get('x-race-yah-secret') || '');
+  if (given.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret))) {
+    res.status(401).send('Unauthorised'); return;
+  }
+  if (req.method !== 'POST') { res.status(405).send('POST only'); return; }
+  const list = (req.body && (req.body.activities || req.body.activityDetails)) || [];
+  let added = 0;
+  for (const a of list.slice(0, 200)) {
+    const sport = GARMIN_SPORT[a.activityType];
+    if (!sport || !a.userId || !a.summaryId) continue;
+    const link = await db.doc(`garminLinks/${String(a.userId)}`).get();
+    if (!link.exists) continue;
+    const ref = db.doc(`workouts/garmin_${String(a.summaryId)}`); // the id de-duplicates repeat pushes
+    await ref.set({
+      uid: link.data().uid, sport,
+      km: (+a.distanceInMeters || 0) / 1000, steps: +a.steps || 0,
+      up: +a.totalElevationGainInMeters || 0, dn: +a.totalElevationLossInMeters || 0,
+      min: (+a.durationInSeconds || 0) / 60,
+      startAt: Timestamp.fromMillis((+a.startTimeInSeconds || 0) * 1000),
+      source: 'Garmin', manual: false, createdAt: Timestamp.now(),
+    }, { merge: false });
+    await db.doc(`users/${link.data().uid}/private/sync`).set({ garmin: { lastSync: Timestamp.now() } }, { merge: true });
+    added++;
+  }
+  res.status(200).json({ added });
+});
+

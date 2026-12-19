@@ -2,21 +2,23 @@
 
 Race your mates up Everest, across the Atlantic or the length of Africa. Pick an epic challenge, log or sync your workouts, and watch everyone move along the route on a 3D globe.
 
-This is a working prototype: one self-contained web page with sample mates and workouts.
+The app runs in two modes:
+
+- **Demo mode** (no Firebase config): sample mates and workouts, everything stays in the browser.
+- **Live mode** (Firebase config filled in): Google sign-in, real races with invite links, workouts saved to Firestore, and scoring and weekly jerseys run on Cloud Functions.
 
 ## Features
 
-- **Sign-in and onboarding (demo):** Google, Apple or phone-number code, then profile (name, photo, country), watch connection and joining the race. Invite links (`#join-…`) drop new racers straight into a race. Nothing is sent anywhere yet; real auth comes with the Firebase backend.
-- **Challenges:** Everest, Kilimanjaro, Row the Atlantic, Cape Town to Cairo, around the world and the Comrades up run. Each has its own elevation profile and map route.
-- **AI challenge builder:** describe any epic and AI generates the route, target, metric and profile.
-- **3D globe map:** fly to the route, follow yourself, or spin the globe. Every racer's marker is shown at their position.
-- **Fair scoring:** published formulas, worked examples and race rules you can toggle (see below).
-- **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The group chooses to use them or not.
-- **Postcards:** every checkpoint you pass unlocks a postcard with a fact about the place, ready to send on WhatsApp or save as an image.
+- **Google sign-in and onboarding:** profile (name, photo, country), watch connection, then straight into a race. Invite links (`/#join-ABC234`) drop new racers into their mate's race.
+- **Challenges:** Everest, Kilimanjaro, Row the Atlantic, Cape Town to Cairo, around the world and the Comrades up run, each with an elevation profile and a map route.
+- **AI challenge builder:** describe any epic and AI generates the route, target, metric and profile (inside Claude only for now).
+- **3D globe map:** fly to the route, follow yourself, or spin the globe, with every racer's marker at their position.
+- **Fair scoring:** published formulas, worked examples and race rules the organiser can toggle (see below).
+- **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The organiser chooses to use them or not.
 - **Weekly jerseys (Tour de France style):** Yellow (most credit), King of the Mountains polka dot (most climb), Green (most active days), White (most improved on own baseline), Most aggressive red bib (longest workout) and the Lanterne rouge (last, buys the coffees). One jersey per rider, as in the Tour. Jersey tags show next to names, with weekly group stats and a WhatsApp stage report.
-- **Leaderboards:** group and global, with the gap to the racer ahead and an estimated finish date.
-- **Sharing:** WhatsApp race updates and invites.
-- **Sync status:** last-synced time for Garmin, Apple Health and Health Connect, with a 14-day backfill on connect (simulated in the prototype).
+- **Postcards:** every checkpoint you pass unlocks a postcard with a fact about the place, ready to send on WhatsApp.
+- **Leaderboards:** group (live) and global (sample data for now), with the gap to the racer ahead and an estimated finish date.
+- **Sharing:** WhatsApp race updates, invites and stage reports.
 
 ## Scoring
 
@@ -44,36 +46,75 @@ VM = ascent × climb + descent × down + km × flat
 | Paddle / row    | 1.5         | 0 | 0     | 0    | 8        |
 | Steps           | 1 per 1,300 | 0 | 1     | 0.25 | 10       |
 
-Single-sport races skip the multipliers and count every km or metre 1:1. Manual entries are capped at 3,000 vertical metres a day.
+Single-sport races skip the multipliers and count every km or metre 1:1. Manual entries are capped at 3,000 vertical metres a workout. The engine lives in `functions/scoring.js` (server, with tests) and is mirrored in `public/index.html` (client). Change both together.
 
-## Data sources
+## Backend
 
-| Source                           | Status | Notes |
-|----------------------------------|--------|-------|
-| Garmin Connect                   | Primary | Activity API via the Garmin Connect Developer Program (approval needed). |
-| Apple Health                     | Needs iOS app | HealthKit is on-device only. |
-| Samsung Health / Health Connect  | Needs Android app | Read via Android Health Connect. |
-| Strava                           | Own view only | Strava's API terms only allow an athlete's data to be shown to that athlete, so it can't feed shared leaderboards. |
-| GPX / FIT / TCX upload           | Later phase | Checked and de-duplicated against synced activities. |
+Firebase, in Johannesburg (`africa-south1`):
+
+| Piece | What it does |
+|---|---|
+| Authentication | Google sign-in |
+| Firestore | Profiles, races, participants, race entries, weekly awards, workouts |
+| Cloud Functions (2nd gen) | `createRace`, `joinRace`, `suggestHandicaps`, `onWorkoutCreated` / `onWorkoutDeleted` (copy each workout into the user's races and update totals), `onProfileUpdated`, `weeklyJerseys` (23:59 every Sunday, SAST), `garminWebhook` (stub) |
+| Hosting | Serves `public/` |
+
+### Data model
+
+```
+users/{uid}                         name, photo, country
+users/{uid}/private/sync            source sync state (functions only)
+races/{raceId}                      name, challenge, rules, hc, ownerUid, memberUids[], inviteCode, status, startAt, endAt
+races/{raceId}/participants/{uid}   name, photo, col, total, jerseys{}
+races/{raceId}/entries/{workoutId}  copy of a workout that counts in this race, with its credit
+races/{raceId}/weeks/{2026-W51}     awards{yellow, polka, green, white, red, lantern}, rows[]
+workouts/{workoutId}                uid, sport, km, steps, up, dn, min, startAt, source, manual
+invites/{code}                      raceId (functions only)
+```
+
+### Security
+
+`firestore.rules`: users write only their own profile and their own manual workouts (validated sport, ranges and a 14-day backdating limit). Race organisers can change rules and handicaps while the race is `open`. Standings, entries, awards and invites are written only by Cloud Functions, so nobody can edit their own total. Race data is readable only by race members.
+
+## Setup (one time, about 20 minutes)
+
+1. **Create the project:** [console.firebase.google.com](https://console.firebase.google.com) → Add project → name it (for example `race-yah`).
+2. **Upgrade to the Blaze plan** (pay as you go). Cloud Functions need it. A small group stays inside the free allowances; set a budget alert of a few dollars to be safe.
+3. **Firestore:** Build → Firestore Database → Create database → location **africa-south1 (Johannesburg)** → production mode.
+4. **Google sign-in:** Build → Authentication → Get started → Sign-in method → Google → Enable. Under Settings → Authorized domains, add any custom domain you use later.
+5. **Web app config:** Project settings → Your apps → Web (`</>`) → register `Race Yah` → copy the `firebaseConfig` values into `public/firebase-config.js`. This config is not secret.
+6. **Project id:** put it in `.firebaserc` in place of `YOUR-FIREBASE-PROJECT-ID`.
+7. **Deploy**, either way:
+   - From a computer: `npm install -g firebase-tools`, `firebase login`, `cd functions && npm ci && cd ..`, then `firebase deploy`.
+   - From GitHub on every push to `main`: in Google Cloud console → IAM → Service accounts, create a key for a service account with the **Firebase Admin**, **Cloud Functions Admin**, **Cloud Scheduler Admin**, **Artifact Registry Administrator**, **Service Usage Consumer** and **Service Account User** roles. In this repo's Settings → Secrets and variables → Actions, add the secret `FIREBASE_SERVICE_ACCOUNT` (the whole key JSON) and the variable `FIREBASE_PROJECT_ID`. The workflow in `.github/workflows/deploy.yml` then tests and deploys.
+
+The app is then live at `https://<project-id>.web.app`.
+
+## Local development
+
+```
+npm install -g firebase-tools
+cd functions && npm ci && npm test && cd ..
+firebase emulators:start
+```
+
+Open http://localhost:5000. Without a Firebase config the page runs in demo mode with any static server, for example `python3 -m http.server -d public 8000`.
+
+## Not live yet
+
+- **Garmin:** needs approval for the Garmin Connect Developer Program, then an OAuth link flow that writes `garminLinks/{garminUserId}`. The webhook in `functions/index.js` already maps activities to workouts; set `GARMIN_WEBHOOK_SECRET` in `functions/.env`.
+- **Apple Health and Samsung Health / Health Connect:** need native iOS and Android apps (Capacitor or React Native wrapping this page works).
+- **Strava:** its API terms only allow an athlete's data to be shown to that athlete, so it can never feed shared leaderboards.
+- **Global leaderboard:** sample data. Needs a public opt-in and a periodic aggregation function.
+- **AI challenge builder and postcard image saving:** use Claude's page features, so they only work inside Claude. Hosted, they need a small function calling an AI API, and the Web Share API.
+- **Satellite imagery and 3D terrain** on the map (Mapbox or Cesium).
 
 ## Files
 
-- `index.html`: the whole app (HTML, CSS and JavaScript)
-- `land.json`, `borders.json`: simplified coastlines and borders from Natural Earth via [world-atlas](https://github.com/topojson/world-atlas), for the globe
-
-## Run locally
-
-Serve the folder with any static server, for example:
-
-```
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000. The AI builder and image saving only work inside Claude; everything else runs in any browser.
-
-## Next steps
-
-- Backend with accounts, invite links and real groups
-- Garmin, HealthKit and Health Connect integrations
-- Native iOS and Android apps (needed for Apple Health and Health Connect)
-- Satellite imagery and 3D terrain on the map (Mapbox or Cesium)
+- `public/index.html`: the app (HTML, CSS and JavaScript)
+- `public/backend.js`: live mode (Firebase Auth, Firestore, Functions)
+- `public/firebase-config.js`: your Firebase web config
+- `public/land.json`, `public/borders.json`: simplified coastlines and borders from Natural Earth via [world-atlas](https://github.com/topojson/world-atlas)
+- `functions/`: Cloud Functions and the scoring engine with tests
+- `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `.firebaserc`: Firebase configuration
+- `.github/workflows/deploy.yml`: test and deploy on push

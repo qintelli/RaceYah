@@ -1,0 +1,66 @@
+// Run with: npm test (in functions/) or node --test functions/test/scoring.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const S = require('../scoring');
+
+const mixed = { metric: 'dist', target: 1, sport: 'any' };
+const close = (a, b) => assert.ok(Math.abs(a - b) < 0.006, `${a} != ${b}`);
+
+test('spec worked examples (run multiplier 1.2)', () => {
+  close(S.score({ sport: 'walk', km: 8, up: 250 }, mixed), 10.5);
+  close(S.score({ sport: 'run', km: 10, up: 200 }, mixed), 14.4);
+  close(S.score({ sport: 'cycle', km: 30, up: 400 }, mixed), 11.33);
+  close(S.score({ sport: 'mtb', km: 20, up: 600 }, mixed), 13);
+  close(S.score({ sport: 'swim', km: 2 }, mixed), 8);
+  close(S.score({ sport: 'row', km: 6 }, mixed), 9);
+  close(S.score({ sport: 'steps', steps: 13000 }, mixed), 10);
+  close(S.score({ sport: 'walk', km: 4, up: 500 }, mixed), 6); // climb bonus capped at 50% of distance
+});
+
+test('climb race counts descent and flat at lower rates, and caps manual entries', () => {
+  const everest = { metric: 'vert', target: 8849, sport: 'any' };
+  close(S.score({ sport: 'run', km: 10, up: 300, dn: 300 }, everest), 300 + 75 + 100);
+  close(S.score({ sport: 'run', km: 10, up: 300, dn: 300 }, everest, { down: false, flat: false }), 300);
+  close(S.score({ sport: 'walk', km: 30, up: 5000, dn: 0, manual: true }, everest), 3000);
+});
+
+test('single-sport races ignore other sports and skip multipliers', () => {
+  const comrades = { metric: 'dist', target: 87, sport: 'run' };
+  close(S.score({ sport: 'run', km: 10, up: 0 }, comrades), 10);
+  close(S.score({ sport: 'cycle', km: 50 }, comrades), 0);
+});
+
+test('one jersey per rider', () => {
+  const rows = [
+    { uid: 'a', credit: 100, climb: 900, days: 5, workouts: 6, longest: 200, imp: 0.5 },
+    { uid: 'b', credit: 80, climb: 300, days: 3, workouts: 3, longest: 60, imp: 0.1 },
+    { uid: 'c', credit: 20, climb: 100, days: 2, workouts: 2, longest: 40, imp: -0.2 },
+  ];
+  const A = S.award(rows);
+  assert.strictEqual(A.yellow, 'a');
+  assert.strictEqual(A.polka, 'b');
+  assert.strictEqual(A.green, 'c');
+  assert.strictEqual(A.lantern, 'c');
+});
+
+test('handicap suggestion scales to the middle racer within limits', () => {
+  const f = S.suggestHandicaps({ a: 2000, b: 1000, c: 200, d: 0 });
+  assert.strictEqual(f.b, 1);
+  assert.strictEqual(f.a, 0.6);
+  assert.strictEqual(f.c, 1.8);
+  assert.strictEqual(f.d, 1);
+});
+
+test('challenge validation rejects bad input', () => {
+  assert.strictEqual(S.cleanChallenge({ metric: 'dist', target: -5, pts: [] }), null);
+  const c = S.cleanChallenge({ name: 'X', metric: 'vert', target: 100, pts: [{ p: 0, e: 0, l: 'A' }, { p: 1, e: 100, l: 'B' }] });
+  assert.strictEqual(c.pts.length, 2);
+});
+
+test('week runs Monday to Sunday in Johannesburg', () => {
+  const { from, to, id } = S.weekBounds(new Date('2026-12-19T15:00:00Z')); // Saturday
+  assert.strictEqual(from.toISOString(), '2026-12-13T22:00:00.000Z'); // Mon 14 Dec 00:00 SAST
+  assert.strictEqual(to.toISOString(), '2026-12-20T21:59:59.999Z');   // Sun 20 Dec 23:59:59 SAST
+  assert.strictEqual(id, '2026-W51');
+});
