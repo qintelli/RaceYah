@@ -6,6 +6,7 @@ This is a working prototype: one self-contained web page with sample mates and w
 
 ## Features
 
+- **Sign-in and onboarding (demo):** Google, Apple or phone-number code, then profile (name, photo, country), watch connection and joining the race. Invite links (`#join-…`) drop new racers straight into a race. Nothing is sent anywhere yet; real auth comes with the Firebase backend.
 - **Challenges:** Everest, Kilimanjaro, Row the Atlantic, Cape Town to Cairo, around the world and the Comrades up run. Each has its own elevation profile and map route.
 - **AI challenge builder:** describe any epic and AI generates the route, target, metric and profile.
 - **3D globe map:** fly to the route, follow yourself, or spin the globe. Every racer's marker is shown at their position.

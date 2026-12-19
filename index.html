@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Race Yah</title>
-<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Similar to virtual race and Strava-style challenge apps.">
+<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Opens with a sign-in and onboarding flow (Google, Apple or phone code, profile, watch connection). Similar to virtual race and Strava-style challenge apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -32,12 +32,20 @@ header{background:var(--blue);color:#fff}
 .logo{display:flex;align-items:center;gap:8px;font:28px Anton,sans-serif;letter-spacing:.03em;white-space:nowrap;flex:none}
 .top .sp{flex:1}
 .grp{font-size:13px;opacity:.85;text-align:right;line-height:1.3}
+.top{position:relative}
+.me-btn{width:44px;height:44px;padding:0;border-radius:50%;background:#fff;flex:none;display:grid;place-items:center;overflow:hidden}
+.me-btn span,.me-btn img{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;object-fit:cover}
+.menu{position:absolute;right:18px;top:60px;background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:10px;z-index:8;min-width:220px;display:flex;flex-direction:column}
+.menu[hidden]{display:none}.menu #meInfo{padding:8px 10px 10px;font-size:14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.menu button{background:transparent;text-align:left;font-weight:600}
 </style>
 <header>
  <div class="w top">
   <div class="logo"><svg width="34" height="26" viewBox="0 0 34 26"><path d="M0 26 12 6l5 8 5-10 12 22z" fill="#fff"/><path d="M19.5 9 22 4l2.6 5.2-2.6 1.6z" fill="#ff5b2e"/></svg>RACE YAH</div>
   <span class="sp"></span>
   <span class="grp" id="grpName">Saturday Grinders · 6 mates</span>
+  <button class="me-btn" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-label="Your account"><span id="meAv"></span></button>
+  <div class="menu" id="meMenu" hidden><div id="meInfo"></div><button type="button" id="mEdit">Edit profile</button><button type="button" id="mOut">Sign out</button></div>
  </div>
 </header>
 
@@ -300,6 +308,38 @@ nav.bot a{display:flex;align-items:center;justify-content:center;min-height:60px
 nav.bot a.on{color:var(--hot)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--hot);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6;max-width:90vw}
 </style>
+<style>
+#onb{position:fixed;inset:0;z-index:20;background:var(--blue);color:#fff;overflow:auto;display:flex;flex-direction:column}
+#onb[hidden]{display:none}
+.ob{flex:1;display:flex;flex-direction:column;max-width:480px;width:100%;margin:0 auto;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+.ob h2{font-size:clamp(38px,10vw,54px);margin:14px 0 6px}
+.ob p{margin:0 0 14px;opacity:.9}
+.ob .art{width:100%;height:auto;display:block;margin:8px 0 4px}
+.ob .stack{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.sso{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;background:#fff;color:#0b1030;font-weight:700}
+.sso.dark{background:#000;color:#fff}.sso.line{background:transparent;color:#fff;border:2px solid #fff}
+.ob label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;margin-bottom:12px}
+.ob input,.ob select{min-height:52px;border-radius:14px;border:0;padding:0 14px;background:#fff;color:#0b1030;font-size:17px}
+.ph{display:flex;gap:8px}.ph select{flex:0 0 112px}.ph input{flex:1}
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.otp input{text-align:center;font:700 24px "Inter Tight",sans-serif;padding:0;min-height:58px}
+.obtop{display:flex;align-items:center;gap:10px;min-height:44px}
+.obtop button{background:rgba(255,255,255,.15);color:#fff;min-width:44px;padding:0 12px}
+.dots{display:flex;gap:6px;margin-left:auto}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}.dots i.on{background:#fff;width:22px;border-radius:4px}
+.inv{background:rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;margin:6px 0 10px;font-size:15px}
+.pick{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.pick .big{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:800 28px "Inter Tight",sans-serif;background:#ff5b2e;overflow:hidden;flex:none;border:3px solid #fff}
+.pick .big img{width:100%;height:100%;object-fit:cover}
+.pick label{margin:0}.pick label.ghost{color:#fff;flex-direction:row;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;font-size:15px}
+.wl{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.wl button{display:flex;justify-content:space-between;align-items:center;min-height:56px;background:rgba(255,255,255,.12);color:#fff;border:2px solid transparent;text-align:left}
+.wl button[aria-pressed=true]{border-color:#fff;background:rgba(255,255,255,.22)}
+.ob .fine{font-size:13px;opacity:.75;margin-top:10px;text-align:center}
+.ob .btn{min-height:54px;font-size:17px}
+.ob .err{color:#ffd2c4;font-size:14px;min-height:1.2em;margin:-6px 0 8px}
+</style>
+<div id="onb" hidden role="dialog" aria-modal="true" aria-label="Sign in to Race Yah"><div class="ob" id="obBody"></div></div>
+
 <nav class="bot"><div><a href="#race" class="on">Race</a><a href="#challenges">Challenges</a><a href="#log">Log</a><a href="#scoring">Scoring</a></div></nav>
 <div id="toast" role="status"></div>
 
@@ -422,10 +462,10 @@ function hero(){const c=ch(),u=unit(c),t=totals(c),me=t[0],sorted=[...t].sort((a
 
 function board(){const c=ch(),u=unit(c);let rows;
  if(st.lb==='group'){rows=totals(c).map(m=>({n:m.n,col:m.col,v:m.v,id:m.id,sub:'',rate:m.rate}));$('lbNote').textContent='Group: everyone who accepted your invite to this challenge.'}
- else{rows=GLOBAL.map((g,i)=>({n:g[0],sub:g[1],v:g[2]*c.target*(c.metric==='vert'?1:.06),col:['#1c37e6','#00b39b','#8a5cff','#ffb800'][i%4]}));rows.push({...totals(c,1)[0],sub:'ZA'});$('lbNote').textContent='Global: everyone on this challenge, sample data. Past 100% you keep climbing for the season ranking.'}
+ else{rows=GLOBAL.map((g,i)=>({n:g[0],sub:g[1],v:g[2]*c.target*(c.metric==='vert'?1:.06),col:['#1c37e6','#00b39b','#8a5cff','#ffb800'][i%4]}));rows.push({...totals(c,1)[0],sub:st.user?.country&&st.user.country!=='XX'?st.user.country:''});$('lbNote').textContent='Global: everyone on this challenge, sample data. Past 100% you keep climbing for the season ranking.'}
  rows.sort((a,b)=>b.v-a.v);const mx=Math.max(c.target,...rows.map(r=>r.v));
  rows.forEach((r,i)=>r.gap=st.lb!=='group'?'':(hcOn(c)?'×'+st.hc[c.id].f[r.id]+' · ':'')+(i?fv(c,rows[i-1].v-r.v)+' '+u+' behind '+rows[i-1].n.split(' ')[0]+' · ':'Leading · ')+eta(r,c));
- $('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${Math.min(100,r.v/c.target*100).toFixed(0)}%</small></div></div>`).join('');
+ $('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${Math.min(100,r.v/c.target*100).toFixed(0)}%</small></div></div>`).join('');
  document.querySelectorAll('#lbSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lb))}
 
 function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=new Date();end.setDate(end.getDate()+42);
@@ -627,12 +667,80 @@ $('gWorld').addEventListener('click',()=>fly(G.rot,1,()=>{if(!RM){G.auto=true;sp
 $('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 const gro=new ResizeObserver(req);gro.observe($('mapBox'));
 
+// ---------- Sign-in and onboarding (demo: nothing leaves this page) ----------
+const COUNTRIES=[['ZA','South Africa'],['NA','Namibia'],['BW','Botswana'],['ZW','Zimbabwe'],['KE','Kenya'],['NG','Nigeria'],['GB','United Kingdom'],['IE','Ireland'],['US','United States'],['CA','Canada'],['AU','Australia'],['NZ','New Zealand'],['DE','Germany'],['NL','Netherlands'],['FR','France'],['ES','Spain'],['PT','Portugal'],['AE','United Arab Emirates'],['SA','Saudi Arabia'],['IN','India'],['XX','Other']];
+const DIAL=[['+27','ZA +27'],['+264','NA +264'],['+267','BW +267'],['+263','ZW +263'],['+254','KE +254'],['+44','UK +44'],['+1','US +1'],['+61','AU +61'],['+971','AE +971']];
+const OB={step:'welcome',method:'',phone:'',draft:{name:'',country:'ZA',photo:'',watch:''},edit:false};
+const invite=()=>/^#join/.test(location.hash);
+const ART=`<svg class="art" viewBox="0 0 400 170" aria-hidden="true"><path d="M0 170 L90 70 L130 110 L205 18 L265 96 L300 72 L400 170Z" fill="#fff" opacity=".95"/><path d="M205 18 L224 44 L212 52 L203 40 L192 50 Z" fill="#1c37e6" opacity=".35"/><path d="M60 170 C120 140 150 150 205 110 C240 85 250 60 205 18" fill="none" stroke="#ff5b2e" stroke-width="4" stroke-dasharray="8 7"/>${[['#00b39b',112,128],['#ffb800',160,128],['#ff5b2e',196,86],['#8a5cff',150,140]].map(m=>`<circle cx="${m[1]}" cy="${m[2]}" r="9" fill="${m[0]}" stroke="#fff" stroke-width="3"/>`).join('')}<circle cx="205" cy="18" r="5" fill="#ff5b2e"/></svg>`;
+function top(back,n){const order=['profile','watch','race'],k=order.indexOf(OB.step);return`<div class="obtop">${back?`<button type="button" data-go="${back}" aria-label="Back">‹</button>`:''}${k>=0&&!OB.edit?`<div class="dots">${order.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</div>`:''}</div>`}
+function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
+ if(OB.step==='welcome')h=`<div class="logo" style="margin-top:6px">RACE YAH</div>${ART}<h2>Race your mates up Everest</h2><p>Pick an epic, log your workouts and watch everyone move along the route.</p>
+  ${invite()?`<div class="inv"><b>Thabo invited you</b> to <b>${esc(c.name)}</b>. Sign in and you go straight into the race.</div>`:''}
+  <div class="stack"><button class="sso" data-m="google" type="button"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.9c-.5 3-3.1 6.9-7.9 9.1l-.1.4 6.3 4.9.4.1C40.8 38.7 45 32.3 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.6-5.4l-6.9-5.4c-1.9 1.3-4.4 2.2-7.7 2.2-5.8 0-10.8-3.9-12.6-9.3l-.3.1-6.6 5.1-.1.3C8.1 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.4 28.1c-.5-1.4-.7-2.8-.7-4.1s.3-2.8.7-4.1v-.3L4.7 14.5l-.2.1C3 17.4 2 20.6 2 24s1 6.6 2.5 9.4l6.9-5.3z"/><path fill="#EA4335" d="M24 10.6c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.4 29.9 2 24 2 15.5 2 8.1 7 4.5 14.6l6.9 5.3C13.2 14.5 18.2 10.6 24 10.6z"/></svg>Continue with Google</button>
+  <button class="sso dark" data-m="apple" type="button"><svg width="18" height="20" viewBox="0 0 17 20" fill="#fff"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>
+  <button class="sso line" data-m="phone" type="button">Continue with phone number</button>
+  <p class="fine">Demo sign-in: nothing is sent or stored outside this page.</p></div>`;
+ else if(OB.step==='phone')h=`${top('welcome')}<h2>Your number</h2><p>We'll text you a 6-digit code. Your mates can find you by it, if you let them.</p>
+  <label>Mobile number<div class="ph"><select id="obDial" aria-label="Country code">${DIAL.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select><input id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="82 123 4567"></div></label><div class="err" id="obErr"></div>
+  <div class="stack"><button class="btn" data-act="send" type="button">Send code</button><p class="fine">Demo: no SMS is sent.</p></div>`;
+ else if(OB.step==='code')h=`${top('phone')}<h2>Enter the code</h2><p>Sent to ${esc(OB.phone)}.</p><div class="otp" id="otp">${[0,1,2,3,4,5].map(i=>`<input inputmode="numeric" maxlength="1" aria-label="Digit ${i+1}" ${i===0?'autocomplete="one-time-code"':''}>`).join('')}</div><div class="err" id="obErr"></div>
+  <div class="stack"><button class="btn" data-act="verify" type="button">Verify</button><button type="button" class="sso line" data-act="resend">Resend code</button><p class="fine">Demo: enter any 6 digits.</p></div>`;
+ else if(OB.step==='profile')h=`${top(OB.edit?'':(OB.method==='phone'?'code':'welcome'))}<h2>${OB.edit?'Your profile':'Set up your racer'}</h2><p>This is how your mates see you on the map and leaderboard.</p>
+  <div class="pick"><div class="big" id="obAv">${d.photo?`<img src="${esc(d.photo)}" alt="">`:esc(ini(d.name||'?'))}</div><div><label class="ghost" style="border:2px solid #fff">Add photo<input type="file" id="obPhoto" accept="image/*" hidden></label></div></div>
+  <label>Name<input id="obName" autocomplete="name" value="${esc(d.name)}" placeholder="First name and surname"></label>
+  <label>Country, for the global leaderboard<select id="obCountry">${COUNTRIES.map(x=>`<option value="${x[0]}" ${d.country===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label><div class="err" id="obErr"></div>
+  <div class="stack"><button class="btn" data-act="profile" type="button">${OB.edit?'Save':'Next'}</button></div>`;
+ else if(OB.step==='watch')h=`${top('profile')}<h2>Connect your watch</h2><p>Workouts then sync on their own. You can connect more later.</p>
+  <div class="wl">${[['Garmin','Garmin Connect'],['Apple Health','Apple Health'],['Health Connect','Samsung Health / Health Connect']].map(x=>`<button type="button" data-w="${x[0]}" aria-pressed="${d.watch===x[0]}"><span>${x[1]}</span><span>${d.watch===x[0]?'Selected':'Connect'}</span></button>`).join('')}</div>
+  <p class="fine" style="text-align:left">Strava can be added for your own history, but it can't feed race leaderboards.</p>
+  <div class="stack"><button class="btn" data-act="watch" type="button">${d.watch?'Next':'Skip for now'}</button></div>`;
+ else if(OB.step==='race')h=`${top('watch')}<h2>${invite()?'You\u2019re in':'Your first race'}</h2>
+  <div class="inv"><b>${esc(c.name)}</b><br>${esc(c.tag)}<br><span style="opacity:.8">Saturday Grinders · 6 mates</span></div>
+  <p>${invite()?'Thabo is waiting at the start line.':'We\u2019ve dropped you into a sample group so you can see how it works. Create your own race any time.'}</p>
+  <div class="stack"><button class="btn" data-act="done" type="button">${invite()?'Join the race':'Let\u2019s go'}</button><button type="button" class="sso line" data-act="create">Pick a different challenge</button></div>`;
+ b.innerHTML=h;const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
+const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';
+function obOpen(step,edit){OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
+function obClose(){$('onb').hidden=true;document.body.style.overflow=''}
+function meUI(){const u=st.user;MATES[0].n=u?.name||'You';if(u?.photo)MATES[0].photo=u.photo;
+ $('meAv').outerHTML=u?.photo?`<img id="meAv" src="${esc(u.photo)}" alt="">`:`<span id="meAv" style="background:#ff5b2e">${esc(ini(u?.name||'You'))}</span>`;
+ $('meInfo').innerHTML=u?`<b>${esc(u.name)}</b><br><span class="note">${esc({google:'Signed in with Google',apple:'Signed in with Apple',phone:'Signed in with '+(u.phone||'phone')}[u.method]||'Signed in')}</span>`:'Not signed in'}
+$('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[data-go],[data-act],[data-w]');if(!t)return;const d=OB.draft;
+ if(t.dataset.m){OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
+ if(t.dataset.go!==undefined){if(!t.dataset.go){obClose();return}OB.step=t.dataset.go;obRender();return}
+ if(t.dataset.w){d.watch=d.watch===t.dataset.w?'':t.dataset.w;obRender();return}
+ const a=t.dataset.act,err=m=>{const x=$('obErr');if(x)x.textContent=m};
+ if(a==='send'){const n=$('obPhone').value.replace(/\D/g,'').replace(/^0/,'');if(n.length<7){err('Enter your mobile number.');return}
+  OB.phone=$('obDial').value+' '+n.slice(0,2)+' *** '+n.slice(-4);OB.step='code';obRender();return}
+ if(a==='resend'){toast('New code sent (demo)');return}
+ if(a==='verify'){const v=[...document.querySelectorAll('#otp input')].map(i=>i.value).join('');if(!/^\d{6}$/.test(v)){err('Enter all 6 digits.');return}OB.step='profile';obRender();return}
+ if(a==='profile'){d.name=$('obName').value.trim();d.country=$('obCountry').value;if(d.name.length<2){err('Add your name so your mates know who\u2019s chasing them.');return}
+  if(OB.edit){st.user={...st.user,name:d.name,country:d.country,photo:d.photo};obClose();meUI();all3();toast('Profile saved');return}OB.step='watch';obRender();return}
+ if(a==='watch'){OB.step='race';obRender();return}
+ if(a==='done'||a==='create'){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};
+  if(d.watch)st.sync[d.watch]=st.sync[d.watch]||{t:Date.now(),n:0};
+  obClose();meUI();all3();if(a==='create')$('challenges').scrollIntoView();toast('Welcome, '+d.name.split(' ')[0]+'!')}});
+$('obBody').addEventListener('input',e=>{const t=e.target;
+ if(t.closest('#otp')){t.value=t.value.replace(/\D/g,'').slice(-1);if(t.value&&t.nextElementSibling)t.nextElementSibling.focus()}
+ if(t.id==='obName'){OB.draft.name=t.value;if(!OB.draft.photo)$('obAv').textContent=ini(t.value||'?')}});
+$('obBody').addEventListener('keydown',e=>{const t=e.target;if(t.closest('#otp')&&e.key==='Backspace'&&!t.value&&t.previousElementSibling)t.previousElementSibling.focus();
+ if(e.key==='Enter'&&t.tagName==='INPUT'){const b=$('obBody').querySelector('.btn');b&&b.click()}});
+$('obBody').addEventListener('paste',e=>{const t=e.target;if(!t.closest('#otp'))return;const v=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!v)return;e.preventDefault();[...document.querySelectorAll('#otp input')].forEach((x,i)=>x.value=v[i]||'')});
+$('obBody').addEventListener('change',async e=>{if(e.target.id!=='obPhoto')return;const f=e.target.files[0];if(!f)return;
+ try{const bm=await createImageBitmap(f),sz=160,cv3=document.createElement('canvas');cv3.width=cv3.height=sz;const k=Math.max(sz/bm.width,sz/bm.height),w=bm.width*k,h=bm.height*k;
+  cv3.getContext('2d').drawImage(bm,(sz-w)/2,(sz-h)/2,w,h);OB.draft.photo=cv3.toDataURL('image/jpeg',.8);$('obAv').innerHTML=`<img src="${OB.draft.photo}" alt="">`}catch(_){toast('That image could not be read')}});
+$('meBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('meMenu'),o=m.hidden;m.hidden=!o;$('meBtn').setAttribute('aria-expanded',o)});
+document.addEventListener('click',e=>{if(!e.target.closest('#meMenu'))$('meMenu').hidden=true});
+$('mEdit').addEventListener('click',()=>{$('meMenu').hidden=true;obOpen('profile',true)});
+$('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
+
 const navs=[...document.querySelectorAll('nav.bot a')];
 const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
 ['race','challenges','log','scoring'].forEach(i=>io.observe($(i)));
 const ro=new ResizeObserver(draw);ro.observe($('prof'));
 
-function start(d){if(d&&d.cur)st={...st,...d};const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
+function start(d){if(d&&d.cur)st={...st,...d};meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
 H?.ready?H.ready(start):start(H?.data);
 }
 </script>
