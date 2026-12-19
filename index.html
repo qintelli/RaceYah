@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Race Yah</title>
-<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Opens with a sign-in and onboarding flow (Google, Apple or phone code, profile, watch connection). Similar to virtual race and Strava-style challenge apps.">
+<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Has Tour de France style weekly jerseys and stats. Opens with a sign-in and onboarding flow (Google, Apple or phone code, profile, watch connection). Similar to virtual race and Strava-style challenge apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -154,6 +154,36 @@ header{background:var(--blue);color:#fff}
   <div class="lbhead"><h2>Postcards</h2><div class="pnav"><button id="pcPrev" aria-label="Previous postcard">‹</button><button id="pcNext" aria-label="Next postcard">›</button></div></div>
   <p class="lead" style="margin-top:0">Every checkpoint you pass sends you a postcard with a fact about the place. Send it to the group on WhatsApp.</p>
   <div class="pcs" id="pcs"></div>
+ </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <pattern id="pk" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#fff"/><circle cx="3.5" cy="3.5" r="1.9" fill="#e10600"/></pattern>
+ <clipPath id="shirt"><path d="M10 4 L16 2 Q20 7 24 2 L30 4 L38 12 L33 17 L30 14 L30 37 L10 37 L10 14 L7 17 L2 12 Z"/></clipPath></defs></svg>
+<style>
+#jerseys{padding-top:34px}
+.jg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+.jc{background:var(--ice);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.jc svg{width:52px;height:50px}
+.jc b{font-size:15px}.jc .who{font:22px Anton,sans-serif;line-height:1.1}.jc .note{font-size:13px}
+.jt{display:inline-flex;gap:2px;vertical-align:middle}.jt svg{width:20px;height:19px}
+.wk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 6px}
+.wk div{display:flex;flex-direction:column}.wk b{font:clamp(24px,5vw,34px) Anton,sans-serif;line-height:1.1}.wk span{font-size:13px;color:var(--mute)}
+@media(max-width:520px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.st th,.st td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.st th:first-child,.st td:first-child{text-align:left}
+.st th{font-size:13px;color:var(--mute);font-weight:600}
+</style>
+<section id="jerseys">
+ <div class="w">
+  <div class="lbhead"><h2>Weekly jerseys</h2><div class="seg2" id="jwSeg"><button data-j="live" aria-pressed="true">This week</button><button data-j="last">Last week</button></div></div>
+  <p class="lead" style="margin-top:0" id="jwLead"></p>
+  <div class="jg" id="jg"></div>
+  <div class="wk" id="wkTot"></div>
+  <h3 style="font-size:26px;margin-top:18px">Stats for the week</h3>
+  <div class="scroll"><table class="st"><thead><tr><th>Racer</th><th>Credit</th><th>Climb</th><th>Km</th><th>Time</th><th>Days</th><th>Jerseys won</th></tr></thead><tbody id="stBody"></tbody></table></div>
+  <a class="wa" id="waStage" target="_blank" rel="noopener" style="margin-top:14px">Send the stage report on WhatsApp</a>
  </div>
 </section>
 
@@ -465,7 +495,7 @@ function board(){const c=ch(),u=unit(c);let rows;
  else{rows=GLOBAL.map((g,i)=>({n:g[0],sub:g[1],v:g[2]*c.target*(c.metric==='vert'?1:.06),col:['#1c37e6','#00b39b','#8a5cff','#ffb800'][i%4]}));rows.push({...totals(c,1)[0],sub:st.user?.country&&st.user.country!=='XX'?st.user.country:''});$('lbNote').textContent='Global: everyone on this challenge, sample data. Past 100% you keep climbing for the season ranking.'}
  rows.sort((a,b)=>b.v-a.v);const mx=Math.max(c.target,...rows.map(r=>r.v));
  rows.forEach((r,i)=>r.gap=st.lb!=='group'?'':(hcOn(c)?'×'+st.hc[c.id].f[r.id]+' · ':'')+(i?fv(c,rows[i-1].v-r.v)+' '+u+' behind '+rows[i-1].n.split(' ')[0]+' · ':'Leading · ')+eta(r,c));
- $('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${Math.min(100,r.v/c.target*100).toFixed(0)}%</small></div></div>`).join('');
+ const JH=st.lb==='group'?holders(c):{};$('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.id?tags(r.id,JH):''} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${Math.min(100,r.v/c.target*100).toFixed(0)}%</small></div></div>`).join('');
  document.querySelectorAll('#lbSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lb))}
 
 function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=new Date();end.setDate(end.getDate()+42);
@@ -538,7 +568,44 @@ function openHc(id){const c=all().find(x=>x.id===id);if(!c)return;hcFor=id;const
  const spread=Math.max(...Object.values(f))/Math.min(...Object.values(f));(cur?cur.on:spread>1.3)?$('hcYes').checked=true:$('hcNo').checked=true;
  $('hcOv').hidden=false;$('hcGo').focus()}
 function closeHc(){$('hcOv').hidden=true;hcFor=null}
-function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI()}
+// ---------- Weekly jerseys ----------
+const JER=[
+ {k:'yellow',n:'Yellow jersey',d:'Most race credit this week',f:'#ffd400'},
+ {k:'polka',n:'King of the Mountains',d:'Most metres climbed',f:'url(#pk)'},
+ {k:'green',n:'Green jersey',d:'Most active days (then most workouts)',f:'#1fa855'},
+ {k:'white',n:'White jersey',d:'Most improved against own baseline',f:'#fff'},
+ {k:'red',n:'Most aggressive',d:'Longest single workout',f:'#e10600'},
+ {k:'lantern',n:'Lanterne rouge',d:'Last on the week. Buy the coffees.',f:'#e10600'}];
+function jsvg(k){const j=JER.find(x=>x.k===k);
+ if(k==='lantern')return`<svg viewBox="0 0 40 40" aria-label="${j.n}"><rect x="15" y="3" width="10" height="4" rx="2" fill="#555"/><path d="M14 9h12l3 5v16l-3 5H14l-3-5V14z" fill="#e10600" stroke="#7a0000" stroke-width="1.5"/><rect x="16" y="15" width="8" height="12" rx="3" fill="#ffd24d"/></svg>`;
+ return`<svg viewBox="0 0 40 40" aria-label="${j.n}"><g clip-path="url(#shirt)"><rect width="40" height="40" fill="${j.f}"/>${k==='red'?'<rect x="14" y="18" width="12" height="10" fill="#fff"/><text x="20" y="26.5" text-anchor="middle" font-size="9" font-weight="800" fill="#e10600" font-family="Arial">1</text>':''}</g><path d="M10 4 L16 2 Q20 7 24 2 L30 4 L38 12 L33 17 L30 14 L30 37 L10 37 L10 14 L7 17 L2 12 Z" fill="none" stroke="${k==='white'?'#9aa3c0':'rgba(0,0,0,.25)'}" stroke-width="1.4"/></svg>`}
+const dow=()=>(new Date().getDay()+6)%7;
+function week(c,off){const a=off?dow()+1+(off-1)*7:0,b=off?a+6:dow(),h=hcOn(c)?st.hc[c.id].f:null,frac=off?1:(dow()+1)/7;
+ const maxAgo=Math.max(...MATES.map((m,i)=>Math.max(0,...(i?m.w:myW()).map(w=>w.ago)))),avail=Math.max(1,Math.min(21,maxAgo-b));
+ return MATES.map((m,i)=>{const All=i?m.w:myW(),W=All.filter(w=>w.ago>=a&&w.ago<=b),k=h?(h[m.id]||1):1,raw=W.reduce((x,w)=>x+score(w,c),0),
+  base=All.filter(w=>w.ago>b&&w.ago<=b+21).reduce((x,w)=>x+score(w,c),0)/avail*7*frac;
+  return{id:m.id,n:m.n,col:m.col,credit:k*raw,climb:W.reduce((x,w)=>x+(w.up||0),0),km:W.reduce((x,w)=>x+kmOf(w),0),min:W.reduce((x,w)=>x+(w.min||0),0),
+   days:new Set(W.map(w=>w.ago)).size,n2:W.length,longest:Math.max(0,...W.map(w=>w.min||0)),imp:base>0?raw/base-1:(raw>0?1:0)}})}
+// Tour rule: one jersey per rider. If a rider leads several, they wear the most important and the next in line wears the other.
+function award(rows){const taken=new Set(),pick=(f,t,L)=>{const r=[...(L||rows)].filter(x=>!taken.has(x.id)).sort((a,b)=>f(b)-f(a)||(t?t(b)-t(a):0))[0];if(r&&f(r)>0){taken.add(r.id);return r.id}return null};
+ const live=rows.filter(r=>r.n2>0),A={};A.yellow=pick(r=>r.credit);A.polka=pick(r=>r.climb);A.green=pick(r=>r.days,r=>r.n2);A.white=pick(r=>r.imp+5,null,live);A.red=pick(r=>r.longest);
+ const low=[...rows].sort((a,b)=>a.credit-b.credit)[0];A.lantern=rows.length>2&&rows.some(r=>r.credit>0)?low.id:null;return A}
+function holders(c){return award(week(c,0))}
+function tags(id,H){const ks=JER.filter(j=>H[j.k]===id).map(j=>j.k);return ks.length?`<span class="jt" title="${ks.map(k=>JER.find(j=>j.k===k).n).join(', ')}">${ks.map(jsvg).join('')}</span>`:''}
+let jwView='live';
+function jw(){const c=ch(),off=jwView==='live'?0:1,rows=week(c,off),A=award(rows),u=unit(c),byId=Object.fromEntries(rows.map(r=>[r.id,r]));
+ const mon=new Date();mon.setDate(mon.getDate()-dow()-off*7);const sun=new Date(mon);sun.setDate(mon.getDate()+6);const df=d=>d.toLocaleDateString('en-ZA',{day:'numeric',month:'short'});
+ $('jwLead').textContent=(off?'Awarded for ':'Live for ')+df(mon)+' to '+df(sun)+(off?'.':'. Jerseys are awarded at midnight on Sunday; until then the leader wears it. As in the Tour, nobody wears two: the next in line takes the second.')+(hcOn(c)?' Handicaps apply to credit.':'');
+ const val={yellow:r=>fv(c,r.credit)+' '+u,polka:r=>fmt(r.climb)+' m up',green:r=>r.days+' days, '+r.n2+' workouts',white:r=>(r.imp>=0?'+':'')+Math.round(r.imp*100)+'% on baseline',red:r=>Math.round(r.longest)+' min',lantern:r=>fv(c,r.credit)+' '+u};
+ $('jg').innerHTML=JER.map(j=>{const r=byId[A[j.k]];return`<div class="jc">${jsvg(j.k)}<b>${j.n}</b><span class="who">${r?esc(r.n.split(' ')[0]):'Up for grabs'}</span><span class="note">${r?esc(val[j.k](r)):''}</span><span class="note">${j.d}</span></div>`}).join('');
+ const T=rows.reduce((a,r)=>({km:a.km+r.km,climb:a.climb+r.climb,min:a.min+r.min,n:a.n+r.n2}),{km:0,climb:0,min:0,n:0});
+ $('wkTot').innerHTML=[[fmt(T.km),'km as a group'],[fmt(T.climb)+' m','climbed'],[Math.round(T.min/60)+' h','moving'],[T.n,'workouts']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const won={};[1,2].forEach(o=>{const a=award(week(c,o));Object.values(a).forEach(id=>{if(id)won[id]=(won[id]||0)+1})});
+ $('stBody').innerHTML=[...rows].sort((a,b)=>b.credit-a.credit).map(r=>`<tr><td><b style="color:${r.col}">●</b> ${esc(r.n.split(' ')[0])} ${tags(r.id,A)}</td><td>${fv(c,r.credit)}</td><td>${fmt(r.climb)} m</td><td>${r.km.toFixed(0)}</td><td>${Math.floor(r.min/60)}h${String(Math.round(r.min%60)).padStart(2,'0')}</td><td>${r.days}</td><td>${won[r.id]||0}</td></tr>`).join('');
+ const nm=id=>id?byId[id].n.split(' ')[0]:'nobody';
+ const msg=`Race Yah stage report | ${c.name}\n${df(mon)} to ${df(sun)}${off?'':' (so far)'}\nYellow jersey: ${nm(A.yellow)}\nKing of the Mountains: ${nm(A.polka)}\nGreen jersey: ${nm(A.green)}\nMost improved: ${nm(A.white)}\nMost aggressive: ${nm(A.red)}\nLanterne rouge: ${nm(A.lantern)} (coffees on you)`;
+ $('waStage').href='https://wa.me/?text='+encodeURIComponent(msg)}
+function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw()}
 
 $('lSport').innerHTML=Object.entries(SP).map(([k,s])=>`<option value="${k}">${s.n}</option>`).join('');
 $('spTbl').innerHTML=Object.values(SP).map(s=>`<tr><td>${s.n}</td><td>${s.Ft}</td><td>${s.E}</td><td>${s.c}</td><td>${s.d}</td><td>${s.f}</td></tr>`).join('');
@@ -576,6 +643,7 @@ $('hcCancel').addEventListener('click',closeHc);
 $('hcOv').addEventListener('click',e=>{if(e.target.id==='hcOv')closeHc()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hcOv').hidden)closeHc()});
 $('hcGo').addEventListener('click',()=>{const c=all().find(x=>x.id===hcFor);if(!c)return closeHc();const on=$('hcYes').checked;st.hc[c.id]={on,f:suggest(c).f};closeHc();all3();toast(c.name+(on?' started with handicaps':' started, straight race'))});
+$('jwSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;jwView=b.dataset.j;document.querySelectorAll('#jwSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));jw()});
 $('pcs').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b)savePc(+b.dataset.save)});
 $('pcPrev').addEventListener('click',()=>$('pcs').scrollBy({left:-$('pcs').clientWidth*.8,behavior:'smooth'}));
 $('pcNext').addEventListener('click',()=>$('pcs').scrollBy({left:$('pcs').clientWidth*.8,behavior:'smooth'}));
@@ -630,11 +698,12 @@ function gdraw(){if(G.view!=='map'||!window.d3)return;const dpr=Math.min(deviceP
  gx.font='600 12px "Inter Tight",sans-serif';gx.textAlign='center';const used=[];
  r.P.forEach(p=>{if(!vis(p[3]))return;const[x,y]=pr(p[3]);gx.beginPath();gx.arc(x,y,4,0,7);gx.fillStyle='#fff';gx.fill();
   if(p[2]&&!used.some(q=>Math.hypot(q[0]-x,q[1]-y)<60)){used.push([x,y]);halo(p[2],x,y+19)}});
- const ms=r.mk.filter(m=>vis(m.ll)).map(m=>{const[x,y]=pr(m.ll);return{...m,x,y}}).sort((a,b)=>a.x-b.x);
+ const YJ=st.mode==='race'?holders(c).yellow:null;const ms=r.mk.filter(m=>vis(m.ll)).map(m=>{const[x,y]=pr(m.ll);return{...m,x,y}}).sort((a,b)=>a.x-b.x);
  gx.font='800 12px "Inter Tight",sans-serif';const box=[];
  ms.sort((a,b)=>(b.id==='me')-(a.id==='me')).forEach(m=>{const t=m.n.split(' ')[0],w=gx.measureText(t).width+8;for(m.l=0;m.l<8;m.l++){const y=m.y-22-m.l*16,bx=[m.x-w/2,y-12,w,15];if(!box.some(q=>bx[0]<q[0]+q[2]&&q[0]<bx[0]+bx[2]&&bx[1]<q[1]+q[3]&&q[1]<bx[1]+bx[3])){box.push(bx);break}}});
  ms.reverse().forEach(m=>{const me=m.id==='me',ly=m.y-22-m.l*16;
   gx.strokeStyle=m.col;gx.lineWidth=2;gx.beginPath();gx.moveTo(m.x,m.y);gx.lineTo(m.x,ly+3);gx.stroke();
+  if(m.id&&YJ===m.id){gx.beginPath();gx.arc(m.x,m.y,me?15:13,0,7);gx.fillStyle='#ffd400';gx.fill()}
   gx.beginPath();gx.arc(m.x,m.y,me?10:8,0,7);gx.fillStyle=m.col;gx.fill();gx.lineWidth=me?4:2.5;gx.strokeStyle='#fff';gx.stroke();halo(m.n.split(' ')[0],m.x,ly)});
  const me=r.mk.find(m=>m.id==='me');$('mapLbl').textContent=(me.n==='Team'?'Team':'You')+' at '+fmtLL(me.ll)+' · drag to spin, pinch or scroll to zoom'}
 function req(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;gdraw()})}

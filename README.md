@@ -13,6 +13,7 @@ This is a working prototype: one self-contained web page with sample mates and w
 - **Fair scoring:** published formulas, worked examples and race rules you can toggle (see below).
 - **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The group chooses to use them or not.
 - **Postcards:** every checkpoint you pass unlocks a postcard with a fact about the place, ready to send on WhatsApp or save as an image.
+- **Weekly jerseys (Tour de France style):** Yellow (most credit), King of the Mountains polka dot (most climb), Green (most active days), White (most improved on own baseline), Most aggressive red bib (longest workout) and the Lanterne rouge (last, buys the coffees). One jersey per rider, as in the Tour. Jersey tags show next to names, with weekly group stats and a WhatsApp stage report.
 - **Leaderboards:** group and global, with the gap to the racer ahead and an estimated finish date.
 - **Sharing:** WhatsApp race updates and invites.
 - **Sync status:** last-synced time for Garmin, Apple Health and Health Connect, with a 14-day backfill on connect (simulated in the prototype).
