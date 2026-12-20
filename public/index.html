@@ -215,7 +215,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
  <div class="w"><div class="rb">
   <div><h3>Race rules</h3><p class="note" id="ruleVer" style="margin:2px 0 8px"></p><div id="ruleBox"></div></div>
   <div class="share"><h3>Share</h3><div class="msg" id="msg"></div>
-   <a class="wa" id="waUp" target="_blank" rel="noopener">Send update on WhatsApp</a>
+   <a class="wa" id="waUp" href="#" role="button">Send update to WhatsApp</a>
    <a class="wa" id="waInv" target="_blank" rel="noopener" style="background:transparent;color:#1fa855;border:2px solid #1fa855">Invite mates on WhatsApp</a>
    <button class="ghost" id="cpy" type="button">Copy update</button></div>
  </div></div>
@@ -295,7 +295,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
   <div class="lbhead" style="margin-top:26px"><h3 style="font-size:26px">Stats for the week</h3><div class="seg2" id="jwSeg"><button data-j="live" aria-pressed="true">This week</button><button data-j="last">Last week</button></div></div>
   <div class="wk" id="wkTot"></div>
   <div class="scroll"><table class="st"><thead><tr><th>Racer</th><th>Credit</th><th>Climb</th><th>Km</th><th>Time</th><th>Steps</th><th>Days</th><th>Badges taken</th></tr></thead><tbody id="stBody"></tbody></table></div>
-  <a class="wa" id="waStage" target="_blank" rel="noopener" style="margin-top:14px">Send the badge report on WhatsApp</a>
+  <a class="wa" id="waStage" href="#" role="button" style="margin-top:14px">Send the badge report to WhatsApp</a>
  </div>
 </section>
 
@@ -751,15 +751,58 @@ function pcList(){const c=ch(),P=norm(c),me=totals(c)[0],x=xOf(c,P,me.v),fx=FACT
  return{c,me,got,next,fx,x}}
 function pcs(){const{c,got,next,fx}=pcList(),u=unit(c);
  const card=(o,k)=>{const f=fx[o.p[2]]||c.tag,msg=`Postcard from ${o.p[2]} | ${c.name}\n${f}\nRacing my mates on Race Yah.`;
-  return `<div class="pc">${pcSVG(c,o.p,k)}<div class="bd"><p>${esc(f)}</p><div class="acts"><a class="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="ghost" type="button" data-save="${o.i}">Save image</button></div></div></div>`};
+  return `<div class="pc">${pcSVG(c,o.p,k)}<div class="bd"><p>${esc(f)}</p><div class="acts"><button class="wa" type="button" data-share="${o.i}">Send to WhatsApp</button><button class="ghost" type="button" data-save="${o.i}">Save image</button></div></div></div>`};
  let h=got.map((o,k)=>card(o,k)).join('');
  if(next){const P=norm(c),need=c.metric==='vert'?next[1]-totals(c)[0].v:(next[0]*c.target-totals(c)[0].v);h+=`<div class="pc lock">${pcSVG(c,next,99)}<div class="bd"><p><b>Next postcard:</b> ${esc(next[2])}, ${fv(c,Math.max(0,need))} ${u} to go.</p></div></div>`}
  $('pcs').innerHTML=h||'<p class="note">Log your first workout to earn a postcard.</p>'}
-async function savePc(i){const c=ch(),p=norm(c)[i];if(!p)return;const dl=await window.claude?.use?.('downloads').catch(()=>null);
- if(!dl){toast('Saving images is not available in this view');return}
- const svg=pcSVG(c,p,'s'),img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
- img.onload=()=>{const cv2=document.createElement('canvas');cv2.width=960;cv2.height=600;cv2.getContext('2d').drawImage(img,0,0,960,600);URL.revokeObjectURL(url);
-  cv2.toBlob(b=>dl.save({filename:'race-yah-postcard-'+String(p[2]).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png',data:b}).then(()=>toast('Postcard saved. Attach it in WhatsApp.'),()=>toast('Save cancelled')),'image/png')};img.src=url}
+// ---------- Sharing pictures: the phone's share menu sends the image straight to WhatsApp ----------
+// Falls back to saving the image and opening WhatsApp with the text, where sharing files isn't supported.
+async function shareImg(blob,name,text){const file=new File([blob],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const dl=await window.claude?.use?.('downloads').catch(()=>null);
+ if(dl){await dl.save({filename:name,data:blob}).then(()=>toast('Image saved. Attach it in WhatsApp.'),()=>toast('Save cancelled'));return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ toast('Image saved. Attach it in WhatsApp.');if(text)window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}
+const svgImg=svg=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.includes('xmlns')?svg:svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))});
+const toPng=cv2=>new Promise(r=>cv2.toBlob(r,'image/png'));
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function cardBase(W,H,title,sub){const cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
+ x.fillStyle='#1c37e6';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.beginPath();x.moveTo(60,120);x.lineTo(105,52);x.lineTo(128,86);x.lineTo(150,64);x.lineTo(190,120);x.fill();
+ x.fillStyle='#ff5b2e';x.beginPath();x.moveTo(150,64);x.lineTo(150,36);x.lineTo(172,45);x.lineTo(150,53);x.fill();
+ x.fillStyle='#fff';x.font='bold 54px Anton, Impact, sans-serif';x.textBaseline='alphabetic';x.fillText('RACE YAH',212,118);
+ x.font='bold 76px Anton, Impact, sans-serif';fitText(x,title.toUpperCase(),60,240,W-120,76);x.font='500 34px "Inter Tight", sans-serif';x.globalAlpha=.85;x.fillText(sub,60,296);x.globalAlpha=1;
+ x.font='500 28px "Inter Tight", sans-serif';x.globalAlpha=.75;x.fillText('Race your mates on Race Yah · raceyah.web.app',60,H-50);x.globalAlpha=1;return{cv2,x}}
+function fitText(x,t,X,Y,max,size){let s=size;while(s>28&&x.measureText(t).width>max){s-=4;x.font='bold '+s+'px Anton, Impact, sans-serif'}x.fillText(t,X,Y)}
+function rrect(x,X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
+// Standings picture: everyone's position, value and badges.
+async function standingsPng(c){const u=unit(c),t=totals(c),S=[...t].sort((a,b)=>b.v-a.v).slice(0,8),H=holders(c),W=1080,Hh=Math.max(820,340+S.length*112+(OPEN(c)?110:170));
+ const{cv2,x}=cardBase(W,Hh,c.name,OPEN(c)?'Most km by '+endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'}):'Standings · '+new Date().toLocaleDateString('en-ZA',{day:'numeric',month:'short'}));
+ const icons={};await Promise.all(JER.map(async j=>{try{icons[j.k]=await svgImg(jsvg(j.k))}catch(_){}}));
+ S.forEach((r,i)=>{const y=340+i*112,me=r.id==='me';x.fillStyle=me?'#ff5b2e':'rgba(255,255,255,.12)';rrect(x,50,y,W-100,96,22);x.fill();
+  x.fillStyle='#fff';x.font='bold 44px Anton, Impact, sans-serif';x.textAlign='center';x.fillText(String(i+1),104,y+64);
+  x.fillStyle=r.col||'#fff';x.beginPath();x.arc(178,y+48,30,0,7);x.fill();if(me){x.strokeStyle='#fff';x.lineWidth=4;x.stroke()}x.fillStyle='#fff';x.font='800 22px "Inter Tight", sans-serif';x.fillText(r.n.split(' ').map(z=>z[0]).join('').slice(0,2),178,y+56);
+  x.textAlign='left';x.font='700 36px "Inter Tight", sans-serif';const nm=me?(st.user?.name||'You').split(' ')[0]+' (me)':r.n.split(' ')[0];x.fillText(nm,226,y+60);
+  let bx=226+x.measureText(nm).width+14;JER.filter(j=>H[j.k]===r.id).forEach(j=>{if(icons[j.k]){x.drawImage(icons[j.k],bx,y+26,42,42);bx+=48}});
+  x.textAlign='right';x.font='bold 40px Anton, Impact, sans-serif';x.fillText(fv(c,r.v)+' '+u,W-80,y+62);x.textAlign='left'});
+ if(!OPEN(c)){const me=t[0],pct=Math.min(100,me.v/c.target*100);x.font='500 30px "Inter Tight", sans-serif';x.fillText(`Me: ${pct.toFixed(1)}% of ${fmt(c.target)} ${u}`,60,Hh-110)}
+ return toPng(cv2)}
+// Badges picture: who holds each badge right now.
+async function badgesPng(c){const H=holders(c),W=1080,Hh=440+JER.length*118,nm=id=>id==='me'?(st.user?.name||'Me').split(' ')[0]:(MATES.find(m=>m.id===id)||{n:'Up for grabs'}).n.split(' ')[0];
+ const{cv2,x}=cardBase(W,Hh,'Badges',c.name);
+ for(const[i,j]of JER.entries()){const y=340+i*118;let img=null;try{img=await svgImg(jsvg(j.k))}catch(_){}
+  x.fillStyle='rgba(255,255,255,.12)';rrect(x,50,y,W-100,102,22);x.fill();if(img)x.drawImage(img,72,y+14,74,74);
+  x.fillStyle='#fff';x.font='700 34px "Inter Tight", sans-serif';x.fillText(j.n,170,y+48);x.font='500 26px "Inter Tight", sans-serif';x.globalAlpha=.8;x.fillText(j.d,170,y+84);x.globalAlpha=1;
+  x.textAlign='right';x.font='bold 40px Anton, Impact, sans-serif';x.fillStyle=H[j.k]==='me'?'#ffc800':'#fff';x.fillText(H[j.k]?nm(H[j.k]):'Up for grabs',W-80,y+66);x.textAlign='left';x.fillStyle='#fff'}
+ return toPng(cv2)}
+async function pcPng(c,p){const svg=pcSVG(c,p,'s'),img=await svgImg(svg),cv2=document.createElement('canvas');cv2.width=960;cv2.height=600;cv2.getContext('2d').drawImage(img,0,0,960,600);return toPng(cv2)}
+async function savePc(i){const c=ch(),p=norm(c)[i];if(!p)return;const b=await pcPng(c,p);const dl=await window.claude?.use?.('downloads').catch(()=>null);
+ if(dl){dl.save({filename:'race-yah-postcard-'+slug(p[2])+'.png',data:b}).then(()=>toast('Postcard saved'),()=>toast('Save cancelled'));return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='race-yah-postcard-'+slug(p[2])+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function sharePc(i){const c=ch(),p=norm(c)[i];if(!p)return;const f=pcList().fx[p[2]]||c.tag;
+ shareImg(await pcPng(c,p),'race-yah-postcard-'+slug(p[2])+'.png',`Postcard from ${p[2]} | ${c.name}\n${f}\nRacing my mates on Race Yah.`)}
+async function shareStandings(){const c=ch();shareImg(await standingsPng(c),'race-yah-'+slug(c.name)+'.png',$('msg').textContent)}
+async function shareBadges(){const c=ch(),H=holders(c),me=JER.filter(j=>H[j.k]==='me').map(j=>j.n);
+ shareImg(await badgesPng(c),'race-yah-badges.png',`Race Yah badges | ${c.name}\n${me.length?'I hold '+me.join(', ')+'.':'Coming for your badges.'} Come and take them.`)}
 // sync status
 const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function syncUI(){$('srcs').hidden=LIVE_ON;const S=st.sync;$('srcs').innerHTML=SRC.map(s=>{const x=S[s[0]],on=!!x;const st2=s[0]==='Strava'?'warn':on?'on':'';
@@ -830,7 +873,7 @@ function profBadge(){const B=myBadges(),nm0=st.user?.name||MATES[0].n||'You',now
  const ring=B.length?B.length>1?`conic-gradient(${B.map((b,i)=>`${b.bg} ${i/B.length*360}deg ${(i+1)/B.length*360}deg`).join(',')})`:B[0].bg:'var(--line)';
  $('pbCard').innerHTML=`<div class="pbav" style="background:${ring}">${av}${B.length?`<b class="pbn">${B.length}</b>`:''}</div>
  <div class="pbtx"><span class="note">Your profile badge</span><b>${esc(nm0.split(' ')[0])}</b><span class="note">${B.length?`Holding ${B.length} badge${B.length>1?'s':''}`:'No badges yet. Take one off a mate.'}</span>
- <div class="pbl">${B.map(b=>`<span class="pbi">${jsvg(b.k)}<span><b>${b.n}</b><i>held ${dur(now-b.since)}</i></span></span>`).join('')}</div></div>`;
+ <div class="pbl">${B.map(b=>`<span class="pbi">${jsvg(b.k)}<span><b>${b.n}</b><i>held ${dur(now-b.since)}</i></span></span>`).join('')}</div><button type="button" class="wa" id="pbShare" style="margin-top:10px;align-self:flex-start">Share badges to WhatsApp</button></div>`;
  const n=$('meCount');if(n){n.textContent=B.length||'';n.hidden=!B.length;n.style.background=B.length?B[0].bg:'';n.style.color=B.length?B[0].fg:''}
  const mb=$('meBadges');if(mb)mb.innerHTML=B.length?`<div class="mbl">${B.map(b=>jsvg(b.k)).join('')}</div>`:''}
 const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return m<60?m+' min':m<1440?Math.floor(m/60)+' h '+(m%60)+' min':Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h'};
@@ -934,7 +977,10 @@ $('hcOv').addEventListener('click',e=>{if(e.target.id==='hcOv')closeHc()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hcOv').hidden)closeHc()});
 $('hcGo').addEventListener('click',()=>{const c=all().find(x=>x.id===hcFor);if(!c)return closeHc();const on=$('hcYes').checked;if(RY.live&&c.live){if(!RY.live.owner){toast('Only the race organiser can set handicaps');closeHc();return}RY.backend.updateRace({hc:{on,f:suggest(c).f}});closeHc();return}st.hc[c.id]={on,f:suggest(c).f};closeHc();all3();toast(c.name+(on?' started with handicaps':' started, straight race'))});
 $('jwSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;jwView=b.dataset.j;document.querySelectorAll('#jwSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));jw()});
-$('pcs').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b)savePc(+b.dataset.save)});
+$('pcs').addEventListener('click',e=>{const s=e.target.closest('[data-share]');if(s){sharePc(+s.dataset.share);return}const b=e.target.closest('[data-save]');if(b)savePc(+b.dataset.save)});
+// Send update and badge report send a picture; the text rides along as the caption.
+[['dWa',shareStandings],['waUp',shareStandings],['waStage',shareBadges]].forEach(([id,fn])=>$(id).addEventListener('click',e=>{e.preventDefault();fn()}));
+document.addEventListener('click',e=>{if(e.target.closest('#pbShare'))shareBadges()});
 $('pcPrev').addEventListener('click',()=>$('pcs').scrollBy({left:-$('pcs').clientWidth*.8,behavior:'smooth'}));
 $('pcNext').addEventListener('click',()=>$('pcs').scrollBy({left:$('pcs').clientWidth*.8,behavior:'smooth'}));
 $('aiChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('aiIn').value=b.textContent;$('aiForm').requestSubmit()});
