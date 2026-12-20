@@ -48,6 +48,7 @@ function cleanRules(r) {
     down: r.down !== false, flat: r.flat !== false,
     format: r.format === 'battle' ? 'battle' : 'journey',
     ...(typeof r.end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.end) ? { end: r.end } : {}),
+    ...(typeof r.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.start) ? { start: r.start } : {}),
     ...(r.sport === 'any' || (SP[r.sport] && r.sport !== 'steps') ? { sport: r.sport } : {}),
   };
 }

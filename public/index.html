@@ -631,7 +631,8 @@ function rules(c){const r={...DEF,...(st.rules[c.id]||{})};if(OPEN(c))r.format='
 // End date for a battle or open race: the organiser's pick, else six weeks out (four for an open race).
 function endOf(c){const r=rules(c);if(r.end&&/^\d{4}-\d{2}-\d{2}$/.test(r.end))return new Date(r.end+'T23:59:59');const d=new Date();d.setDate(d.getDate()+(OPEN(c)?28:42));return d}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const daysLeft=c=>Math.max(0,Math.ceil((endOf(c)-Date.now())/864e5));
+// Whole calendar days from today to the end date: 20 Dec to 31 Jan is 42.
+const daysLeft=c=>{const e=endOf(c),t=new Date();return Math.max(0,Math.round((Date.UTC(e.getFullYear(),e.getMonth(),e.getDate())-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5))};
 const spOf=c=>rules(c).sport||c.sport||'any';
 function parts(w,c){const s=SP[w.sport],D=kmOf(w),H=w.up||0,dn=w.dn||0,cs=spOf(c),nat=cs!=='any',R=rules(c);
  if(nat&&!(cs===w.sport||(cs==='walk'&&w.sport==='steps')))return{v:0,no:1};
@@ -717,6 +718,7 @@ function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=
  const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''} ${RY.live&&!RY.live.owner?'disabled':''}>${l}</label>`;
  $('ruleVer').textContent='Rules v1 · freeze when the race starts. Changing them after that means a new race.';
  $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Sports <select data-sp="1" ${lock}>${[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${spOf(c)===k?'selected':''}>${n}</option>`).join('')}</select></label>`+(OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${lock}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`)+
+  `<label class="tg" style="flex-wrap:wrap">Starts <input type="date" data-st="1" value="${R.start||(RY.live&&RY.live.startYmd)||ymd(new Date())}" ${lock} style="min-height:44px"></label>`+
   (R.format==='battle'?`<label class="tg" style="flex-wrap:wrap">${OPEN(c)?'Most km wins. Ends':'Ends'} <input type="date" data-e="1" value="${ymd(end)}" min="${ymd(new Date())}" ${lock} style="min-height:44px"></label>`:'')+
   (vert?t('down','Count descents at a lower rate')+t('flat','Count flat kilometres at a lower rate'):t('climb','Climb bonus: 1 km for every 100 m climbed')+t('cap','Cap the climb bonus at 50% of the distance'))+
   `<div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span>Handicap: ${st.hc[c.id]?(hcOn(c)?'on':'off'):'not chosen yet'}</span><button type="button" class="ghost" data-hc="1" style="min-height:40px">${st.hc[c.id]?'Review':'See suggestion'}</button></div>`+
@@ -992,7 +994,7 @@ $('admMem').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');i
  if(!confirm('Remove '+m.n+' from this race? Their workouts stay theirs, but they leave the standings.'))return;
  if(RY.live){RY.backend.removeMember(m.id);return}const i=MATES.indexOf(m);if(i>0)MATES.splice(i,1);all3();toast(m.n.split(' ')[0]+' removed')});
 $('cpyInv').addEventListener('click',()=>{const t=RY.live?location.origin+location.pathname+'#join-'+RY.live.code:'Invite links work once you sign in.';navigator.clipboard?.writeText(t).then(()=>toast('Invite link copied'),()=>toast(t))});
-$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(el.dataset.e&&el.value)r.end=el.value;if(el.dataset.sp)r.sport=el.value;setRule(r)});
+$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(el.dataset.e&&el.value)r.end=el.value;if(el.dataset.sp)r.sport=el.value;if(el.dataset.st&&el.value)r.start=el.value;setRule(r)});
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>go('log'));
 $('logForm').addEventListener('input',preview);

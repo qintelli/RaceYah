@@ -71,7 +71,7 @@ function rebuild() {
   };
   const jerseys = Object.fromEntries(Object.entries(race.jerseys || {}).map(([k, h]) => [k, { id: idOf(h.id), since: h.since, val: h.val }]));
   const evs = events.map((e) => ({ k: e.k, from: e.from ? idOf(e.from) : null, to: idOf(e.to), at: e.at ? e.at.toMillis() : Date.now() }));
-  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, ownerUid: race.ownerUid, me: uid, races, recent, sug, jerseys, events: evs };
+  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, ownerUid: race.ownerUid, me: uid, startYmd: race.startAt ? new Date(race.startAt.toMillis() + 2 * 36e5).toISOString().slice(0, 10) : '', races, recent, sug, jerseys, events: evs };
 
   $('grpName').textContent = `${race.name} · ${parts.length} ${parts.length === 1 ? 'racer' : 'racers'}`;
   $('sportSel').hidden = true;

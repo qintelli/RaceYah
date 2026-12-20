@@ -107,7 +107,7 @@ exports.createRace = onCall(async (req) => {
       tx.set(inv, { raceId: raceRef.id, createdAt: now });
       tx.set(raceRef, {
         name, challenge, rules, hc: null, ownerUid: uid, memberUids: [uid], inviteCode: c,
-        status: 'open', startAt: now, endAt: null, createdAt: now,
+        status: 'open', startAt: dayStart(rules.start || todayYmd()), endAt: rules.end ? endOfDay(rules.end) : null, createdAt: now,
       });
       tx.set(raceRef.collection('participants').doc(uid), {
         name: p.name, photo: p.photo, country: p.country, col: COLOURS[0], total: 0, jerseys: {}, joinedAt: now,
@@ -117,6 +117,10 @@ exports.createRace = onCall(async (req) => {
     if (ok) code = c;
   }
   if (!code) throw new HttpsError('resource-exhausted', 'Could not make an invite code. Try again.');
+  // Count the organiser's workouts from the start of the start day, including any done before they set the race up.
+  const race = (await raceRef.get()).data();
+  await backfill(raceRef, race, uid);
+  await updateJerseys(raceRef);
   return { raceId: raceRef.id, inviteCode: code };
 });
 
@@ -147,14 +151,33 @@ exports.joinRace = onCall(async (req) => {
 });
 
 // Owner suggests handicaps from each member's last 3 weeks (any sport, scored in this race's currency).
-// The organiser changed the race settings: re-score every entry so standings follow the new rules,
-// and turn the end date into the race's cut-off.
+// Race days run midnight to midnight, South African time.
 const endOfDay = (ymd) => Timestamp.fromDate(new Date(ymd + 'T23:59:59+02:00'));
+const dayStart = (ymd) => Timestamp.fromDate(new Date(ymd + 'T00:00:00+02:00'));
+const todayYmd = () => new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10);
+
+// The organiser changed the race settings: re-score every entry so standings follow the new rules,
+// and turn the start and end dates into the race's window.
 exports.onRaceUpdated = onDocumentUpdated('races/{raceId}', async (event) => {
   const before = event.data.before.data(), after = event.data.after.data(), ref = event.data.after.ref;
   const fix = {};
   const want = after.rules && after.rules.end ? endOfDay(after.rules.end) : null;
   if (String(want && want.toMillis()) !== String(after.endAt && after.endAt.toMillis())) fix.endAt = want;
+  const wantStart = after.rules && after.rules.start ? dayStart(after.rules.start) : null;
+  if (wantStart && wantStart.toMillis() !== after.startAt.toMillis()) fix.startAt = wantStart;
+  // A new start or end date changes which workouts count: rebuild everyone's entries from their workouts.
+  if (fix.startAt || fix.endAt !== undefined) {
+    const race = { ...after, rules: S.cleanRules(after.rules), startAt: fix.startAt || after.startAt, endAt: fix.endAt !== undefined ? fix.endAt : after.endAt };
+    await ref.update(fix);
+    const old = await ref.collection('entries').get();
+    let batch = db.batch(), n = 0;
+    for (const d of old.docs) { batch.delete(d.ref); if (++n % 400 === 0) { await batch.commit(); batch = db.batch(); } }
+    await batch.commit();
+    for (const m of race.memberUids) await backfill(ref, race, m);
+    await updateJerseys(ref);
+    logger.info('Race window changed: entries rebuilt', { raceId: event.params.raceId });
+    return;
+  }
   if (JSON.stringify(before.rules || {}) !== JSON.stringify(after.rules || {})) {
     const clean = S.cleanRules(after.rules);
     if (JSON.stringify(clean) !== JSON.stringify(after.rules || {})) fix.rules = clean;
