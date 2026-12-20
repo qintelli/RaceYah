@@ -1,11 +1,12 @@
 # Race Yah
 
-Race your mates up Everest, across the Atlantic or the length of Africa. Pick an epic challenge, log or sync your workouts, and watch everyone move along the route on a 3D globe.
 
 The app runs in two modes:
 
 - **Demo mode** (no Firebase config): sample mates and workouts, everything stays in the browser.
 - **Android app** (`android/`): one app. Race Yah opens full screen as a Trusted Web Activity (verified by `public/.well-known/assetlinks.json`, so Google sign-in works), and the built-in sync reads Health Connect (Garmin, Samsung Health, Coros and more) and posts new workouts and daily steps every hour. Download: https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk
+- **Start:** new racers pick their first challenge; nothing is created by default.
+- **Map:** satellite imagery (Sentinel-2 cloudless 2016 by EOX, CC BY 4.0) with real-world routes between checkpoints (`VIA` in `public/index.html`): the overland road and Everest trek, the Marangu route, the trade-wind crossing, Cape-to-Cairo roads and the Comrades road.
 - **Screens:** Home dashboard, Race (map and full board), Badges, Log, and More (challenges, rules and sharing, postcards, phone sync, scoring, sources), switched from a bottom menu.
 - **Live mode** (Firebase config filled in): Google sign-in, real races with invite links, workouts saved to Firestore, and scoring and live badges run on Cloud Functions.
 
@@ -14,7 +15,6 @@ The app runs in two modes:
 - **Google sign-in and onboarding:** profile (name, photo, country), watch connection, then straight into a race. Invite links (`/#join-ABC234`) drop new racers into their mate's race.
 - **Challenges:** Everest, Kilimanjaro, Row the Atlantic, Cape Town to Cairo, around the world and the Comrades up run, each with an elevation profile and a map route.
 - **AI challenge builder:** describe any epic and AI generates the route, target, metric and profile (inside Claude only for now).
-- **3D globe map:** fly to the route, follow yourself, or spin the globe, with every racer's marker at their position.
 - **Fair scoring:** published formulas, worked examples and race rules the organiser can toggle (see below).
 - **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The organiser chooses to use them or not.
 - **Live badges:** Race Leader (crown), King of the Mountains (most climb), Mr Consistent (most active days), Most Improved (last 7 days against own baseline), Iron Legs (longest workout), Hot Stepper (most steps, each step counted once) and Lanterne Rouge (last, 3+ racers). A badge changes hands the moment someone overtakes and is held until someone strictly beats the holder. One person can hold several. Your profile badge rings your avatar in your badges' colours with a count.

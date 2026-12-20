@@ -81,7 +81,13 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 .dr .rk{font:18px Anton,sans-serif;color:var(--mute)}.dr .av{width:32px;height:32px;font-size:12px}.dr .av img{width:32px;height:32px;border-radius:50%;object-fit:cover}
 .dr .n{font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dr.me{background:none}.dr.me .n{color:var(--hot)}
 .dpc{display:flex;gap:12px;align-items:center}.dpc .pcs{font:22px Anton,sans-serif;line-height:1.1}
-.dash .pb{margin:0}
+.dt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--ice);border-radius:18px;padding:12px 14px;min-height:104px;display:flex;flex-direction:column;gap:2px;color:var(--ink);text-decoration:none;position:relative;overflow:hidden}
+.tile .tl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.tile b{font:24px Anton,sans-serif;line-height:1.15;overflow-wrap:anywhere}.tile .ts{font-size:13px;color:var(--mute);line-height:1.3}
+.tile:after{content:'›';position:absolute;right:12px;top:8px;font-size:20px;color:var(--mute)}
+.tile .ics{display:flex;gap:3px;margin-top:4px}.tile .ics svg{width:22px;height:22px}
+.dh{gap:4px}.dh h2{font-size:clamp(26px,6.5vw,40px)}.dbig b{font-size:clamp(42px,11vw,64px)}
 .mlist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .mlist a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--ice);border-radius:18px;padding:12px 16px;color:var(--ink);text-decoration:none;min-height:72px}
 .mlist .mi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}.mlist .mi svg{width:24px;height:24px}
@@ -91,17 +97,26 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 <section id="home" data-s="home" class="dash">
  <div class="w dgrid">
   <div class="dh" id="dHero"></div>
-  <div style="display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;flex-direction:column;gap:12px">
    <div class="dq">
     <button type="button" class="pri" id="dLog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log workout</button>
     <a id="dWa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>Send update</a>
     <a id="dInv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 8v6M15 11h6"/></svg>Invite mates</a>
    </div>
-   <div class="pb" id="pbCard"></div>
+   <div class="dt">
+    <a class="tile" href="#race" id="tRace"></a>
+    <a class="tile" href="#badges" id="tBadge"></a>
+    <a class="tile" href="#postcards" id="tPc"></a>
+    <a class="tile" href="#log" id="tLog"></a>
+   </div>
   </div>
-  <div class="dc"><div class="dch"><h3>Standings</h3><a href="#race">Map and full board ›</a></div><div id="dLb"></div></div>
-  <div class="dc"><div class="dch"><h3>Badge moves</h3><a href="#badges">All badges ›</a></div><div id="dFeed"></div></div>
-  <div class="dc full" id="dPc"></div>
+ </div>
+</section>
+<section id="start" data-s="start" class="sec" style="padding-top:22px">
+ <div class="w">
+  <h2>Pick your race</h2>
+  <p class="lead" style="margin-top:6px">Choose a challenge to start. You can invite mates once it's set up, and start more races later.</p>
+  <div class="cards" id="startCards"></div>
  </div>
 </section>
 <section id="more" data-s="more" class="sec" style="padding-top:22px">
@@ -129,11 +144,17 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 #prof{width:100%;height:clamp(260px,42vw,380px);display:block;border-radius:16px;background:rgba(255,255,255,.07)}
 #prof[hidden],#mapBox[hidden]{display:none}
 #mapBox{position:relative;height:clamp(340px,58vw,560px);border-radius:16px;overflow:hidden;background:#050817;touch-action:none}
-#globe{width:100%;height:100%;display:block;cursor:grab}
-.mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+#lmap{width:100%;height:100%;background:#0a1630}
+.leaflet-container{font-family:"Inter Tight",sans-serif}
+.leaflet-control-attribution{font-size:9px;line-height:1.25;max-width:100%;padding:1px 6px!important;background:rgba(5,8,23,.55)!important;color:#ddd!important}.leaflet-control-attribution a{color:#fff!important}
+.leaflet-tooltip.cpl{background:rgba(5,8,23,.78);color:#fff;border:0;box-shadow:none;font-weight:600;font-size:12px;padding:2px 7px;border-radius:7px}.leaflet-tooltip.cpl:before{display:none}
+.rkm{position:relative}.rkm span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:var(--c);border:3px solid #fff;display:grid;place-items:center;color:#fff;font-weight:800;font-size:10px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.rkm span.me{width:34px;height:34px;font-size:12px}.rkm span.yj{box-shadow:0 0 0 3px #ffc800,0 2px 6px rgba(0,0,0,.45)}
+.rkm i{position:absolute;left:0;top:-30px;transform:translate(-50%,-100%);white-space:nowrap;background:rgba(5,8,23,.82);color:#fff;font-weight:700;font-size:12px;padding:2px 7px;border-radius:7px;font-style:normal}
+.mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:500}
 .mapctl button{background:rgba(8,12,30,.72);color:#fff;min-height:40px;font-size:14px;padding:0 12px}
 .mapctl button[aria-pressed=true]{background:#ff5b2e}
-.maplbl{position:absolute;left:12px;bottom:10px;right:12px;font-size:13px;color:#fff;opacity:.85;pointer-events:none}
+.maplbl{position:absolute;left:10px;top:12px;right:120px;font-size:13px;color:#fff;pointer-events:none;z-index:500;text-shadow:0 1px 3px #000}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .ctl select{background:rgba(255,255,255,.14);border:0;border-radius:12px;min-height:44px;padding:0 12px;color:#fff}
 .ctl select option{color:#0b1030}
@@ -147,9 +168,9 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
   <h1 id="cName">Race up Everest</h1>
   <p class="tag" id="cTag"></p>
   <div class="stats" id="stats"></div>
-  <div id="mapBox"><canvas id="globe" aria-label="3D globe with the route and racer positions. Drag to spin, scroll or pinch to zoom."></canvas>
-   <div class="mapctl"><button id="gFly">Route</button><button id="gMe">Follow me</button><button id="gWorld">Globe</button></div>
-   <div class="maplbl" id="mapLbl">Loading the globe…</div></div>
+  <div id="mapBox"><div id="lmap" role="application" aria-label="Satellite map with the route and racer positions. Drag to move, pinch or scroll to zoom."></div>
+   <div class="mapctl"><button id="gFly">Route</button><button id="gMe">Follow me</button><button id="gWorld">World</button></div>
+   <div class="maplbl" id="mapLbl">Loading the map…</div></div>
   <svg id="prof" hidden role="img" aria-label="Elevation profile with racer positions"></svg>
   <div class="ctl">
    <div class="seg" id="viewSeg"><button data-v="map" aria-pressed="true">Map</button><button data-v="profile">Profile</button></div>
@@ -265,6 +286,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
  <div class="w">
   <h2>Badges</h2>
   <p class="lead" style="margin-top:6px" id="jwLead">A badge changes hands the moment someone overtakes. Hold it until someone takes it. Lead in several and you hold them all.</p>
+  <div class="pb" id="pbCard"></div>
   <div class="jg" id="jg"></div>
   <h3 style="font-size:24px;margin-top:22px">Badge feed</h3>
   <div id="jfeed"></div>
@@ -460,7 +482,7 @@ nav.bot a.on{color:var(--hot)}
 .pick .big img{width:100%;height:100%;object-fit:cover}
 .pick label{margin:0}.pick label.ghost{color:#fff;flex-direction:row;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;font-size:15px}
 .wl{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-.wl button{display:flex;justify-content:space-between;align-items:center;min-height:56px;background:rgba(255,255,255,.12);color:#fff;border:2px solid transparent;text-align:left}
+.wl button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;min-height:56px;background:rgba(255,255,255,.12);color:#fff;border:2px solid transparent;text-align:left}
 .wl button[aria-pressed=true]{border-color:#fff;background:rgba(255,255,255,.22)}
 .ob .fine{font-size:13px;opacity:.75;margin-top:10px;text-align:center}
 .ob .btn{min-height:54px;font-size:17px}
@@ -472,7 +494,8 @@ nav.bot a.on{color:var(--hot)}
 <div id="toast" role="status"></div>
 
 <script src="firebase-config.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -486,18 +509,52 @@ const DEF={climb:true,cap:true,capC:.5,down:true,flat:true,format:'journey'};
 
 const BASE=[
  {id:'everest',name:'Race up Everest',tag:'Sea level to the summit. Every metre you climb lifts you up the mountain.',metric:'vert',target:8849,sport:'any',kind:'land',
-  pts:[[0,0,'Bay of Bengal',[88.1,21.65]],[.15,1400,'Kathmandu',[85.32,27.71]],[.25,2860,'Lukla',[86.73,27.69]],[.33,3440,'Namche',[86.71,27.81]],[.45,4410,'Dingboche',[86.83,27.89]],[.55,5364,'Base Camp',[86.853,28.002]],[.64,6065,'Camp 1',[86.885,27.985]],[.72,6400,'Camp 2',[86.905,27.978]],[.82,7162,'Camp 3',[86.918,27.974]],[.9,7950,'Camp 4',[86.932,27.973]],[1,8849,'Summit',[86.925,27.988]]]},
+  pts:[[0,0,'Bay of Bengal',[88.08,21.64]],[.15,1400,'Kathmandu',[85.324,27.708]],[.25,2860,'Lukla',[86.729,27.687]],[.33,3440,'Namche',[86.714,27.805]],[.45,4410,'Dingboche',[86.831,27.892]],[.55,5364,'Base Camp',[86.857,28.003]],[.64,6065,'Camp 1',[86.879,27.984]],[.72,6400,'Camp 2',[86.902,27.979]],[.82,7162,'Camp 3',[86.918,27.968]],[.9,7950,'Camp 4',[86.931,27.973]],[1,8849,'Summit',[86.925,27.988]]]},
  {id:'kili',name:'Kilimanjaro',tag:'From the Indian Ocean to Uhuru Peak, the roof of Africa.',metric:'vert',target:5895,sport:'any',kind:'land',
-  pts:[[0,0,'Indian Ocean',[39.1,-5.07]],[.25,890,'Moshi',[37.34,-3.35]],[.36,1860,'Marangu Gate',[37.52,-3.24]],[.5,2720,'Mandara Hut',[37.53,-3.2]],[.65,3720,'Horombo Hut',[37.49,-3.13]],[.8,4700,'Kibo Hut',[37.38,-3.09]],[.92,5685,"Gilman's Point",[37.367,-3.07]],[1,5895,'Uhuru Peak',[37.355,-3.076]]]},
+  pts:[[0,0,'Indian Ocean',[39.105,-5.068]],[.25,890,'Moshi',[37.34,-3.35]],[.36,1860,'Marangu Gate',[37.527,-3.245]],[.5,2720,'Mandara Hut',[37.529,-3.204]],[.65,3720,'Horombo Hut',[37.478,-3.120]],[.8,4700,'Kibo Hut',[37.389,-3.086]],[.92,5685,"Gilman's Point",[37.370,-3.070]],[1,5895,'Uhuru Peak',[37.3533,-3.0758]]]},
  {id:'atlantic',name:'Row the Atlantic',tag:'La Gomera to Antigua. 4,800 km of open ocean above the Mid-Atlantic Ridge.',metric:'dist',target:4800,sport:'any',kind:'ocean',
-  pts:[[0,0,'La Gomera',[-17.24,28.09]],[250,-3600,'',[-19.5,27.2]],[900,-5000,'Canary Basin',[-25,25.5]],[1800,-4300,'',[-33,22]],[2500,-2300,'Mid-Atlantic Ridge',[-40,19.8]],[3100,-4600,'',[-46,18.6]],[4000,-5700,'Nares Plain',[-55,17.6]],[4650,-1500,'',[-60.5,17.2]],[4800,0,'Antigua',[-61.8,17.07]]]},
+  pts:[[0,0,'La Gomera',[-17.105,28.09]],[250,-3600,'',[-18.9,26.6]],[900,-5000,'Canary Basin',[-23.4,23.6]],[1800,-4300,'',[-31.2,20.6]],[2500,-2300,'Mid-Atlantic Ridge',[-37.6,19.0]],[3100,-4600,'',[-43.4,18.0]],[4000,-5700,'Nares Plain',[-51.8,17.3]],[4650,-1500,'',[-58.2,17.05]],[4800,0,'Antigua',[-61.762,17.006]]]},
  {id:'africa',name:'Walk the length of Africa',tag:'Cape Town to Cairo, over the highveld, the Rift and down the Nile.',metric:'dist',target:10500,sport:'any',kind:'land',
   pts:[[0,0,'Cape Town',[18.42,-33.92]],[460,850,'Beaufort West',[22.58,-32.35]],[1400,1753,'Johannesburg',[28.05,-26.2]],[2500,1490,'Harare',[31.05,-17.83]],[3000,1279,'Lusaka',[28.28,-15.42]],[5300,1795,'Nairobi',[36.82,-1.29]],[6900,2355,'Addis Ababa',[38.75,9.03]],[8500,381,'Khartoum',[32.53,15.5]],[9600,194,'Aswan',[32.9,24.09]],[10500,23,'Cairo',[31.24,30.04]]]},
  {id:'world',name:'Race around the world',tag:'One lap of the equator: jungle, rift valleys, oceans and the Andes.',metric:'dist',target:40075,sport:'any',kind:'land',
   pts:[[9.45,0,'Libreville'],[20,500,'Congo Basin'],[36.5,1900,'Great Rift'],[43,0,'Indian Ocean'],[101,900,'Sumatra'],[113,600,'Borneo'],[130,0,'Pacific'],[200,0,''],[260,0,''],[281.5,2850,'Quito'],[282.5,3800,'Andes'],[290,120,'Amazon'],[309,0,'Macap\u00e1'],[330,0,'Atlantic'],[369.45,0,'Libreville']].map((p,i,a)=>[i===a.length-1?40075:Math.round((p[0]-9.45)*111.32),p[1],p[2],[((p[0]+180)%360)-180,0]])},
  {id:'comrades',name:'Comrades up run',tag:'Durban to Pietermaritzburg. 87 km of hills that break legends.',metric:'dist',target:87,sport:'run',kind:'land',
-  pts:[[0,10,'Durban',[31.02,-29.86]],[17,450,'Cowies Hill',[30.88,-29.83]],[33,560,'Fields Hill',[30.83,-29.8]],[45,700,'Botha\u2019s Hill',[30.74,-29.75]],[56,580,'Drummond',[30.7,-29.75]],[67,820,'Cato Ridge',[30.59,-29.73]],[80,810,'Polly Shorts',[30.43,-29.64]],[87,640,'PMB',[30.38,-29.6]]]}
+  pts:[[0,10,'Durban',[31.0275,-29.8587]],[17,450,'Cowies Hill',[30.888,-29.828]],[33,560,'Fields Hill',[30.815,-29.795]],[45,700,'Botha\u2019s Hill',[30.742,-29.756]],[56,580,'Drummond',[30.703,-29.750]],[67,820,'Cato Ridge',[30.587,-29.735]],[80,810,'Polly Shorts',[30.418,-29.643]],[87,640,'PMB',[30.3794,-29.6006]]]}
 ];
+
+
+// Real-world paths between checkpoints: roads, trails and the trade-wind crossing, not straight lines.
+// VIA[id][i] holds the points between checkpoint i-1 and checkpoint i as [lon,lat] or [lon,lat,elevation].
+// Races keep only their checkpoints on the server; the app fills the path in from here.
+const VIA={
+ everest:{1:[[88.10,22.20],[88.36,22.57],[87.86,23.24],[87.32,23.52],[86.43,23.80],[85.79,24.17],[85.00,24.79],[85.14,25.59],[85.39,26.12],[85.00,26.65],[84.88,27.01],[85.03,27.43],[85.13,27.55],[85.08,27.60],[85.14,27.69]],
+  2:[[85.55,27.62],[85.80,27.65],[86.05,27.67],[86.23,27.63],[86.29,27.61],[86.40,27.54],[86.53,27.56],[86.62,27.57],[86.68,27.60],[86.73,27.66]],
+  3:[[86.716,27.724],[86.713,27.744],[86.721,27.778],[86.722,27.787],[86.716,27.798]],
+  4:[[86.735,27.826],[86.764,27.836],[86.794,27.858],[86.808,27.868],[86.822,27.884]],
+  5:[[86.822,27.910],[86.817,27.930],[86.810,27.947],[86.816,27.966],[86.829,27.980],[86.846,27.995]],
+  6:[[86.865,27.996],[86.873,27.990]],7:[[86.892,27.981]],8:[[86.911,27.974],[86.914,27.970]],9:[[86.924,27.968],[86.929,27.970]],10:[[86.930,27.979],[86.927,27.985]]},
+ kili:{1:[[38.78,-5.17],[38.56,-5.32],[38.47,-5.15],[38.29,-4.89],[38.08,-4.65],[37.73,-4.07],[37.59,-3.67],[37.48,-3.47]],
+  2:[[37.43,-3.37],[37.55,-3.38],[37.52,-3.28]],3:[[37.527,-3.222]],4:[[37.515,-3.175],[37.497,-3.140]],5:[[37.445,-3.110],[37.412,-3.098]],6:[[37.380,-3.079]],7:[[37.361,-3.071]]},
+ atlantic:{1:[[-17.6,27.6]],2:[[-20.6,25.6],[-22.0,24.6]],3:[[-26.0,22.6],[-28.6,21.5]],4:[[-34.4,19.8]],5:[[-40.5,18.4]],6:[[-46.2,17.7],[-49.0,17.5]],7:[[-55.0,17.15]],8:[[-60.0,17.0],[-61.3,16.98]]},
+ africa:{1:[[18.98,-33.73,120],[19.45,-33.65,220],[20.12,-33.45,480],[21.27,-32.83,760]],
+  2:[[23.50,-31.65,1000],[24.53,-31.47,1250],[25.10,-30.72,1350],[26.21,-29.12,1395],[27.20,-27.98,1400],[27.65,-26.95,1500]],
+  3:[[28.19,-25.75,1340],[29.45,-23.90,1310],[29.85,-22.95,700],[30.00,-22.22,460],[30.83,-20.07,1070]],
+  4:[[30.20,-17.30,1150],[28.85,-16.03,400]],
+  5:[[28.68,-13.97,1200],[30.25,-12.85,1350],[31.45,-11.83,1400],[32.90,-9.95,1350],[33.45,-8.90,1700],[35.69,-7.77,1600],[35.74,-6.17,1120],[35.80,-4.65,1500],[36.68,-3.37,1400],[36.79,-2.55,1200]],
+  6:[[37.07,-0.53,1700],[37.58,0.35,1100],[37.99,2.33,1350],[39.06,3.52,1100],[38.48,7.06,1700],[38.60,8.10,1900]],
+  7:[[38.20,10.10,2500],[37.39,11.59,1800],[37.47,12.60,2133],[36.15,12.96,700],[35.38,14.03,600],[33.43,14.40,420]],
+  8:[[33.98,17.70,350],[33.32,19.53,310],[31.35,21.80,180],[31.62,22.34,180]],
+  9:[[32.64,25.69,76],[31.18,27.18,50],[30.75,28.10,40],[31.10,29.30,30]]},
+ comrades:{1:[[30.99,-29.845],[30.94,-29.835],[30.91,-29.83]],2:[[30.857,-29.815],[30.833,-29.805]],3:[[30.795,-29.79],[30.765,-29.778]],4:[[30.72,-29.752]],5:[[30.665,-29.745],[30.62,-29.74]],6:[[30.53,-29.73],[30.47,-29.715],[30.44,-29.67]],7:[[30.40,-29.62]]}
+};
+// Expand checkpoints into the full path. x along the path is spread by real distance between checkpoints.
+const _rc=new Map();
+function hav(a,b){const R=Math.PI/180,dl=(b[1]-a[1])*R,dn=(b[0]-a[0])*R,s=Math.sin(dl/2)**2+Math.cos(a[1]*R)*Math.cos(b[1]*R)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(s)))}
+function route(c){const B=BASE.find(b=>b.id===(c.baseId||c.id)),pts=B&&B.pts.length===c.pts.length?B.pts:c.pts,V=B?VIA[B.id]:null,key=(B?B.id:c.id)+':'+pts.length+':'+c.metric;
+ if(_rc.has(key))return _rc.get(key);const X=p=>c.metric==='vert'?p[0]:p[0]/c.target,out=[];
+ pts.forEach((b,i)=>{if(i&&V&&V[i]&&b[3]&&pts[i-1][3]){const a=pts[i-1],ch=[a[3],...V[i],b[3]],d=[0];for(let j=1;j<ch.length;j++)d.push(d[j-1]+hav(ch[j-1],ch[j]));
+  for(let j=1;j<ch.length-1;j++){const t=d[j]/(d[d.length-1]||1);out.push([X(a)+t*(X(b)-X(a)),ch[j][2]!=null&&c.metric!=='vert'?ch[j][2]:a[1]+t*(b[1]-a[1]),'',[ch[j][0],ch[j][1]]])}}
+  out.push([X(b),b[1],b[2],b[3]])});_rc.set(key,out);return out}
 
 const MATES=[
  {id:'me',n:'You',col:'#ff5b2e',mix:['run','run','cycle','walk']},
@@ -559,7 +616,7 @@ function eta(m,c){if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No rec
 const fv=(c,v)=>c.metric==='vert'?fmt(v):(v<1000?v.toFixed(1):fmt(v));
 
 // profile geometry: normalised x 0..1
-function norm(c){return c.pts.map(p=>[c.metric==='vert'?p[0]:p[0]/c.target,p[1],p[2],p[3]])}
+function norm(c){return route(c)}
 function elevAt(P,x){for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+t*(b[1]-a[1])}return P[P.length-1][1]}
 function xOf(c,P,v){if(c.metric==='dist')return Math.min(v/c.target,1);
  if(v>=c.target)return 1;for(let i=1;i<P.length;i++)if(v<=P[i][1]){const a=P[i-1],b=P[i],t=(v-a[1])/((b[1]-a[1])||1);return a[0]+t*(b[0]-a[0])}return 1}
@@ -616,7 +673,7 @@ function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=
  const msg=`Race Yah | ${c.name}\nI'm ${i+1}${['st','nd','rd'][i]||'th'} of ${tt.length} with ${fv(c,me.v)} ${u}${here?' at '+here[2]:''}. `+(i?`${tt[i-1].n.split(' ')[0]} is ${fv(c,tt[i-1].v-me.v)} ${u} ahead. `:'Leading the pack. ')+(me.v<c.target?`${fv(c,c.target-me.v)} ${u} to go.`:'Finished!');
  $('msg').textContent=msg;$('waUp').href='https://wa.me/?text='+encodeURIComponent(msg);
  $('waInv').href='https://wa.me/?text='+encodeURIComponent(`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish. ${RY.live?location.origin+location.pathname+'#join-'+RY.live.code:'[invite link]'}`)}
-function cards(){$('cards').innerHTML=all().filter(c=>!c.live).map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="${c.id===st.cur}"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'} · ${c.sport==='any'?'any sport':esc(SP[c.sport]?.n||c.sport)}${c.ai?' · AI built':''}</span></button>`).join('')}
+function cards(){$('startCards').innerHTML=BASE.map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="false"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'}</span></button>`).join('');$('cards').innerHTML=all().filter(c=>!c.live).map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="${c.id===st.cur}"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'} · ${c.sport==='any'?'any sport':esc(SP[c.sport]?.n||c.sport)}${c.ai?' · AI built':''}</span></button>`).join('')}
 
 function form(){const sp=$('lSport').value,steps=sp==='steps',flat=['swim','row'].includes(sp);
  $('kmL').hidden=steps;$('stL').hidden=!steps;$('upL').hidden=flat;$('dnL').hidden=flat||steps;
@@ -756,16 +813,16 @@ function jw(){const c=ch(),u=unit(c),now=Date.now(),{H,ev}=jstate(c),R=raceRows(
  const line=k=>{const h=H[k];return h?nm(h.id)+' (held '+dur(now-h.since)+')':'up for grabs'};
  const msg=`Race Yah badge report | ${c.name}\n`+JER.map(j=>j.n+': '+line(j.k)+(j.k==='lantern'&&H[j.k]?' (coffees on you)':'')).join('\n')+`\nCome and take them.`;
  $('waStage').href='https://wa.me/?text='+encodeURIComponent(msg);profBadge()}
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 function dash(){const c=ch(),u=unit(c),t=totals(c),me=t[0],S=[...t].sort((a,b)=>b.v-a.v),rank=S.findIndex(x=>x.id==='me')+1,P=norm(c),x=xOf(c,P,me.v),
   here=[...P].filter(p=>p[2]&&p[0]<=x+1e-9).pop(),next=P.find(p=>p[2]&&p[0]>x+1e-9),pct=Math.min(100,me.v/c.target*100);
  $('dHero').innerHTML=`<span class="note">Your race${hcOn(c)?' · handicap ×'+me.k:''}</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${pct.toFixed(1)}%</b><span>${fmt(Math.min(me.v,c.target))} of ${fmt(c.target)} ${u}</span></div><div class="dpb"><i style="width:${pct}%"></i></div>
   <div class="dst"><div><b>${t.length>1?rank+' of '+t.length:'Solo'}</b><span>${t.length<2?'Invite mates to race':S[0].id==='me'?'Leading':'Gap '+fv(c,S[0].v-me.v)+' '+u}</span></div><div><b>${here?esc(here[2]):'Start'}</b><span>Last checkpoint</span></div><div><b>${next?esc(next[2]):'Finish'}</b><span>Next up</span></div></div>`;
- const H=holders(c),ini2=n=>esc(n.split(' ').map(x=>x[0]).join('').slice(0,2));
- $('dLb').innerHTML=S.slice(0,5).map((r,i)=>`<div class="dr ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="">`:ini2(r.n)}</span><span class="n">${esc(r.id==='me'?'You':r.n.split(' ')[0])} ${tags(r.id,H)}</span><span class="val">${fv(c,r.v)} ${u}</span></div>`).join('')+(S.length>5?`<p class="note" style="margin:6px 0 0">+${S.length-5} more racers</p>`:'');
- const{ev}=jstate(c),nm=id=>id==='me'?'You':(MATES.find(m=>m.id===id)||{n:'Someone'}).n.split(' ')[0];
- $('dFeed').innerHTML=ev.length?ev.slice(0,4).map(e=>`<div class="fe">${jsvg(e.k)}<div>${esc(nm(e.to))} ${e.to==='me'?'took':'took'} ${esc(JN(e.k))}${e.from?' from '+esc(nm(e.from)):''}<div class="note">${dur(Date.now()-e.at)} ago</div></div><span></span></div>`).join(''):'<p class="note">No badge has changed hands yet. Overtake someone to take theirs.</p>';
- const L=pcList(),g=L.got[0],fx=g&&(L.fx[g.p[2]]||c.tag);
- $('dPc').innerHTML=`<div class="dch"><h3>Postcards</h3><a href="#postcards">All postcards ›</a></div><div class="dpc"><div><span class="note">${g?'Latest from':'First stop'}</span><div class="pcs">${esc(g?g.p[2]:(L.next?L.next[2]:c.name))}</div><span class="note">${esc(g?fx:'Your first postcard arrives at the first checkpoint.')}</span></div></div>`;
+ const B=myBadges(),L=pcList(),g=L.got[0],src=RY.live?RY.live.recent:myW(),last=RY.live?src[0]:src[src.length-1];
+ $('tRace').innerHTML=`<span class="tl">Standings</span><b>${t.length>1?ord(rank)+' of '+t.length:'Solo'}</b><span class="ts">${t.length<2?'Invite mates to race you':S[0].id==='me'?'Leading by '+fv(c,me.v-S[1].v)+' '+u:esc(S[0].n.split(' ')[0])+' leads by '+fv(c,S[0].v-me.v)+' '+u}</span>`;
+ $('tBadge').innerHTML=`<span class="tl">Badges</span><b>${B.length?B.length+' held':'None yet'}</b>${B.length?`<span class="ics">${B.map(x=>jsvg(x.k)).join('')}</span>`:'<span class="ts">Overtake a mate to take one</span>'}`;
+ $('tPc').innerHTML=`<span class="tl">Postcards</span><b>${esc(g?g.p[2]:(L.next?L.next[2]:'Start'))}</b><span class="ts">${g?L.got.length+' collected':'First one at the first checkpoint'}</span>`;
+ $('tLog').innerHTML=`<span class="tl">Workouts</span><b>${last?esc(SP[last.sport].n):'None yet'}</b><span class="ts">${last?(last.ago?last.ago+' days ago':'Today')+' · '+esc(last.src||''):'Log one or link your phone'}</span>`;
  $('dWa').href=$('waUp').href;$('dInv').href=$('waInv').href}
 function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw();dash()}
 
@@ -788,7 +845,8 @@ $('aiChips').innerHTML=IDEAS.map(t=>`<button type="button">${t}</button>`).join(
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;all3()});
 $('lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.lb=b.dataset.l;board();save()});
 $('sportSel').addEventListener('change',e=>{ch().sport=e.target.value;const cc=st.custom.find(c=>c.id===st.cur);all3()});
-$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;if(RY.live){const c=all().find(x=>x.id===b.dataset.id);if(c)RY.backend.newRace(c);return}st.cur=b.dataset.id;all3();location.hash='race';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')});
+const pickCard=e=>{const b=e.target.closest('.card');if(!b)return;if(LIVE_ON){const c=all().find(x=>x.id===b.dataset.id);if(c&&RY.backend)RY.backend.newRace(c);return}st.cur=b.dataset.id;RY.noRace=false;all3();location.hash='home';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')};
+$('cards').addEventListener('click',pickCard);$('startCards').addEventListener('click',pickCard);
 $('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(RY.live){if(!RY.live.owner){toast('Only the race organiser can change the rules');rulesUI();return}RY.backend.updateRace({rules:r});return}st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>go('log'));
@@ -829,74 +887,51 @@ function valid(j){if(!j||typeof j!=='object')return null;const metric=j.metric==
  else{pts[0][0]=0;pts[pts.length-1][0]=target}
  return{name:String(j.name||'Custom challenge').slice(0,40),tag:String(j.tag||'').slice(0,140),metric,target,sport:SP[j.sport]?j.sport:'any',kind:j.kind==='ocean'?'ocean':'land',pts}}
 
-// ---------- 3D globe ----------
-const cv=$('globe'),gx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const G={land:null,bord:null,grat:null,rot:[-150,-20,0],k:1,view:'map',last:null,auto:false,anim:0,W:0,H:0};
-let gReady=false,rq=0;
-const STARS=Array.from({length:170},(_,i)=>{const r=rng(i*7+3);return[r(),r(),r()*1.3+.3]});
-function gP(){return d3.geoOrthographic().translate([G.W/2,G.H/2]).scale(Math.min(G.W,G.H)*.42*G.k).rotate(G.rot).clipAngle(90).precision(.2)}
-function llAt(P,x){for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return d3.geoInterpolate(a[3],b[3])(t)}return P[P.length-1][3]}
+// ---------- Race map: satellite imagery, the real route, everyone's position ----------
+// Imagery: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), attribution shown on the map.
+const G={view:'map',last:null,map:null,lay:null,path:null,needFit:false};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function llAt(P,x){for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);let dl=b[3][0]-a[3][0];if(dl>180)dl-=360;if(dl<-180)dl+=360;return[a[3][0]+t*dl,a[3][1]+t*(b[3][1]-a[3][1])]}return P[P.length-1][3]}
 function racers(c){const P=norm(c);if(!P.every(p=>p[3]))return null;const t=totals(c);
  const mk=st.mode==='team'?[{n:'Team',col:'#ff5b2e',v:t.reduce((a,x)=>a+x.v,0),id:'me'}]:st.mode==='solo'?[t[0]]:t;
  return{P,mk:mk.map(m=>({...m,x01:xOf(c,P,m.v),ll:llAt(P,xOf(c,P,m.v))}))}}
-function halo(t,x,y){gx.lineWidth=4;gx.strokeStyle='rgba(5,8,23,.85)';gx.strokeText(t,x,y);gx.fillStyle='#fff';gx.fillText(t,x,y)}
 const fmtLL=ll=>Math.abs(ll[1]).toFixed(3)+'°'+(ll[1]<0?'S':'N')+' '+Math.abs(ll[0]).toFixed(3)+'°'+(ll[0]<0?'W':'E');
-function gdraw(){if(G.view!=='map'||!window.d3)return;const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
- if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
- G.W=W;G.H=H;gx.setTransform(dpr,0,0,dpr,0,0);G.grat=G.grat||d3.geoGraticule10();
- const pr=gP(),pa=d3.geoPath(pr,gx),R=pr.scale(),cx=W/2,cy=H/2,ctr=pr.invert([cx,cy]);
- gx.fillStyle='#050817';gx.fillRect(0,0,W,H);gx.fillStyle='#fff';
- STARS.forEach(s=>{gx.globalAlpha=.2+s[2]*.35;gx.fillRect(s[0]*W,s[1]*H,s[2],s[2])});gx.globalAlpha=1;
- if(R<Math.max(W,H)){const gl=gx.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.14);gl.addColorStop(0,'rgba(100,160,255,.6)');gl.addColorStop(1,'rgba(100,160,255,0)');gx.fillStyle=gl;gx.beginPath();gx.arc(cx,cy,R*1.14,0,7);gx.fill()}
- const oc=gx.createRadialGradient(cx-R*.35,cy-R*.4,R*.05,cx,cy,R);oc.addColorStop(0,'#3f80ee');oc.addColorStop(1,'#0a2463');
- gx.beginPath();pa({type:'Sphere'});gx.fillStyle=oc;gx.fill();
- gx.beginPath();pa(G.grat);gx.strokeStyle='rgba(255,255,255,.08)';gx.lineWidth=1;gx.stroke();
- if(G.land){gx.beginPath();pa(G.land);gx.fillStyle='#71995a';gx.fill();gx.strokeStyle='rgba(230,240,200,.5)';gx.lineWidth=.7;gx.stroke()}
- if(G.bord){gx.beginPath();pa(G.bord);gx.strokeStyle='rgba(255,255,255,.3)';gx.lineWidth=.6;gx.stroke()}
- if(R<Math.max(W,H)*2){const sh=gx.createRadialGradient(cx-R*.3,cy-R*.35,R*.1,cx,cy,R);sh.addColorStop(0,'rgba(255,255,255,.14)');sh.addColorStop(.65,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,25,.5)');gx.beginPath();pa({type:'Sphere'});gx.fillStyle=sh;gx.fill()}
- const c=ch(),r=racers(c);if(!r){$('mapLbl').textContent='This challenge has no map route yet. Try the profile view.';return}
- const vis=ll=>d3.geoDistance(ll,ctr)<1.54;
- gx.setLineDash([7,6]);gx.beginPath();pa({type:'LineString',coordinates:r.P.map(p=>p[3])});gx.strokeStyle='rgba(255,255,255,.85)';gx.lineWidth=2.5;gx.stroke();gx.setLineDash([]);
- const lead=Math.max(...r.mk.map(m=>m.x01)),done=r.P.filter(p=>p[0]<=lead).map(p=>p[3]);done.push(llAt(r.P,lead));
- if(done.length>1){gx.beginPath();pa({type:'LineString',coordinates:done});gx.strokeStyle='#ff5b2e';gx.lineWidth=4;gx.lineCap='round';gx.stroke()}
- gx.font='600 12px "Inter Tight",sans-serif';gx.textAlign='center';const used=[];
- r.P.forEach(p=>{if(!vis(p[3]))return;const[x,y]=pr(p[3]);gx.beginPath();gx.arc(x,y,4,0,7);gx.fillStyle='#fff';gx.fill();
-  if(p[2]&&!used.some(q=>Math.hypot(q[0]-x,q[1]-y)<60)){used.push([x,y]);halo(p[2],x,y+19)}});
- const YJ=st.mode==='race'?holders(c).yellow:null;const ms=r.mk.filter(m=>vis(m.ll)).map(m=>{const[x,y]=pr(m.ll);return{...m,x,y}}).sort((a,b)=>a.x-b.x);
- gx.font='800 12px "Inter Tight",sans-serif';const box=[];
- ms.sort((a,b)=>(b.id==='me')-(a.id==='me')).forEach(m=>{const t=m.n.split(' ')[0],w=gx.measureText(t).width+8;for(m.l=0;m.l<8;m.l++){const y=m.y-22-m.l*16,bx=[m.x-w/2,y-12,w,15];if(!box.some(q=>bx[0]<q[0]+q[2]&&q[0]<bx[0]+bx[2]&&bx[1]<q[1]+q[3]&&q[1]<bx[1]+bx[3])){box.push(bx);break}}});
- ms.reverse().forEach(m=>{const me=m.id==='me',ly=m.y-22-m.l*16;
-  gx.strokeStyle=m.col;gx.lineWidth=2;gx.beginPath();gx.moveTo(m.x,m.y);gx.lineTo(m.x,ly+3);gx.stroke();
-  if(m.id&&YJ===m.id){gx.beginPath();gx.arc(m.x,m.y,me?15:13,0,7);gx.fillStyle='#ffd400';gx.fill()}
-  gx.beginPath();gx.arc(m.x,m.y,me?10:8,0,7);gx.fillStyle=m.col;gx.fill();gx.lineWidth=me?4:2.5;gx.strokeStyle='#fff';gx.stroke();halo(m.n.split(' ')[0],m.x,ly)});
- const me=r.mk.find(m=>m.id==='me');$('mapLbl').textContent=(me.n==='Team'?'Team':'You')+' at '+fmtLL(me.ll)+' · drag to spin, pinch or scroll to zoom'}
-function req(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;gdraw()})}
-function fit(c){const P=norm(c);if(!P.every(p=>p[3])||!window.d3)return null;const r=racers(c),me=r.mk.find(m=>m.id==='me').ll;
- let cen=d3.geoCentroid({type:'LineString',coordinates:P.map(p=>p[3])});const a=Math.max(...P.map(p=>d3.geoDistance(p[3],cen)));
- if(!(a<1.2)||!isFinite(cen[0]))cen=me;return{rot:[-cen[0],-Math.max(-60,Math.min(60,cen[1])),0],k:Math.min(900,Math.max(1,.8/Math.sin(Math.min(a,1.4)))),me}}
-function fly(rot,k,after){if(!window.d3)return;G.auto=false;cancelAnimationFrame(G.anim);
- if(RM){G.rot=rot;G.k=k;gdraw();after&&after();return}
- const a=[-G.rot[0],-G.rot[1]],b=[-rot[0],-rot[1]],ir=d3.geoInterpolate(a,b),far=d3.geoDistance(a,b),k0=G.k,t0=performance.now(),D=1300+far*650;
- const step=now=>{const t=Math.min(1,(now-t0)/D),e=t<.5?2*t*t:1-((2-2*t)**2)/2,p=ir(e);
-  G.rot=[-p[0],-p[1],0];G.k=Math.max(.9,Math.exp(Math.log(k0)+(Math.log(k)-Math.log(k0))*e)/(1+far*2.2*Math.sin(Math.PI*e)));gdraw();
-  if(t<1)G.anim=requestAnimationFrame(step);else after&&after()};G.anim=requestAnimationFrame(step)}
-function spin(){if(!G.auto||G.view!=='map')return;G.rot=[G.rot[0]+.15,G.rot[1],0];gdraw();G.anim=requestAnimationFrame(spin)}
-function gFocus(){if(!window.d3||!gReady)return;if(G.last!==st.cur){G.last=st.cur;const f=fit(ch());if(f)fly(f.rot,f.k);else{G.k=1;gdraw()}}else gdraw()}
+// Leaflet wants [lat, lon]; keep longitudes continuous so routes that cross 180° don't jump across the map.
+function unwrap(lls){let o=0,prev=null;return lls.map(([lo,la])=>{let x=lo+o;if(prev!==null){while(x-prev>180){o-=360;x-=360}while(x-prev<-180){o+=360;x+=360}}prev=x;return[la,x]})}
+function near(ll,path,P,x){let i=0;while(i<P.length-1&&P[i+1][0]<=x)i++;const ref=path[i][1];let lo=ll[0];while(lo-ref>180)lo-=360;while(lo-ref<-180)lo+=360;return[ll[1],lo]}
+function gInit(){if(!window.L){setView('profile');$('viewSeg').hidden=true;return}
+ G.map=L.map('lmap',{zoomControl:false,minZoom:2,maxZoom:16,worldCopyJump:false,zoomSnap:.25});
+ L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxNativeZoom:14,maxZoom:16,
+  attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017)'}).addTo(G.map);
+ G.map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+ G.lay=L.layerGroup().addTo(G.map);G.map.on('zoomend moveend',declutter);G.map.setView([15,20],2);G.last=null;gFocus()}
+function gdraw(){if(!G.map)return;G.lay.clearLayers();const c=ch(),r=racers(c);
+ if(!r){G.path=null;$('mapLbl').textContent='This challenge has no map route yet. Try the profile view.';return}
+ const path=unwrap(r.P.map(p=>p[3]));G.path=path;
+ L.polyline(path,{color:'#000',weight:7,opacity:.35,interactive:false}).addTo(G.lay);
+ L.polyline(path,{color:'#fff',weight:3,dashArray:'8 7',opacity:.95,interactive:false}).addTo(G.lay);
+ const lead=Math.max(...r.mk.map(m=>m.x01)),k=r.P.filter(p=>p[0]<=lead).length,done=path.slice(0,Math.max(1,k)).concat([near(llAt(r.P,lead),path,r.P,lead)]);
+ L.polyline(done,{color:'#ff5b2e',weight:5,lineCap:'round',interactive:false}).addTo(G.lay);
+ G.cps=[];r.P.forEach((p,i)=>{if(!p[2])return;const m=L.circleMarker(path[i],{radius:5,color:'#fff',weight:2,fillColor:'#1c37e6',fillOpacity:1}).bindTooltip(esc(p[2]),{permanent:true,direction:'bottom',className:'cpl',offset:[0,6]}).addTo(G.lay);G.cps.push({m,ll:path[i]})});
+ declutter();
+ const YJ=st.mode==='race'?holders(c).yellow:null,seen=new Map();
+ [...r.mk].sort((a,b)=>(a.id==='me')-(b.id==='me')).forEach(m=>{const me=m.id==='me',pos=near(m.ll,path,r.P,m.x01),key=pos.map(v=>v.toFixed(3)).join(),n=seen.get(key)||0;seen.set(key,n+1);
+  const first=me&&m.n!=='Team'?'You':m.n.split(' ')[0],ini2=esc(m.n.split(' ').map(x=>x[0]).join('').slice(0,2));
+  L.marker(pos,{interactive:false,zIndexOffset:me?1000:n*10,icon:L.divIcon({className:'rkm',iconSize:[0,0],html:`<span class="${me?'me':''}${m.id&&YJ===m.id?' yj':''}" style="--c:${m.col}">${ini2}</span><i style="top:${-30-n*22}px">${esc(first)}</i>`})}).addTo(G.lay)});
+ const me=r.mk.find(m=>m.id==='me');$('mapLbl').textContent=(me.n==='Team'?'Team':'You')+' at '+fmtLL(me.ll)}
+// Show a checkpoint's name only where it has room: finish and start first, then the rest in route order.
+function declutter(){if(!G.map||!G.cps||!G.cps.length||!$('mapBox').clientWidth)return;const n=G.cps.length,ord=[n-1,0,...G.cps.map((_,i)=>i).slice(1,n-1)],placed=[];
+ ord.forEach(i=>{const c=G.cps[i],p=G.map.latLngToContainerPoint(c.ll),t=c.m.getTooltip(),ok=!placed.some(q=>Math.abs(q.x-p.x)<84&&Math.abs(q.y-p.y)<22);if(ok){placed.push(p);t&&t.setOpacity(1)}else t&&t.setOpacity(0)})}
+function fitRoute(fly){if(!G.map||!G.path)return;if(!$('mapBox').clientWidth){G.needFit=true;return}G.needFit=false;
+ const b=L.latLngBounds(G.path);fly&&!RM?G.map.flyToBounds(b,{padding:[36,36],maxZoom:13,duration:1.2}):G.map.fitBounds(b,{padding:[36,36],maxZoom:13})}
+function gFocus(){if(!G.map)return;gdraw();if(G.last!==st.cur){G.last=st.cur;fitRoute(false)}}
+function mapShown(){if(!G.map)return;G.map.invalidateSize();if(G.needFit)fitRoute(false);declutter()}
+function req(){if(G.map){G.map.invalidateSize();if(G.needFit)fitRoute(false)}}
 function setView(v){G.view=v;st.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';
- document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v==='map')req();else draw();save()}
-function gInit(){if(!window.d3){setView('profile');$('viewSeg').hidden=true;return}
- Promise.all([fetch('land.json').then(r=>r.json()),fetch('borders.json').then(r=>r.json())]).then(([l,b])=>{G.land=l;G.bord=b}).catch(()=>{$('mapLbl').textContent='Coastlines did not load.'}).finally(()=>{gReady=true;G.last=null;gFocus()});req()}
-const ptrs=new Map();let pd=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);G.auto=false;cancelAnimationFrame(G.anim);cv.style.cursor='grabbing'});
-cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!window.d3)return;const p=ptrs.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);
- if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd);pd=d;return}
- const s=180/(Math.PI*Math.min(G.W,G.H)*.42*G.k);G.rot=[G.rot[0]+dx*s,Math.max(-89,Math.min(89,G.rot[1]-dy*s)),0];req()});
-const pup=e=>{ptrs.delete(e.pointerId);pd=0;cv.style.cursor='grab'};cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
-cv.addEventListener('wheel',e=>{e.preventDefault();G.auto=false;cancelAnimationFrame(G.anim);zoom(Math.exp(-e.deltaY*.0015))},{passive:false});
-function zoom(f){G.k=Math.max(.7,Math.min(1500,G.k*f));req()}
-$('gFly').addEventListener('click',()=>{const f=fit(ch());if(f)fly(f.rot,f.k)});
-$('gMe').addEventListener('click',()=>{const f=fit(ch());if(f)fly([-f.me[0],-f.me[1],0],Math.min(1500,Math.max(8,f.k*6)))});
-$('gWorld').addEventListener('click',()=>fly(G.rot,1,()=>{if(!RM){G.auto=true;spin()}}));
+ document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v==='map')requestAnimationFrame(mapShown);else draw();save()}
+$('gFly').addEventListener('click',()=>fitRoute(true));
+$('gMe').addEventListener('click',()=>{const c=ch(),r=racers(c);if(!r||!G.map||!G.path)return;const m=r.mk.find(x=>x.id==='me'),pos=near(m.ll,G.path,r.P,m.x01);RM?G.map.setView(pos,13):G.map.flyTo(pos,13,{duration:1.4})});
+$('gWorld').addEventListener('click',()=>{if(!G.map)return;const z=2;RM?G.map.setView(G.map.getCenter(),z):G.map.flyTo(G.map.getCenter(),z,{duration:1.2})});
 $('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 const gro=new ResizeObserver(req);gro.observe($('mapBox'));
 
@@ -928,10 +963,11 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="wl">${[['Garmin','Garmin Connect'],['Apple Health','Apple Health'],['Health Connect','Samsung Health / Health Connect']].map(x=>`<button type="button" data-w="${x[0]}" aria-pressed="${d.watch===x[0]}"><span>${x[1]}</span><span>${d.watch===x[0]?'Selected':'Connect'}</span></button>`).join('')}</div>
   <p class="fine" style="text-align:left">Strava can be added for your own history, but it can't feed race leaderboards.</p>
   <div class="stack"><button class="btn" data-act="watch" type="button">${d.watch?'Next':'Skip for now'}</button></div>`;
- else if(OB.step==='race')h=`${top('watch')}<h2>${invite()?'You\u2019re in':'Your first race'}</h2>
-  <div class="inv"><b>${esc(c.name)}</b><br>${esc(c.tag)}<br><span style="opacity:.8">Saturday Grinders · 6 mates</span></div>
-  <p>${LIVE_ON?(invite()?'Your mates are waiting at the start line.':'We\u2019ll set up your first race on this challenge. Invite your mates from the Share panel, or pick a different challenge.'):(invite()?'Thabo is waiting at the start line.':'We\u2019ve dropped you into a sample group so you can see how it works. Create your own race any time.')}</p>
-  <div class="stack"><button class="btn" data-act="done" type="button">${invite()?'Join the race':'Let\u2019s go'}</button><button type="button" class="sso line" data-act="create">Pick a different challenge</button></div>`;
+ else if(OB.step==='race')h=invite()?`${top('watch')}<h2>You\u2019re in</h2>
+  <div class="inv">${LIVE_ON?'Your mates are waiting at the start line.':`<b>${esc(c.name)}</b><br>${esc(c.tag)}`}</div>
+  <div class="stack"><button class="btn" data-act="done" type="button">Join the race</button></div>`
+  :`${top('watch')}<h2>Pick your race</h2><p>Choose a challenge to start. You can invite mates and add more races later.</p>
+  <div class="wl">${BASE.map(x=>`<button type="button" data-pick="${x.id}"><span><b>${esc(x.name)}</b><br><span style="font-size:13px;opacity:.85">${fmt(x.target)} ${x.metric==='vert'?'vertical m':'km'} · ${esc(x.tag)}</span></span><span>Start ›</span></button>`).join('')}</div>`;
  b.innerHTML=h;if(LIVE_ON)b.querySelectorAll('[data-m=apple],[data-m=phone]').forEach(x=>x.remove());const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
 const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';
 function obOpen(step,edit){OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
@@ -939,7 +975,9 @@ function obClose(){$('onb').hidden=true;document.body.style.overflow=''}
 function meUI(){const u=st.user;MATES[0].n=u?.name||'You';if(u?.photo)MATES[0].photo=u.photo;
  $('meAv').outerHTML=u?.photo?`<img id="meAv" src="${esc(u.photo)}" alt="">`:`<span id="meAv" style="background:#ff5b2e">${esc(ini(u?.name||'You'))}</span>`;
  $('meInfo').innerHTML=u?`<b>${esc(u.name)}</b><br><span class="note">${esc({google:'Signed in with Google',apple:'Signed in with Apple',phone:'Signed in with '+(u.phone||'phone')}[u.method]||'Signed in')}</span>`:'Not signed in'}
-$('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[data-go],[data-act],[data-w]');if(!t)return;const d=OB.draft;
+$('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[data-go],[data-act],[data-w],[data-pick]');if(!t)return;const d=OB.draft;
+ if(t.dataset.pick){if(LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,pick:t.dataset.pick});return}
+  st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};st.cur=t.dataset.pick;RY.noRace=false;obClose();meUI();all3();go('home');toast('Welcome, '+d.name.split(' ')[0]+'!');return}
  if(t.dataset.m){if(LIVE_ON){RY.backend?RY.backend.google():toast('Connecting, try again in a moment');return}OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
  if(t.dataset.go!==undefined){if(!t.dataset.go){obClose();return}OB.step=t.dataset.go;obRender();return}
  if(t.dataset.w){d.watch=d.watch===t.dataset.w?'':t.dataset.w;obRender();return}
@@ -951,7 +989,7 @@ $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[dat
  if(a==='profile'){d.name=$('obName').value.trim();d.country=$('obCountry').value;if(d.name.length<2){err('Add your name so your mates know who\u2019s chasing them.');return}
   if(OB.edit){st.user={...st.user,name:d.name,country:d.country,photo:d.photo};if(RY.live||LIVE_ON)RY.backend?.saveProfile({name:d.name,country:d.country,photo:d.photo});obClose();meUI();all3();toast('Profile saved');return}OB.step='watch';obRender();return}
  if(a==='watch'){OB.step='race';obRender();return}
- if((a==='done'||a==='create')&&LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,create:a==='create'});return}
+ if(a==='done'&&LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch});return}
  if(a==='done'||a==='create'){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};
   if(d.watch)st.sync[d.watch]=st.sync[d.watch]||{t:Date.now(),n:0};
   obClose();meUI();all3();if(a==='create')go('challenges');toast('Welcome, '+d.name.split(' ')[0]+'!')}});
@@ -970,11 +1008,11 @@ $('mEdit').addEventListener('click',()=>{$('meMenu').hidden=true;obOpen('profile
 $('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;if(LIVE_ON){RY.backend?.signOut();return}st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
 
 // Screens: one at a time, picked from the bottom menu or a link. The address keeps the screen so Back works.
-const SCR=['home','race','badges','log','more','challenges','rules','postcards','scoring','sources'],TAB={challenges:'more',rules:'more',postcards:'more',scoring:'more',sources:'more'};
+const SCR=['home','race','badges','log','more','challenges','rules','postcards','scoring','sources','start'],TAB={challenges:'more',rules:'more',postcards:'more',scoring:'more',sources:'more'};
 function scr(){const h=location.hash.slice(1);if(h==='link-device')return'log';if(h.startsWith('join-'))return'home';return SCR.includes(h)?h:'home'}
 function go(s){if(location.hash!=='#'+s)location.hash=s;else show()}
-function show(){const s=scr();document.body.dataset.scr=s;document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.n===(TAB[s]||s);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});window.scrollTo(0,0);requestAnimationFrame(()=>{window.scrollTo(0,0);if(s==='race')draw()})}
-window.addEventListener('hashchange',show);show();RY.go=go;
+function show(){const s=scr();document.body.dataset.scr=RY.noRace&&['home','race','badges'].includes(s)?'start':s;document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.n===(TAB[s]||s);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});window.scrollTo(0,0);requestAnimationFrame(()=>{window.scrollTo(0,0);if(s==='race'){draw();mapShown()}})}
+window.addEventListener('hashchange',show);show();RY.go=go;RY.show=show;
 // Inside the Race Yah Android app: no download link, and a way into the phone's sync settings instead.
 const IN_APP=(()=>{try{if(document.referrer.startsWith('android-app://app.raceyah'))sessionStorage.setItem('ry_app','1');return!!sessionStorage.getItem('ry_app')}catch(_){return false}})();
 if(IN_APP){const g=$('phoneGet');g.textContent='Sync settings';g.href='raceyah://sync';g.removeAttribute('target')}

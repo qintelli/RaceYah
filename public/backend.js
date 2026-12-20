@@ -166,14 +166,22 @@ async function afterSignIn(opts = {}) {
     async (s) => {
       races = s.docs.map((d) => ({ id: d.id, ...d.data() }));
       if (!races.length) {
+        // No race yet: only start one for the challenge the person picked. Otherwise show the challenge picker.
+        const base = opts.pick && A.all().find((c) => c.id === opts.pick && !c.live);
+        if (base && !creating) {
+          creating = true;
+          try { const r = await call('createRace', { challenge: toServer(base), rules: A.getSt().rules[base.id] || {} }); watchRace(r.raceId); location.hash = 'home'; }
+          catch (e) { A.toast('Could not create your race: ' + friendly(e)); }
+          creating = false;
+          return;
+        }
         if (creating) return;
-        creating = true;
-        const base = A.all().find((c) => c.id === A.getSt().cur && !c.live) || A.BASE[0];
-        try { const r = await call('createRace', { challenge: toServer(base), rules: A.getSt().rules[base.id] || {} }); watchRace(r.raceId); }
-        catch (e) { A.toast('Could not create your race: ' + friendly(e)); }
-        creating = false;
+        A.noRace = true; A.live = null; A.liveCh = null;
+        $('grpName').textContent = 'No race yet';
+        A.all3(); A.show && A.show();
         return;
       }
+      A.noRace = false;
       let want = null;
       try { want = localStorage.getItem(RACE_KEY); } catch (_) {}
       watchRace(races.some((r) => r.id === want) ? want : races[0].id);
@@ -188,7 +196,6 @@ async function afterSignIn(opts = {}) {
       if (A.live) { A.live.recent = recent; A.all3(); }
     },
   ));
-  if (opts.create) setTimeout(() => $('challenges').scrollIntoView({ behavior: 'smooth' }), 600);
 }
 
 // ---------- Auth ----------
@@ -227,7 +234,7 @@ A.backend = {
     }
   },
 
-  async finish({ name, country, photo, create }) {
+  async finish({ name, country, photo, pick }) {
     if (!uid) { A.toast('Sign in with Google first'); A.obOpen('welcome'); return; }
     try {
       await setDoc(doc(db, 'users', uid), { name, country, photo: photo || '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -235,7 +242,7 @@ A.backend = {
     A.setUser({ name, country, photo, method: 'google', email: auth.currentUser?.email || '' });
     A.obClose();
     A.toast('Welcome, ' + name.split(' ')[0] + '!');
-    afterSignIn({ create });
+    afterSignIn({ pick });
   },
 
   async saveProfile({ name, country, photo }) {
@@ -269,9 +276,10 @@ A.backend = {
     A.toast('Setting up ' + c.name + '\u2026');
     try {
       const r = await call('createRace', { challenge: toServer(c), rules: A.getSt().rules[c.id] || {} });
+      A.noRace = false;
       watchRace(r.raceId);
-      location.hash = 'race';
-      A.toast('New race ready. Invite your mates from Share.');
+      location.hash = 'home';
+      A.toast('New race ready. Invite your mates to race you.');
     } catch (e) { A.toast('Could not create the race: ' + friendly(e)); }
   },
 
