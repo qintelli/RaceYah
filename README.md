@@ -15,7 +15,7 @@ The app runs in two modes:
 - **3D globe map:** fly to the route, follow yourself, or spin the globe, with every racer's marker at their position.
 - **Fair scoring:** published formulas, worked examples and race rules the organiser can toggle (see below).
 - **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The organiser chooses to use them or not.
-- **Weekly jerseys (Tour de France style):** Yellow (most credit), King of the Mountains polka dot (most climb), Green (most active days), White (most improved on own baseline), Most aggressive red bib (longest workout) and the Lanterne rouge (last, buys the coffees). One jersey per rider, as in the Tour. Jersey tags show next to names, with weekly group stats and a WhatsApp stage report.
+- **Live jerseys (Tour de France style):** Yellow (race leader), King of the Mountains polka dot (most climb), Green (most active days), White (most improved, last 7 days against own baseline), Most aggressive red bib (longest workout) and the Lanterne rouge (last, buys the coffees). A jersey changes hands the moment someone overtakes and is held until someone strictly beats the holder; one jersey per rider, as in the Tour. Hold times, a jersey feed, steal alerts and a WhatsApp jersey report.
 - **Postcards:** every checkpoint you pass unlocks a postcard with a fact about the place, ready to send on WhatsApp.
 - **Leaderboards:** group (live) and global (sample data for now), with the gap to the racer ahead and an estimated finish date.
 - **Sharing:** WhatsApp race updates, invites and stage reports.
@@ -58,7 +58,7 @@ Firebase, in Johannesburg (`africa-south1`):
 |---|---|
 | Authentication | Google sign-in |
 | Firestore | Profiles, races, participants, race entries, weekly awards, workouts |
-| Cloud Functions (2nd gen) | `createRace`, `joinRace`, `suggestHandicaps`, `onWorkoutCreated` / `onWorkoutDeleted` (copy each workout into the user's races and update totals), `onProfileUpdated`, `weeklyJerseys` (23:59 every Sunday, SAST), `garminWebhook` (stub) |
+| Cloud Functions (2nd gen) | `createRace`, `joinRace`, `suggestHandicaps`, `onWorkoutCreated` / `onWorkoutDeleted` (copy each workout into the user's races and update totals), `onProfileUpdated`, live jersey hand-overs after every workout, `garminWebhook` (stub) |
 | Hosting | Serves `public/` |
 
 ### Data model
@@ -69,7 +69,8 @@ users/{uid}/private/sync            source sync state (functions only)
 races/{raceId}                      name, challenge, rules, hc, ownerUid, memberUids[], inviteCode, status, startAt, endAt
 races/{raceId}/participants/{uid}   name, photo, col, total, jerseys{}
 races/{raceId}/entries/{workoutId}  copy of a workout that counts in this race, with its credit
-races/{raceId}/weeks/{2026-W51}     awards{yellow, polka, green, white, red, lantern}, rows[]
+races/{raceId}.jerseys              {yellow|polka|green|white|red|lantern: {id, since, val}}
+races/{raceId}/events/{eventId}     jersey hand-overs: k, from, to, at
 workouts/{workoutId}                uid, sport, km, steps, up, dn, min, startAt, source, manual
 invites/{code}                      raceId (functions only)
 ```

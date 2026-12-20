@@ -152,5 +152,61 @@ function weekBounds(now) {
   return { from, to, id: `${thu.getUTCFullYear()}-W${String(wk).padStart(2, '0')}` };
 }
 
+// ---------- Live jerseys: held until someone takes them ----------
+// Classifications run over the whole race. A holder keeps the jersey until someone strictly beats them.
+// Tour rule: nobody wears two; a rider leading several wears the most important and the next in line takes the other.
+const JORDER = ['yellow', 'polka', 'green', 'white', 'red', 'lantern'];
+const JVAL = {
+  yellow: (r) => r.credit,
+  polka: (r) => r.climb,
+  green: (r) => r.days * 1000 + r.workouts,
+  white: (r) => r.imp,
+  red: (r) => r.longest,
+  lantern: (r) => -r.credit,
+};
+
+// Race-to-date stats per member. entries: [{uid, sport, km, steps, up, dn, min, manual, startAt: Date}]
+function raceRows({ entries, members, challenge, rules, hc, now }) {
+  const day = 864e5, t = now.getTime();
+  entries = dedupeSteps(entries, (e) => e.uid + '|' + dayKey(e.startAt));
+  return members.map((m) => {
+    const W = entries.filter((e) => e.uid === m.uid);
+    const k = hc && hc.on && hc.f ? hc.f[m.uid] || 1 : 1;
+    const sc = (w) => score(w, challenge, rules);
+    const last = W.filter((w) => t - w.startAt.getTime() < 7 * day);
+    const pre = W.filter((w) => t - w.startAt.getTime() >= 7 * day && t - w.startAt.getTime() < 28 * day);
+    const raw7 = last.reduce((x, w) => x + sc(w), 0), base = (pre.reduce((x, w) => x + sc(w), 0) / 21) * 7;
+    return {
+      id: m.uid, name: m.name,
+      credit: k * W.reduce((x, w) => x + sc(w), 0),
+      climb: W.reduce((x, w) => x + n(w.up), 0),
+      days: new Set(W.map((w) => dayKey(w.startAt))).size,
+      workouts: W.length, workouts7: last.length,
+      longest: Math.max(0, ...W.map((w) => n(w.min))),
+      imp: base > 0 ? raw7 / base - 1 : raw7 > 0 ? 1 : 0,
+    };
+  });
+}
+
+// prev: {k: {id, since, val}}. Returns the new holders and the hand-overs since prev.
+function liveAward(rows, prev, now) {
+  prev = prev || {};
+  const next = {}, changes = [], taken = new Set(), by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  for (const k of JORDER) {
+    if (k === 'lantern' && rows.length < 3) continue;
+    const f = JVAL[k];
+    const cands = rows.filter((r) => !taken.has(r.id)
+      && (k === 'white' ? r.workouts7 > 0 : k === 'lantern' ? rows.some((x) => x.credit > 0) : f(r) > 0));
+    if (!cands.length) continue;
+    const best = cands.reduce((a, b) => (f(b) > f(a) ? b : a));
+    const p = prev[k], inc = p && by[p.id] && cands.includes(by[p.id]) ? by[p.id] : null;
+    const win = inc && f(inc) >= f(best) ? inc : best;
+    taken.add(win.id);
+    next[k] = { id: win.id, since: p && p.id === win.id ? p.since : now, val: f(win) };
+    if (!p || p.id !== win.id) changes.push({ k, from: p ? p.id : null, to: win.id, at: now });
+  }
+  return { next, changes };
+}
+
 const SPORTS = Object.keys(SP);
-module.exports = { SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds };
+module.exports = { SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds, raceRows, liveAward, JORDER };

@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 const DAY = 864e5;
 const RACE_KEY = 'raceyah.race';
 
-let uid = null, races = [], race = null, raceId = null, parts = [], entries = [], recent = [], sugRaw = null;
+let uid = null, races = [], race = null, raceId = null, parts = [], entries = [], recent = [], sugRaw = null, events = [], seenEvent = null;
 let unsubUser = [], unsubRace = [], joining = false, creating = false;
 
 const idOf = (u) => (u === uid ? 'me' : u);
@@ -69,7 +69,9 @@ function rebuild() {
     B: A.MATES.map((m) => ({ id: m.id, n: m.n, col: m.col, b: sugRaw.baselines[m.uid] || 0 })),
     f: Object.fromEntries(A.MATES.map((m) => [m.id, sugRaw.f[m.uid] || 1])),
   };
-  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, races, recent, sug };
+  const jerseys = Object.fromEntries(Object.entries(race.jerseys || {}).map(([k, h]) => [k, { id: idOf(h.id), since: h.since, val: h.val }]));
+  const evs = events.map((e) => ({ k: e.k, from: e.from ? idOf(e.from) : null, to: idOf(e.to), at: e.at ? e.at.toMillis() : Date.now() }));
+  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, races, recent, sug, jerseys, events: evs };
 
   $('grpName').textContent = `${race.name} · ${parts.length} ${parts.length === 1 ? 'racer' : 'racers'}`;
   $('sportSel').hidden = true;
@@ -81,7 +83,7 @@ function rebuild() {
   A.all3();
 }
 
-function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; race = null; parts = []; entries = []; sugRaw = null; }
+function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; race = null; parts = []; entries = []; sugRaw = null; events = []; seenEvent = null; }
 function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
 
 function watchRace(id) {
@@ -95,6 +97,17 @@ function watchRace(id) {
   unsubRace.push(onSnapshot(collection(ref, 'participants'), (s) => { parts = s.docs.map((d) => ({ uid: d.id, ...d.data() })); rebuild(); }, fail));
   unsubRace.push(onSnapshot(query(collection(ref, 'entries'), where('startAt', '>=', Timestamp.fromMillis(Date.now() - 60 * DAY))),
     (s) => { entries = s.docs.map((d) => d.data()); rebuild(); }, fail));
+  unsubRace.push(onSnapshot(query(collection(ref, 'events'), orderBy('at', 'desc'), limit(20)), (s) => {
+    events = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const newest = events[0];
+    if (seenEvent && newest && newest.id !== seenEvent && (newest.to === uid || newest.from === uid)) {
+      const name = { yellow: 'Yellow jersey', polka: 'King of the Mountains', green: 'Green jersey', white: 'White jersey', red: 'Most aggressive', lantern: 'Lanterne rouge' }[newest.k];
+      const who = (u) => (parts.find((p) => p.uid === u) || { name: 'Someone' }).name.split(' ')[0];
+      A.toast(newest.to === uid ? 'You took the ' + name + (newest.from ? ' from ' + who(newest.from) : '') + '!' : who(newest.to) + ' just took your ' + name);
+    }
+    if (newest) seenEvent = newest.id;
+    rebuild();
+  }, fail));
   call('suggestHandicaps', { raceId: id }).then((d) => { sugRaw = d; rebuild(); }).catch(() => {});
 }
 

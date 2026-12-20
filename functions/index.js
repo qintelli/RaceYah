@@ -4,7 +4,6 @@ const crypto = require('node:crypto');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } = require('firebase-functions/v2/firestore');
-const { onSchedule } = require('firebase-functions/v2/scheduler');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const S = require('./scoring');
@@ -143,7 +142,7 @@ exports.joinRace = onCall(async (req) => {
     });
     return r;
   });
-  if (!race.already) await backfill(raceRef, race, uid);
+  if (!race.already) { await backfill(raceRef, race, uid); await updateJerseys(raceRef); }
   return { raceId: raceRef.id, name: race.name };
 });
 
@@ -179,7 +178,7 @@ exports.onWorkoutCreated = onDocumentCreated('workouts/{wid}', async (event) => 
     touched.push([r.ref, race]);
   });
   await batch.commit();
-  for (const [ref, race] of touched) await rescoreDay(ref, race, w.uid, w.startAt);
+  for (const [ref, race] of touched) { await rescoreDay(ref, race, w.uid, w.startAt); await updateJerseys(ref); }
 });
 
 exports.onWorkoutDeleted = onDocumentDeleted('workouts/{wid}', async (event) => {
@@ -196,7 +195,7 @@ exports.onWorkoutDeleted = onDocumentDeleted('workouts/{wid}', async (event) => 
     touched.push([r.ref, r.data()]);
   }
   await batch.commit();
-  for (const [ref, race] of touched) await rescoreDay(ref, race, w.uid, w.startAt);
+  for (const [ref, race] of touched) { await rescoreDay(ref, race, w.uid, w.startAt); await updateJerseys(ref); }
 });
 
 // Keep racers' names and photos on every race up to date when they edit their profile.
@@ -210,32 +209,26 @@ exports.onProfileUpdated = onDocumentUpdated('users/{uid}', async (event) => {
   await batch.commit();
 });
 
-// ---------- Weekly jerseys: awarded at 23:59 every Sunday, Johannesburg time ----------
+// ---------- Live jerseys: change hands the moment someone overtakes ----------
 
-// Cloud Scheduler is not offered in africa-south1, so this one job runs from Belgium; it still reads the Johannesburg database.
-exports.weeklyJerseys = onSchedule({ schedule: '59 23 * * 0', timeZone: TZ, region: 'europe-west1' }, async () => {
-  const { from, to, id } = S.weekBounds(new Date());
-  const since = Timestamp.fromDate(new Date(from.getTime() - 21 * 864e5));
-  const races = await db.collection('races').where('status', 'in', ['open', 'live']).get();
-  for (const r of races.docs) {
-    const race = r.data();
-    const [ps, es] = await Promise.all([
-      r.ref.collection('participants').get(),
-      r.ref.collection('entries').where('startAt', '>=', since).get(),
-    ]);
-    const members = ps.docs.map((d) => ({ uid: d.id, name: d.data().name }));
-    const entries = es.docs.map((d) => ({ ...d.data(), startAt: d.data().startAt.toDate() }));
-    const rows = S.weekRows({ entries, members, challenge: race.challenge, rules: race.rules, hc: race.hc, from, to });
-    const awards = S.award(rows);
-    const batch = db.batch();
-    batch.set(r.ref.collection('weeks').doc(id), { awards, rows, from: Timestamp.fromDate(from), to: Timestamp.fromDate(to), awardedAt: Timestamp.now() });
-    for (const [k, winner] of Object.entries(awards)) {
-      if (winner) batch.set(r.ref.collection('participants').doc(winner), { jerseys: { [k]: FieldValue.increment(1) } }, { merge: true });
-    }
-    await batch.commit();
-    logger.info('Jerseys awarded', { race: r.id, week: id, awards });
+async function updateJerseys(raceRef) {
+  const snap = await raceRef.get();
+  const race = snap.data();
+  if (!race) return;
+  const [ps, es] = await Promise.all([raceRef.collection('participants').get(), raceRef.collection('entries').get()]);
+  const members = ps.docs.map((d) => ({ uid: d.id, name: d.data().name }));
+  const entries = es.docs.filter((d) => d.data().startAt).map((d) => ({ ...d.data(), startAt: d.data().startAt.toDate() }));
+  const rows = S.raceRows({ entries, members, challenge: race.challenge, rules: race.rules, hc: race.hc, now: new Date() });
+  const { next, changes } = S.liveAward(rows, race.jerseys || {}, Date.now());
+  const batch = db.batch();
+  batch.update(raceRef, { jerseys: next });
+  for (const c of changes) {
+    batch.set(raceRef.collection('events').doc(), { type: 'jersey', k: c.k, from: c.from, to: c.to, at: Timestamp.fromMillis(c.at) });
+    batch.set(raceRef.collection('participants').doc(c.to), { jerseys: { [c.k]: FieldValue.increment(1) } }, { merge: true });
   }
-});
+  await batch.commit();
+  if (changes.length) logger.info('Jerseys changed hands', { race: raceRef.id, changes });
+}
 
 // ---------- Garmin push webhook (stub) ----------
 // Needs approval for the Garmin Connect Developer Program, then an OAuth link that stores

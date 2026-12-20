@@ -86,3 +86,19 @@ test('days split at midnight Johannesburg time', () => {
   assert.strictEqual(S.dayKey(new Date('2026-12-19T22:01:00Z')), '2026-12-20');
   assert.strictEqual(S.dayBounds(new Date('2026-12-19T10:00:00Z')).from.toISOString(), '2026-12-18T22:00:00.000Z');
 });
+
+test('live jerseys are held until someone strictly beats the holder', () => {
+  const row = (id, credit, climb) => ({ id, credit, climb, days: 1, workouts: 1, workouts7: 1, longest: 30, imp: 0 });
+  let r = S.liveAward([row('a', 100, 500), row('b', 90, 400), row('c', 10, 50)], {}, 1);
+  assert.strictEqual(r.next.yellow.id, 'a');
+  assert.strictEqual(r.next.polka.id, 'b'); // a already wears yellow, so the next in line takes the polka dot
+  // b draws level on credit: a keeps yellow (a tie does not take it)
+  r = S.liveAward([row('a', 100, 500), row('b', 100, 400), row('c', 10, 50)], r.next, 2);
+  assert.strictEqual(r.next.yellow.id, 'a');
+  assert.strictEqual(r.next.yellow.since, 1);
+  // b goes ahead: b takes yellow now, and the change is recorded
+  r = S.liveAward([row('a', 100, 500), row('b', 101, 400), row('c', 10, 50)], r.next, 3);
+  assert.strictEqual(r.next.yellow.id, 'b');
+  assert.strictEqual(r.next.yellow.since, 3);
+  assert.ok(r.changes.some((c) => c.k === 'yellow' && c.from === 'a' && c.to === 'b'));
+});

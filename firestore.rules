@@ -43,6 +43,7 @@ service cloud.firestore {
       match /participants/{uid} { allow read: if isMember(raceId); allow write: if false; }
       match /entries/{workoutId} { allow read: if isMember(raceId); allow write: if false; }
       match /weeks/{weekId} { allow read: if isMember(raceId); allow write: if false; }
+      match /events/{eventId} { allow read: if isMember(raceId); allow write: if false; }
     }
 
     // Workouts belong to one user. Synced workouts are written by functions; clients add manual ones.
