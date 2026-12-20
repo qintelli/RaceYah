@@ -45,7 +45,7 @@ header{background:var(--blue);color:#fff}
   <span class="sp"></span>
   <span class="grp" id="grpName">Saturday Grinders · 6 mates</span>
   <button class="me-btn" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-label="Your account"><span id="meAv"></span><b id="meCount" hidden></b></button>
-  <div class="menu" id="meMenu" hidden><div id="meInfo"></div><div id="meBadges"></div><button type="button" id="mEdit">Edit profile</button><button type="button" id="mOut">Sign out</button></div>
+  <div class="menu" id="meMenu" hidden><div id="meInfo"></div><div id="meBadges"></div><button type="button" id="mEdit">Edit profile</button><button type="button" id="mOut">Sign out</button><button type="button" id="mDel" style="color:#c0262d">Delete account</button></div>
  </div>
 </header>
 
@@ -130,7 +130,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
    <a href="#challenges"><span class="mi" style="background:#1c37e6"><svg viewBox="0 0 24 24" fill="#fff"><path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z"/></svg></span><span><b>Challenges</b><span>Pick a new race or dream one up with AI</span></span><i>›</i></a>
    <a href="#rules"><span class="mi" style="background:#17a34a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span><span><b>Race settings</b><span>Name, end date, sports, rules, racers and invites</span></span><i>›</i></a>
    <a href="#postcards"><span class="mi" style="background:#ff6a13"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 9h5M13 12h5M6 9h4v5H6z"/></svg></span><span><b>Postcards</b><span>One for every checkpoint you pass</span></span><i>›</i></a>
-   <a href="#log"><span class="mi" style="background:#7b3fe4"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span><b>Phone sync</b><span>Garmin, Samsung Health and more, automatically</span></span><i>›</i></a>
+   <a href="#log"><span class="mi" style="background:#7b3fe4"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span><b>Phone sync</b><span>Apple Health, Garmin, Samsung Health and more, automatically</span></span><i>›</i></a>
    <a href="#scoring"><span class="mi" style="background:#2f80ed"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6z"/></svg></span><span><b>How scoring works</b><span>Fair across sports, with worked examples</span></span><i>›</i></a>
    <a href="terms.html"><span class="mi" style="background:#555b7a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h4"/></svg></span><span><b>Terms and privacy</b><span>Health and safety, risk, and how your data is used</span></span><i>›</i></a>
    <a href="#sources"><span class="mi" style="background:#9f1239"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 12h4l2-5 4 10 2-5h4"/></svg></span><span><b>Where workouts come from</b><span>Watches, apps and manual entries</span></span><i>›</i></a>
@@ -1094,6 +1094,7 @@ const gro=new ResizeObserver(req);gro.observe($('mapBox'));
 // ---------- Sign-in and onboarding (demo: nothing leaves this page) ----------
 const COUNTRIES=[['ZA','South Africa'],['NA','Namibia'],['BW','Botswana'],['ZW','Zimbabwe'],['KE','Kenya'],['NG','Nigeria'],['GB','United Kingdom'],['IE','Ireland'],['US','United States'],['CA','Canada'],['AU','Australia'],['NZ','New Zealand'],['DE','Germany'],['NL','Netherlands'],['FR','France'],['ES','Spain'],['PT','Portugal'],['AE','United Arab Emirates'],['SA','Saudi Arabia'],['IN','India'],['XX','Other']];
 const DIAL=[['+27','ZA +27'],['+264','NA +264'],['+267','BW +267'],['+263','ZW +263'],['+254','KE +254'],['+44','UK +44'],['+1','US +1'],['+61','AU +61'],['+971','AE +971']];
+const NAT=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const OB={step:'welcome',method:'',phone:'',draft:{name:'',country:'ZA',photo:'',watch:''},edit:false,gate:false};
 // Bump this when the terms change: everyone is asked to accept the new version at their next visit.
 const TERMS_V='2026-12-20';
@@ -1106,7 +1107,7 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="stack"><button class="sso" data-m="google" type="button"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.9c-.5 3-3.1 6.9-7.9 9.1l-.1.4 6.3 4.9.4.1C40.8 38.7 45 32.3 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.6-5.4l-6.9-5.4c-1.9 1.3-4.4 2.2-7.7 2.2-5.8 0-10.8-3.9-12.6-9.3l-.3.1-6.6 5.1-.1.3C8.1 41 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.4 28.1c-.5-1.4-.7-2.8-.7-4.1s.3-2.8.7-4.1v-.3L4.7 14.5l-.2.1C3 17.4 2 20.6 2 24s1 6.6 2.5 9.4l6.9-5.3z"/><path fill="#EA4335" d="M24 10.6c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.4 29.9 2 24 2 15.5 2 8.1 7 4.5 14.6l6.9 5.3C13.2 14.5 18.2 10.6 24 10.6z"/></svg>Continue with Google</button>
   <button class="sso dark" data-m="apple" type="button"><svg width="18" height="20" viewBox="0 0 17 20" fill="#fff"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>
   <button class="sso line" data-m="phone" type="button">Continue with phone number</button>
-  <p class="fine">${LIVE_ON?'Sign in with your Google account to race.':'Demo sign-in: nothing is sent or stored outside this page.'} You'll be asked to accept the <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> before you race.</p></div>`;
+  <p class="fine">${LIVE_ON?(NAT?'Sign in with Apple or Google to race.':'Sign in with your Google account to race.'):'Demo sign-in: nothing is sent or stored outside this page.'} You'll be asked to accept the <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> before you race.</p></div>`;
  else if(OB.step==='phone')h=`${top('welcome')}<h2>Your number</h2><p>We'll text you a 6-digit code. Your mates can find you by it, if you let them.</p>
   <label>Mobile number<div class="ph"><select id="obDial" aria-label="Country code">${DIAL.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select><input id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="82 123 4567"></div></label><div class="err" id="obErr"></div>
   <div class="stack"><button class="btn" data-act="send" type="button">Send code</button><p class="fine">Demo: no SMS is sent.</p></div>`;
@@ -1138,7 +1139,7 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="stack"><button class="btn" data-act="done" type="button">Join the race</button></div>`
   :`${top('watch')}<h2>Pick your race</h2><p>Choose a challenge to start. You can invite mates and add more races later.</p>
   <div class="wl">${['everest','comrades','africa','tdf','twooceans','stack'].map(i=>BASE.find(b=>b.id===i)).filter(Boolean).map(x=>`<button type="button" data-pick="${x.id}"><span><b>${esc(x.name)}</b><br><span style="font-size:13px;opacity:.85">${OPEN(x)?'Most km by the end date':fmt(x.target)+' '+(x.metric==='vert'?'vertical m':'km')} · ${esc(x.tag)}</span></span><span>Start ›</span></button>`).join('')}<button type="button" data-pick="*"><span><b>See all ${BASE.length} challenges</b><br><span style="font-size:13px;opacity:.85">Marathons, trails, cycling classics and journeys</span></span><span>›</span></button></div>`;
- b.innerHTML=h;if(LIVE_ON)b.querySelectorAll('[data-m=apple],[data-m=phone]').forEach(x=>x.remove());const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
+ b.innerHTML=h;if(LIVE_ON)b.querySelectorAll(NAT?'[data-m=phone]':'[data-m=apple],[data-m=phone]').forEach(x=>x.remove());const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
 const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';
 function obOpen(step,edit){OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
 function obClose(){if(OB.gate)return;$('onb').hidden=true;document.body.style.overflow=''}
@@ -1150,7 +1151,7 @@ $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[dat
   if(LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,pick:pk,terms:d.terms});return}
   if(!pk){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:'',termsV:d.terms};obClose();meUI();all3();go('challenges');return}
   st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:'',termsV:d.terms};st.cur=t.dataset.pick;RY.noRace=false;obClose();meUI();all3();go('home');toast('Welcome, '+d.name.split(' ')[0]+'!');return}
- if(t.dataset.m){if(LIVE_ON){RY.backend?RY.backend.google():toast('Connecting, try again in a moment');return}OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
+ if(t.dataset.m){if(LIVE_ON){RY.backend?(t.dataset.m==='apple'?RY.backend.apple():RY.backend.google()):toast('Connecting, try again in a moment');return}OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
  if(t.dataset.go!==undefined){if(!t.dataset.go){obClose();return}OB.step=t.dataset.go;obRender();return}
  if(t.dataset.w){d.watch=d.watch===t.dataset.w?'':t.dataset.w;obRender();return}
  const a=t.dataset.act,err=m=>{const x=$('obErr');if(x)x.textContent=m};
@@ -1180,6 +1181,7 @@ $('obBody').addEventListener('change',async e=>{if(e.target.id!=='obPhoto')retur
 $('meBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('meMenu'),o=m.hidden;m.hidden=!o;$('meBtn').setAttribute('aria-expanded',o)});
 document.addEventListener('click',e=>{if(!e.target.closest('#meMenu'))$('meMenu').hidden=true});
 $('mEdit').addEventListener('click',()=>{$('meMenu').hidden=true;obOpen('profile',true)});
+$('mDel').addEventListener('click',()=>{$('meMenu').hidden=true;if(!LIVE_ON){toast('Demo: nothing to delete');return}if(confirm('Delete your Race Yah account? This removes your profile, all your workouts and you from every race. It can\u2019t be undone.'))RY.backend?.deleteAccount()});
 $('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;if(LIVE_ON){RY.backend?.signOut();return}st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
 
 // Screens: one at a time, picked from the bottom menu or a link. The address keeps the screen so Back works.

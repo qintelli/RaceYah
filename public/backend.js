@@ -2,7 +2,8 @@
 // Loaded only when firebase-config.js has an apiKey. The page talks to it through window.RYapp.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut,
+  getAuth, initializeAuth, indexedDBLocalPersistence, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect,
+  signInWithCredential, getRedirectResult, onAuthStateChanged, signOut,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot,
@@ -12,7 +13,12 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
 
 const A = window.RYapp;
 const app = initializeApp(window.RY_FIREBASE);
-const auth = getAuth(app);
+// Inside the iPhone app (Capacitor) sign-in is native and the result is handed to Firebase here.
+const CAP = window.Capacitor;
+const NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const plugin = (n) => (NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin(n) : CAP.Plugins[n]) : null);
+const FA = plugin('FirebaseAuthentication'), HK = plugin('RaceYahHealth');
+const auth = NATIVE ? initializeAuth(app, { persistence: indexedDBLocalPersistence }) : getAuth(app);
 const db = getFirestore(app);
 const fns = getFunctions(app, window.RY_REGION || 'africa-south1');
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
@@ -129,11 +135,58 @@ async function linkPhone() {
   linking = false;
   if (location.hash === '#link-device') history.replaceState(null, '', location.pathname + '#log');
 }
+// ---------- Apple Health (inside the iPhone app) ----------
+// Reads new workouts and daily steps whenever the app is opened, and posts them like the Android app.
+const INGEST_URL = 'https://africa-south1-raceyah.cloudfunctions.net/ingestWorkouts';
+const HK_KEY = 'raceyah.hk';
+let hkBusy = false;
+const hkGet = () => { try { return JSON.parse(localStorage.getItem(HK_KEY) || '{}'); } catch (_) { return {}; } };
+const hkSet = (v) => { try { localStorage.setItem(HK_KEY, JSON.stringify(v)); } catch (_) {} };
+const hkSay = (t) => { const e = $id('phoneState'); if (e) e.textContent = t; };
+async function hkSync(manual) {
+  if (!HK || !uid || hkBusy) return;
+  let st = hkGet();
+  if (st.uid !== uid) st = { uid };
+  if (!manual && st.last && Date.now() - st.last < 10 * 60e3) return;
+  hkBusy = true;
+  try {
+    const av = await HK.available();
+    if (!av.available) { hkSay('Apple Health isn\u2019t available on this device.'); return; }
+    if (!st.asked || manual) { await HK.authorize(); st.asked = true; hkSet(st); }
+    if (!st.token) { st.token = (await call('createSyncToken', { label: 'iPhone' })).token; hkSet(st); }
+    if (manual) hkSay('Reading Apple Health\u2026');
+    const now = Date.now();
+    const since = st.last ? st.last - 2 * DAY : now - 30 * DAY;
+    const r = await HK.read({ since });
+    const res = await fetch(INGEST_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
+      body: JSON.stringify({ platform: 'ios', workouts: r.workouts || [], days: r.days || [] }),
+    });
+    if (res.status === 401) { delete st.token; hkSet(st); hkSay('Sync link expired. Tap Sync now to link again.'); return; }
+    if (!res.ok) { hkSay('Sync failed (' + res.status + '). It will try again next time you open Race Yah.'); return; }
+    const out = await res.json();
+    st.last = now; hkSet(st);
+    if (manual) A.toast('Synced: ' + (out.added || 0) + ' new workout' + (out.added === 1 ? '' : 's'));
+  } catch (e) {
+    hkSay('Apple Health sync failed: ' + friendly(e));
+  } finally { hkBusy = false; }
+}
+if (NATIVE) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hkSync(false); });
+
 function watchPhone() {
   const card = $id('phoneCard');
   if (!card) return;
   card.hidden = false;
   $id('phoneLink').onclick = linkPhone;
+  if (NATIVE) {
+    $id('phoneGet').hidden = true;
+    card.querySelector('b').textContent = 'Apple Health sync';
+    hkSay('Workouts from your Apple Watch, Garmin, Strava and other apps that save to Apple Health come in each time you open Race Yah.');
+    $id('phoneLink').textContent = 'Sync now';
+    $id('phoneLink').onclick = () => hkSync(true);
+    hkSync(false);
+  }
   unsubUser.push(onSnapshot(doc(db, 'users', uid, 'private', 'sync'), (s) => {
     const ph = s.exists() && s.data().phone;
     if (!ph || !ph.lastSync || linking) return;
@@ -200,7 +253,7 @@ async function afterSignIn(opts = {}) {
 
 // ---------- Auth ----------
 
-getRedirectResult(auth).catch((e) => A.toast('Google sign-in failed: ' + friendly(e)));
+if (!NATIVE) getRedirectResult(auth).catch((e) => A.toast('Google sign-in failed: ' + friendly(e)));
 
 onAuthStateChanged(auth, async (u) => {
   if (!u) { uid = null; stopAll(); A.setUser(null); $('grpName').textContent = 'Race Yah'; A.obOpen('welcome'); return; }
@@ -213,7 +266,7 @@ onAuthStateChanged(auth, async (u) => {
     A.obOpen('profile');
     return;
   }
-  A.setUser({ ...snap.data(), method: 'google', email: u.email || '' });
+  A.setUser({ ...snap.data(), method: methodOf(u), email: u.email || '' });
   if (snap.data().termsV !== A.TERMS_V) { A.OB.gate = true; A.obOpen('terms'); return; }
   A.obClose();
   afterSignIn();
@@ -221,8 +274,19 @@ onAuthStateChanged(auth, async (u) => {
 
 // ---------- Actions the page calls ----------
 
+const methodOf = (u) => (u && u.providerData.some((p) => p.providerId === 'apple.com') ? 'apple' : 'google');
+const cancelled = (e) => /cancel|1001|12501/i.test(String((e && (e.code || e.message)) || ''));
+
 A.backend = {
+  native: NATIVE,
   async google() {
+    if (NATIVE) {
+      try {
+        const r = await FA.signInWithGoogle();
+        await signInWithCredential(auth, GoogleAuthProvider.credential(r.credential.idToken, r.credential.accessToken));
+      } catch (e) { if (!cancelled(e)) A.toast('Google sign-in failed: ' + friendly(e)); }
+      return;
+    }
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try { await signInWithPopup(auth, provider); }
@@ -235,13 +299,40 @@ A.backend = {
     }
   },
 
+  async apple() {
+    if (!NATIVE) { A.toast('Sign in with Apple works in the iPhone app. Use Google here.'); return; }
+    try {
+      const r = await FA.signInWithApple();
+      const cred = new OAuthProvider('apple.com').credential({ idToken: r.credential.idToken, rawNonce: r.credential.nonce });
+      // Apple shares the name only the first time, so keep it for the profile step.
+      const nm = r.user && r.user.displayName;
+      if (nm) A.OB.draft.name = nm;
+      await signInWithCredential(auth, cred);
+    } catch (e) { if (!cancelled(e)) A.toast('Apple sign-in failed: ' + friendly(e)); }
+  },
+
+  async deleteAccount() {
+    if (!uid) return;
+    A.toast('Deleting your account\u2026');
+    try {
+      await call('deleteAccount', {});
+      try { localStorage.removeItem(RACE_KEY); localStorage.removeItem(HK_KEY); } catch (_) {}
+      if (NATIVE) FA.signOut().catch(() => {});
+      await signOut(auth).catch(() => {});
+      A.toast('Your account and workouts are deleted.');
+      location.hash = 'home';
+    } catch (e) { A.toast('Could not delete your account: ' + friendly(e)); }
+  },
+
+  syncHealth: (manual) => hkSync(manual),
+
   async finish({ name, country, photo, pick, terms }) {
     if (!uid) { A.toast('Sign in with Google first'); A.obOpen('welcome'); return; }
     if (terms !== A.TERMS_V) { A.toast('Please accept the terms first'); A.obOpen('terms'); return; }
     try {
       await setDoc(doc(db, 'users', uid), { name, country, photo: photo || '', termsV: terms, termsAt: serverTimestamp(), dataConsent: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     } catch (e) { A.toast('Could not save your profile: ' + friendly(e)); return; }
-    A.setUser({ name, country, photo, method: 'google', email: auth.currentUser?.email || '' });
+    A.setUser({ name, country, photo, method: methodOf(auth.currentUser), email: auth.currentUser?.email || '' });
     A.obClose();
     A.toast('Welcome, ' + name.split(' ')[0] + '!');
     afterSignIn({ pick });
@@ -301,7 +392,7 @@ A.backend = {
     } catch (e) { A.toast('Could not create the race: ' + friendly(e)); }
   },
 
-  signOut() { try { localStorage.removeItem(RACE_KEY); } catch (_) {} signOut(auth); },
+  signOut() { try { localStorage.removeItem(RACE_KEY); } catch (_) {} if (NATIVE) FA.signOut().catch(() => {}); signOut(auth); },
 };
 
 $('raceSel').addEventListener('change', (e) => watchRace(e.target.value));

@@ -1,0 +1,16 @@
+{
+  "name": "raceyah-app",
+  "private": true,
+  "description": "Race Yah native shell (iPhone). The web app lives in public/.",
+  "scripts": {
+    "ios:sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "9.0.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

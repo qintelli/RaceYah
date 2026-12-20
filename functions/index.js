@@ -313,7 +313,9 @@ async function updateJerseys(raceRef) {
 // posts new workouts and daily step totals in the background. Only a hash of the token is stored.
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
-const HC_SOURCES = new Set(['Garmin', 'Samsung Health', 'Coros', 'Polar', 'Suunto', 'Google Fit', 'Fitbit', 'Strava', 'Health Connect', 'Wahoo', 'Zepp', 'Huawei Health', 'Honor Health']);
+const HC_SOURCES = new Set(['Garmin', 'Samsung Health', 'Coros', 'Polar', 'Suunto', 'Google Fit', 'Fitbit', 'Strava', 'Health Connect', 'Wahoo', 'Zepp', 'Huawei Health', 'Honor Health', 'Apple Health', 'Apple Watch']);
+// The iPhone app runs the web app from capacitor://localhost and posts here straight from the page.
+const SYNC_ORIGINS = ['capacitor://localhost', 'https://raceyah.web.app', 'https://raceyah.firebaseapp.com'];
 
 exports.createSyncToken = onCall(async (req) => {
   const uid = needAuth(req);
@@ -322,7 +324,7 @@ exports.createSyncToken = onCall(async (req) => {
   return { token };
 });
 
-exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
+exports.ingestWorkouts = onRequest({ cors: SYNC_ORIGINS }, async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
   const token = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (token.length < 20) { res.status(401).json({ error: 'Not linked' }); return; }
@@ -330,6 +332,7 @@ exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
   if (!tok.exists) { res.status(401).json({ error: 'This phone is not linked. Link it again from Race Yah.' }); return; }
   const uid = tok.data().uid, now = Date.now(), day = 864e5;
   const body = req.body || {};
+  const fallback = body.platform === 'ios' ? 'Apple Health' : 'Health Connect';
   const okTime = (t) => Number.isFinite(t) && t > now - 35 * day && t < now + 10 * 60e3;
   const num = (v, hi) => Math.min(hi, Math.max(0, Number(v) || 0));
 
@@ -347,7 +350,7 @@ exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
       km: num(w.km, 400), steps: Math.round(num(w.steps, 150000)),
       up: Math.round(num(w.up, 10000)), dn: Math.round(num(w.dn, 10000)), min: Math.round(num(w.min, 1440)),
       startAt: Timestamp.fromMillis(+w.startAt),
-      source: HC_SOURCES.has(w.source) ? w.source : 'Health Connect', manual: false, createdAt: Timestamp.now(),
+      source: HC_SOURCES.has(w.source) ? w.source : fallback, manual: false, createdAt: Timestamp.now(),
     });
     added++;
   });
@@ -370,7 +373,7 @@ exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
       const docId = `hcs_${sha(uid + ':' + d.day).slice(0, 24)}_${Date.now().toString(36)}${changed}`;
       tx.set(db.doc(`workouts/${docId}`), {
         uid, sport: 'steps', km: 0, steps, up: 0, dn: 0, min: 0,
-        startAt: Timestamp.fromMillis(+d.startAt), source: 'Health Connect', manual: false, createdAt: Timestamp.now(),
+        startAt: Timestamp.fromMillis(+d.startAt), source: fallback, manual: false, createdAt: Timestamp.now(),
       });
       state[d.day] = { steps, doc: docId };
       changed++;
@@ -380,6 +383,43 @@ exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
     return changed;
   });
   res.json({ added, updatedDays });
+});
+
+// ---------- Delete account (required by the App Store and Google Play) ----------
+// Takes the person out of every race (handing organiser to the next racer, or deleting a race they
+// were alone in), then deletes their workouts, phone links, profile and sign-in.
+exports.deleteAccount = onCall(async (req) => {
+  const uid = needAuth(req);
+  const races = await db.collection('races').where('memberUids', 'array-contains', uid).get();
+  for (const r of races.docs) {
+    const race = r.data(), others = (race.memberUids || []).filter((m) => m !== uid);
+    if (!others.length) {
+      if (race.inviteCode) await db.doc(`invites/${race.inviteCode}`).delete().catch(() => {});
+      await db.recursiveDelete(r.ref);
+      continue;
+    }
+    const upd = { memberUids: FieldValue.arrayRemove(uid) };
+    if (race.ownerUid === uid) upd.ownerUid = others[0];
+    await r.ref.update(upd);
+    const es = await r.ref.collection('entries').where('uid', '==', uid).get();
+    const writer = db.bulkWriter();
+    es.docs.forEach((d) => writer.delete(d.ref));
+    writer.delete(r.ref.collection('participants').doc(uid));
+    await writer.close();
+    await updateJerseys(r.ref);
+  }
+  const [ws, toks] = await Promise.all([
+    db.collection('workouts').where('uid', '==', uid).get(),
+    db.collection('syncTokens').where('uid', '==', uid).get(),
+  ]);
+  const writer = db.bulkWriter();
+  ws.docs.forEach((d) => writer.delete(d.ref));
+  toks.docs.forEach((d) => writer.delete(d.ref));
+  await writer.close();
+  await db.recursiveDelete(db.doc(`users/${uid}`));
+  await admin.auth().deleteUser(uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
+  logger.info('Account deleted', { uid, races: races.size, workouts: ws.size });
+  return { ok: true };
 });
 
 // ---------- Garmin push webhook (stub) ----------
