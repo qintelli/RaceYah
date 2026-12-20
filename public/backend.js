@@ -71,7 +71,7 @@ function rebuild() {
   };
   const jerseys = Object.fromEntries(Object.entries(race.jerseys || {}).map(([k, h]) => [k, { id: idOf(h.id), since: h.since, val: h.val }]));
   const evs = events.map((e) => ({ k: e.k, from: e.from ? idOf(e.from) : null, to: idOf(e.to), at: e.at ? e.at.toMillis() : Date.now() }));
-  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, races, recent, sug, jerseys, events: evs };
+  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, ownerUid: race.ownerUid, me: uid, races, recent, sug, jerseys, events: evs };
 
   $('grpName').textContent = `${race.name} · ${parts.length} ${parts.length === 1 ? 'racer' : 'racers'}`;
   $('sportSel').hidden = true;
@@ -268,8 +268,14 @@ A.backend = {
     if (!raceId) return;
     const p = { ...patch, updatedAt: serverTimestamp() };
     if (p.hc) p.hc = { on: !!p.hc.on, f: Object.fromEntries(Object.entries(p.hc.f || {}).map(([id, k]) => [uidOf(id), k])) };
-    try { await updateDoc(doc(db, 'races', raceId), p); A.toast(patch.hc ? (patch.hc.on ? 'Handicaps on' : 'Straight race') : 'Rules updated'); }
+    try { await updateDoc(doc(db, 'races', raceId), p); A.toast(patch.hc ? (patch.hc.on ? 'Handicaps on' : 'Straight race') : patch.name ? 'Race renamed' : 'Rules updated. Standings are being recalculated.'); }
     catch (e) { A.toast(race && race.status !== 'open' ? 'Rules are locked once the race is live' : 'Could not update the race: ' + friendly(e)); }
+  },
+
+  async removeMember(who) {
+    if (!raceId) return;
+    try { await call('removeMember', { raceId, uid: who }); A.toast('Removed from the race'); }
+    catch (e) { A.toast('Could not remove them: ' + friendly(e)); }
   },
 
   async newRace(c) {

@@ -126,7 +126,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
   <h2>More</h2>
   <nav class="mlist" aria-label="More">
    <a href="#challenges"><span class="mi" style="background:#1c37e6"><svg viewBox="0 0 24 24" fill="#fff"><path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z"/></svg></span><span><b>Challenges</b><span>Pick a new race or dream one up with AI</span></span><i>›</i></a>
-   <a href="#rules"><span class="mi" style="background:#17a34a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span><span><b>Race rules and sharing</b><span>Format, handicap, invite your mates</span></span><i>›</i></a>
+   <a href="#rules"><span class="mi" style="background:#17a34a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span><span><b>Race settings</b><span>Name, end date, sports, rules, racers and invites</span></span><i>›</i></a>
    <a href="#postcards"><span class="mi" style="background:#ff6a13"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 9h5M13 12h5M6 9h4v5H6z"/></svg></span><span><b>Postcards</b><span>One for every checkpoint you pass</span></span><i>›</i></a>
    <a href="#log"><span class="mi" style="background:#7b3fe4"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span><b>Phone sync</b><span>Garmin, Samsung Health and more, automatically</span></span><i>›</i></a>
    <a href="#scoring"><span class="mi" style="background:#2f80ed"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6z"/></svg></span><span><b>How scoring works</b><span>Fair across sports, with worked examples</span></span><i>›</i></a>
@@ -202,6 +202,13 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 <style>
 #rulesSec{padding:26px 0 0}
 .rb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;background:var(--ice);border-radius:18px;padding:18px}
+.adm{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}@media(min-width:860px){.adm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ac{background:var(--ice);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}.ac h3{font-size:24px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}.tg input[type=date]{flex:1 1 160px;min-width:160px}.fld input,.tg select,.tg input[type=date]{min-height:48px;border-radius:12px;border:2px solid var(--line);padding:0 12px;font:inherit;font-weight:600;background:var(--bg);color:var(--ink)}
+.mem{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mem:last-child{border-bottom:0}
+.mem .av{width:32px;height:32px;font-size:12px}.mem b{font-size:15px}.mem small{display:block;color:var(--mute);font-size:12px}
+.mem button{min-height:40px;padding:0 12px;border-radius:10px;background:transparent;border:2px solid #c2410c;color:#c2410c;font-weight:700}
+.dhg{position:absolute;z-index:2;right:14px;top:10px;color:#fff;opacity:.9;font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:4px;min-height:36px}.dh{position:relative}.dh>.note:first-of-type{padding-right:96px}
 @media(max-width:820px){.rb{grid-template-columns:minmax(0,1fr)}}
 .rb h3{font-size:26px}
 .tg{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
@@ -211,14 +218,23 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 .wa{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:#1fa855;color:#fff;font-weight:700;text-decoration:none}
 .msg{background:var(--card);border-radius:12px;padding:12px;font-size:14px;white-space:pre-wrap}
 </style>
-<section id="rulesSec" data-s="rules">
- <div class="w"><div class="rb">
-  <div><h3>Race rules</h3><p class="note" id="ruleVer" style="margin:2px 0 8px"></p><div id="ruleBox"></div></div>
-  <div class="share"><h3>Share</h3><div class="msg" id="msg"></div>
-   <a class="wa" id="waUp" href="#" role="button">Send update to WhatsApp</a>
-   <a class="wa" id="waInv" target="_blank" rel="noopener" style="background:transparent;color:#1fa855;border:2px solid #1fa855">Invite mates on WhatsApp</a>
-   <button class="ghost" id="cpy" type="button">Copy update</button></div>
- </div></div>
+<section id="rulesSec" data-s="rules" class="sec" style="padding-top:22px">
+ <div class="w">
+  <h2>Race settings</h2><p class="note" id="admWho" style="margin-top:4px"></p>
+  <div class="adm">
+   <div class="ac"><h3>Race</h3>
+    <label class="fld">Race name<input id="admName" maxlength="60" autocomplete="off"></label>
+    <div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span id="admCh"></span><a href="#challenges" class="ghost" style="min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:12px;text-decoration:none">Start a new race</a></div>
+   </div>
+   <div class="ac"><h3>Rules</h3><p class="note" id="ruleVer" style="margin:2px 0 8px"></p><div id="ruleBox"></div></div>
+   <div class="ac"><h3>Racers</h3><div id="admMem"></div></div>
+   <div class="ac share"><h3>Invite and share</h3><div class="msg" id="msg"></div>
+    <a class="wa" id="waInv" target="_blank" rel="noopener">Invite mates on WhatsApp</a>
+    <button class="ghost" id="cpyInv" type="button">Copy invite link</button>
+    <a class="wa" id="waUp" href="#" role="button" style="background:transparent;color:#1fa855;border:2px solid #1fa855">Send update to WhatsApp</a>
+    <button class="ghost" id="cpy" type="button">Copy update</button></div>
+  </div>
+ </div>
 </section>
 
 <style>
@@ -613,8 +629,9 @@ function rules(c){const r={...DEF,...(st.rules[c.id]||{})};if(OPEN(c))r.format='
 function endOf(c){const r=rules(c);if(r.end&&/^\d{4}-\d{2}-\d{2}$/.test(r.end))return new Date(r.end+'T23:59:59');const d=new Date();d.setDate(d.getDate()+(OPEN(c)?28:42));return d}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const daysLeft=c=>Math.max(0,Math.ceil((endOf(c)-Date.now())/864e5));
-function parts(w,c){const s=SP[w.sport],D=kmOf(w),H=w.up||0,dn=w.dn||0,nat=c.sport!=='any',R=rules(c);
- if(nat&&!(c.sport===w.sport||(c.sport==='walk'&&w.sport==='steps')))return{v:0,no:1};
+const spOf=c=>rules(c).sport||c.sport||'any';
+function parts(w,c){const s=SP[w.sport],D=kmOf(w),H=w.up||0,dn=w.dn||0,cs=spOf(c),nat=cs!=='any',R=rules(c);
+ if(nat&&!(cs===w.sport||(cs==='walk'&&w.sport==='steps')))return{v:0,no:1};
  if(c.metric==='vert'){const a=H*(nat?1:s.c),b=R.down?dn*s.d:0,f=R.flat?D*s.f:0;let v=a+b+f;if(w.manual)v=Math.min(v,3000);return{v,a,b,f,s,D,H,dn,nat,R}}
  const F=nat?1:s.F,E=R.climb&&w.sport!=='steps'?(nat?Math.min(1,s.E):s.E):0,raw=E*H/100,B=R.cap?Math.min(raw,R.capC*D):raw;
  return{v:F*(D+B),F,E,raw,B,D,H,s,nat,R}}
@@ -628,7 +645,7 @@ const H=window.claude?.hot;
 function save(){try{localStorage.setItem('peakrace1',JSON.stringify(st))}catch(e){}}
 H?.snapshot?.(()=>st);
 const all=()=>BASE.concat(st.custom,RY.liveCh?[{...(BASE.find(b=>b.id===RY.liveCh.baseId)||{}),...RY.liveCh,kind:(BASE.find(b=>b.id===RY.liveCh.baseId)||RY.liveCh).kind}]:[]);
-const ch=()=>all().find(c=>c.id===st.cur)||BASE[0];
+const ch=()=>{const c=all().find(c=>c.id===st.cur)||BASE[0];return!RY.live&&st.rnames&&st.rnames[c.id]?{...c,name:st.rnames[c.id]}:c};
 const unit=c=>c.metric==='vert'?'m':'km';
 function myW(){return MATES[0].w.concat(RY.live?[]:st.logs)}
 function hcOn(c){const h=st.hc[c.id];return!!(h&&h.on)}
@@ -681,7 +698,7 @@ function hero(){const c=ch(),u=unit(c),t=totals(c),me=t[0],sorted=[...t].sort((a
  const s=OPEN(c)?[[fmt(v)+' km',st.mode==='team'?'Team total':'Your credited km'],[daysLeft(c)+' days','Left, ends '+endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})]]:[[fmt(Math.min(v,c.target))+' '+u,st.mode==='team'?'Team total':'Your '+(c.metric==='vert'?'vertical':'credited km')+(hcOn(c)?' (×'+me.k+' handicap)':'')],[Math.min(100,v/c.target*100).toFixed(1)+'%','of '+fmt(c.target)+' '+u],[here?esc(here[2]):'Start','Last checkpoint']];
  if(st.mode==='race')s.push([rank+' of '+t.length,sorted[0].id==='me'?'Leading':'Gap '+fmt(sorted[0].v-me.v)+' '+u]);
  $('stats').innerHTML=s.map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
- $('sportSel').innerHTML=[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${c.sport===k?'selected':''}>${n}</option>`).join('');
+ $('sportSel').innerHTML=[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${spOf(c)===k?'selected':''}>${n}</option>`).join('');
  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
  draw();gFocus()}
 
@@ -693,14 +710,14 @@ function board(){const c=ch(),u=unit(c);let rows;
  const JH=st.lb==='group'?holders(c):{};$('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.id?tags(r.id,JH):''} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${OPEN(c)?'':Math.min(100,r.v/c.target*100).toFixed(0)+'%'}</small></div></div>`).join('');
  document.querySelectorAll('#lbSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lb))}
 
-function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=endOf(c),lock=RY.live&&!RY.live.owner?'disabled':'';
+function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=endOf(c),lock=RY.live&&!RY.live.owner?'disabled':'';adminUI(c,lock);
  const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''} ${RY.live&&!RY.live.owner?'disabled':''}>${l}</label>`;
  $('ruleVer').textContent='Rules v1 · freeze when the race starts. Changing them after that means a new race.';
- $('ruleBox').innerHTML=(OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${lock}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`)+
+ $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Sports <select data-sp="1" ${lock}>${[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${spOf(c)===k?'selected':''}>${n}</option>`).join('')}</select></label>`+(OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${lock}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`)+
   (R.format==='battle'?`<label class="tg" style="flex-wrap:wrap">${OPEN(c)?'Most km wins. Ends':'Ends'} <input type="date" data-e="1" value="${ymd(end)}" min="${ymd(new Date())}" ${lock} style="min-height:44px"></label>`:'')+
   (vert?t('down','Count descents at a lower rate')+t('flat','Count flat kilometres at a lower rate'):t('climb','Climb bonus: 1 km for every 100 m climbed')+t('cap','Cap the climb bonus at 50% of the distance'))+
   `<div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span>Handicap: ${st.hc[c.id]?(hcOn(c)?'on':'off'):'not chosen yet'}</span><button type="button" class="ghost" data-hc="1" style="min-height:40px">${st.hc[c.id]?'Review':'See suggestion'}</button></div>`+
-  `<p class="note">${c.sport==='any'?'Mixed sports, scaled by the preset in Scoring below.':'Single sport: every km counts 1:1.'} Ends in the event's time zone, with a 48-hour late-upload window.</p>`;
+  `<p class="note">${spOf(c)==='any'?'Mixed sports, scaled by the preset in Scoring.':'Single sport: every km counts 1:1.'} Ends in the event's time zone, with a 48-hour late-upload window.</p>`;
  const tt=totals(c).sort((a,b)=>b.v-a.v),i=tt.findIndex(x=>x.id==='me'),me=tt[i],P=norm(c),here=[...P].filter(p=>p[2]&&p[0]<=xOf(c,P,me.v)+1e-9).pop();
  const msg=`Race Yah | ${c.name}\nI'm ${i+1}${['st','nd','rd'][i]||'th'} of ${tt.length} with ${fv(c,me.v)} ${u}${here?' at '+here[2]:''}. `+(i?`${tt[i-1].n.split(' ')[0]} is ${fv(c,tt[i-1].v-me.v)} ${u} ahead. `:'Leading the pack. ')+(me.v<c.target?`${fv(c,c.target-me.v)} ${u} to go.`:'Finished!');
  $('msg').textContent=msg;$('waUp').href='https://wa.me/?text='+encodeURIComponent(msg);
@@ -720,7 +737,7 @@ function form(){const sp=$('lSport').value,steps=sp==='steps',flat=['swim','row'
 function preview(){const w0=form(),c=ch(),u=unit(c);let w=w0,used=0;
  if(w0.sport==='steps'){const today=(RY.live?RY.live.recent:myW()).filter(x=>(x.ago||0)===0);used=today.reduce((a,x)=>a+wSteps(x),0)-today.filter(x=>x.sport==='steps').reduce((a,x)=>a+(+x.steps||0),0);used=Math.max(0,Math.min(used,w0.steps));if(used)w={...w0,steps:w0.steps-used}}
  const p=parts(w,c),v=p.v;let ln;
- if(p.no)ln=[['This challenge is '+SP[c.sport].n.toLowerCase()+' only',0]];
+ if(p.no)ln=[['This race is '+SP[spOf(c)].n.toLowerCase()+' only',0]];
  else if(used&&c.metric!=='vert')ln=[['Steps '+fmt(w0.steps)+' minus '+fmt(used)+' already in today\u2019s runs and walks',p.D],['Sport multiplier F = 1',p.v]];
  else if(c.metric==='vert')ln=[['Ascent '+fmt(p.H)+' m × '+(p.nat?1:p.s.c),p.a],['Descent '+fmt(p.dn)+' m × '+(p.R.down?p.s.d:0),p.b],['Flat '+p.D.toFixed(1)+' km × '+(p.R.flat?p.s.f:0),p.f]];
  else ln=[['Actual distance D',p.D],['Climb bonus '+fmt(p.H)+' m × '+p.E+' ÷ 100'+(p.R.cap&&p.B<p.raw?' (capped at '+p.R.capC*100+'% of D)':''),p.B],['Sport multiplier F = '+(p.nat?'1':p.s.Ft),p.v]];
@@ -910,10 +927,10 @@ const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%10
 function dash(){const c=ch(),u=unit(c),t=totals(c),me=t[0],S=[...t].sort((a,b)=>b.v-a.v),rank=S.findIndex(x=>x.id==='me')+1,P=norm(c),x=xOf(c,P,me.v),
   here=[...P].filter(p=>p[2]&&p[0]<=x+1e-9).pop(),next=P.find(p=>p[2]&&p[0]>x+1e-9),pct=Math.min(100,me.v/c.target*100);
  const lead=Math.max(1,S[0].v),fin=!OPEN(c)&&me.v>=c.target;
- $('dHero').innerHTML=OPEN(c)?`<span class="note">Your race · most km wins</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${fmt(me.v)} km</b><span>${daysLeft(c)} days left</span></div><div class="dpb"><i style="width:${Math.min(100,me.v/lead*100)}%"></i></div><p class="note" style="margin:0">${t.length>1?(S[0].id==='me'?'You lead the stack':'Leader: '+esc(S[0].n.split(' ')[0])+' with '+fmt(S[0].v)+' km'):'Invite mates to stack against'} · ends ${endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</p>`
+ $('dHero').innerHTML=`<a class="dhg" href="#rules" aria-label="Race settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg>Settings</a>`+(OPEN(c)?`<span class="note">Your race · most km wins</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${fmt(me.v)} km</b><span>${daysLeft(c)} days left</span></div><div class="dpb"><i style="width:${Math.min(100,me.v/lead*100)}%"></i></div><p class="note" style="margin:0">${t.length>1?(S[0].id==='me'?'You lead the stack':'Leader: '+esc(S[0].n.split(' ')[0])+' with '+fmt(S[0].v)+' km'):'Invite mates to stack against'} · ends ${endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</p>`
  :`<span class="note">Your race${hcOn(c)?' · handicap ×'+me.k:''} · ${catOf(c)}</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${pct.toFixed(1)}%</b><span>${fmt(Math.min(me.v,c.target))} of ${fmt(c.target)} ${u}</span></div><div class="dpb"><i style="width:${pct}%"></i></div>
   <p class="note" style="margin:0">${fin?'Finished!':fv(c,c.target-me.v)+' '+u+' to go · '+eta(me,c)}</p>${fin?'<button type="button" class="ghost" id="certBtn" style="border:2px solid #fff;color:#fff;margin-top:4px">Get your finisher certificate</button>':''}
-  ${OPEN(c)?'':`<div class="dst"><div><b>${t.length>1?rank+' of '+t.length:'Solo'}</b><span>${t.length<2?'Invite mates to race':S[0].id==='me'?'Leading':'Gap '+fv(c,S[0].v-me.v)+' '+u}</span></div><div><b>${here?esc(here[2]):'Start'}</b><span>Last checkpoint</span></div><div><b>${next?esc(next[2]):'Finish'}</b><span>Next up</span></div></div>`}`;
+  ${OPEN(c)?'':`<div class="dst"><div><b>${t.length>1?rank+' of '+t.length:'Solo'}</b><span>${t.length<2?'Invite mates to race':S[0].id==='me'?'Leading':'Gap '+fv(c,S[0].v-me.v)+' '+u}</span></div><div><b>${here?esc(here[2]):'Start'}</b><span>Last checkpoint</span></div><div><b>${next?esc(next[2]):'Finish'}</b><span>Next up</span></div></div>`}`);
  const cb=$('certBtn');if(cb)cb.onclick=()=>cert(c,me);
  const B=myBadges(),L=pcList(),g=L.got[0],src=RY.live?RY.live.recent:myW(),last=RY.live?src[0]:src[src.length-1];
  $('tRace').innerHTML=`<span class="tl">Standings</span><b>${t.length>1?ord(rank)+' of '+t.length:'Solo'}</b><span class="ts">${t.length<2?'Invite mates to race you':S[0].id==='me'?'Leading by '+fv(c,me.v-S[1].v)+' '+u:esc(S[0].n.split(' ')[0])+' leads by '+fv(c,S[0].v-me.v)+' '+u}</span>`;
@@ -942,23 +959,37 @@ $('aiChips').innerHTML=IDEAS.map(t=>`<button type="button">${t}</button>`).join(
 // events
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;all3()});
 $('lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.lb=b.dataset.l;board();save()});
-$('sportSel').addEventListener('change',e=>{ch().sport=e.target.value;const cc=st.custom.find(c=>c.id===st.cur);all3()});
+$('sportSel').addEventListener('change',e=>setRule({sport:e.target.value}));
 function chSheet(id){const c=BASE.concat(st.custom).find(x=>x.id===id);if(!c)return;const P=norm(c),cps=P.filter(p=>p[2]);
  $('chdBody').innerHTML=`<span class="pill ${catOf(c)}">${catOf(c)}</span><h2 style="margin-top:6px">${esc(c.name)}</h2><p class="lead" style="margin:6px 0 0">${esc(c.tag)}</p>
  <div class="kv"><div><b>${OPEN(c)?'Open':fmt(c.target)+' '+(c.metric==='vert'?'m':'km')}</b><span>${OPEN(c)?'Most km by the end date':c.metric==='vert'?'Vertical to climb':'Total distance'}</span></div><div><b>${esc(c.country||'Anywhere')}</b><span>Country</span></div>
  <div><b>${c.gain?(c.lib?'At least ':'')+fmt(c.gain)+' m':'Flat'}</b><span>${c.lib?'Climb between checkpoints':'Total climb'}</span></div><div><b>${esc(durOf(c))}</b><span>Typical duration</span></div></div>
- ${OPEN(c)?'<p>No route and no finish line. Everyone logs any sport, and the most credited kilometres by the end date wins. The organiser sets the end date in Race rules.</p>':`${mini(c).replace('<svg ','<svg class="mp" ')}<h3 style="font-size:20px;margin-top:6px">${cps.length} checkpoints</h3><ol>${cps.map(p=>`<li>${esc(p[2])}</li>`).join('')}</ol>`}
- <p class="note" style="margin-top:10px">Distances, climb and checkpoints are indicative. Any sport counts, scaled fairly; pick the sports and scoring in Race rules after you start.</p>
+ ${OPEN(c)?`<p>No route and no finish line. Everyone logs any sport, and the most credited kilometres by the end date wins.</p><label class="fld">End date<input type="date" id="chdEnd" value="${ymd(new Date(Date.now()+28*864e5))}" min="${ymd(new Date(Date.now()+864e5))}"></label><p class="note">You can change it later in Race settings.</p>`:`${mini(c).replace('<svg ','<svg class="mp" ')}<h3 style="font-size:20px;margin-top:6px">${cps.length} checkpoints</h3><ol>${cps.map(p=>`<li>${esc(p[2])}</li>`).join('')}</ol>`}
+ <p class="note" style="margin-top:10px">Distances, climb and checkpoints are indicative. Any sport counts, scaled fairly; pick the sports, end date and scoring in Race settings after you start.</p>
  <div class="acts"><button type="button" class="ghost" data-chd="close" style="flex:none">Close</button><button type="button" class="btn" data-chd="start" data-id="${esc(c.id)}">Start this race</button></div>`;
  $('chd').hidden=false;document.body.style.overflow='hidden'}
 function chClose(){$('chd').hidden=true;document.body.style.overflow=''}
 const pickCard=e=>{const b=e.target.closest('.card');if(!b)return;chSheet(b.dataset.id)};
-const startCh=id=>{const b={dataset:{id}};chClose();{const c0=BASE.find(x=>x.id===id);if(OPEN(c0)){const d=new Date();d.setDate(d.getDate()+28);st.rules[id]={...(st.rules[id]||{}),format:'battle',end:ymd(d)}}}if(LIVE_ON){const c=BASE.concat(st.custom).find(x=>x.id===b.dataset.id);if(c&&RY.backend)RY.backend.newRace(c);return}st.cur=b.dataset.id;RY.noRace=false;all3();location.hash='home';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')};
+const startCh=id=>{const b={dataset:{id}};chClose();{const c0=BASE.find(x=>x.id===id),ce=$('chdEnd');if(OPEN(c0)){const d=new Date();d.setDate(d.getDate()+28);st.rules[id]={...(st.rules[id]||{}),format:'battle',end:ce&&ce.value?ce.value:ymd(d)}}}if(LIVE_ON){const c=BASE.concat(st.custom).find(x=>x.id===b.dataset.id);if(c&&RY.backend)RY.backend.newRace(c);return}st.cur=b.dataset.id;RY.noRace=false;all3();location.hash='home';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')};
 $('chd').addEventListener('click',e=>{const t=e.target.closest('[data-chd]');if(e.target.id==='chd'||(t&&t.dataset.chd==='close')){chClose();return}if(t&&t.dataset.chd==='start')startCh(t.dataset.id)});
 const onFlt=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g)FLT.g=b.dataset.g;if(b.dataset.c)FLT.c=b.dataset.c;cards()};
 ['fltG','fltC','sfltG','sfltC'].forEach(i=>$(i).addEventListener('click',onFlt));
 $('cards').addEventListener('click',pickCard);$('startCards').addEventListener('click',pickCard);
-$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(el.dataset.e&&el.value)r.end=el.value;if(RY.live){if(!RY.live.owner){toast('Only the race organiser can change the rules');rulesUI();return}RY.backend.updateRace({rules:r});return}st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
+// One way to change a race rule, from the settings screen or the race screen.
+function setRule(patch){const c=ch(),r={...(st.rules[c.id]||{}),...patch};if(RY.live){if(!RY.live.owner){toast('Only the race organiser can change the rules');rulesUI();return}RY.backend.updateRace({rules:r});return}st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')}
+function adminUI(c,lock){const L=RY.live,own=!L||L.owner,org=L?(MATES.find(m=>m.id===(L.ownerUid===L.me?'me':L.ownerUid))||{n:'the organiser'}).n:'You';
+ $('admWho').textContent=own?'You organise this race. Changes apply to everyone and standings are recalculated.':'Only '+org+' can change these settings.';
+ const n=$('admName');if(document.activeElement!==n)n.value=c.name;n.disabled=!own;
+ $('admCh').innerHTML=`Challenge: <b>${esc((BASE.find(b=>b.id===(c.baseId||c.id))||c).name)}</b>`;
+ $('admMem').innerHTML=MATES.map(m=>`<div class="mem"><span class="av" style="background:${m.col}">${m.photo?`<img src="${esc(m.photo)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`:esc(m.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><span><b>${esc(m.id==='me'?(st.user?.name||'You')+' (you)':m.n)}</b><small>${(L?L.ownerUid===(m.id==='me'?L.me:m.id):m.id==='me')?'Organiser':'Racer'}</small></span>${own&&m.id!=='me'?`<button type="button" data-rm="${esc(m.id)}">Remove</button>`:'<span></span>'}</div>`).join('')+
+  `<p class="note" style="margin:6px 0 0">${MATES.length} of 50 places used.</p>`}
+$('admName').addEventListener('change',e=>{const v=e.target.value.trim().slice(0,60),c=ch();if(v.length<2){toast('Give the race a name');rulesUI();return}
+ if(RY.live){if(!RY.live.owner){rulesUI();return}RY.backend.updateRace({name:v});return}st.rnames=st.rnames||{};st.rnames[c.id]=v;all3();toast('Race renamed')});
+$('admMem').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const m=MATES.find(x=>x.id===b.dataset.rm);if(!m)return;
+ if(!confirm('Remove '+m.n+' from this race? Their workouts stay theirs, but they leave the standings.'))return;
+ if(RY.live){RY.backend.removeMember(m.id);return}const i=MATES.indexOf(m);if(i>0)MATES.splice(i,1);all3();toast(m.n.split(' ')[0]+' removed')});
+$('cpyInv').addEventListener('click',()=>{const t=RY.live?location.origin+location.pathname+'#join-'+RY.live.code:'Invite links work once you sign in.';navigator.clipboard?.writeText(t).then(()=>toast('Invite link copied'),()=>toast(t))});
+$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(el.dataset.e&&el.value)r.end=el.value;if(el.dataset.sp)r.sport=el.value;setRule(r)});
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>go('log'));
 $('logForm').addEventListener('input',preview);

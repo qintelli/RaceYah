@@ -126,3 +126,13 @@ test('open races keep their kind and end date', () => {
   assert.strictEqual(S.cleanRules({ format: 'battle', end: '2027-01-31' }).end, '2027-01-31');
   assert.strictEqual(S.cleanRules({ end: 'soon' }).end, undefined);
 });
+
+test('organiser can set the sports in the race rules', () => {
+  const c = { metric: 'dist', target: 100, sport: 'any' };
+  const ride = { sport: 'cycle', km: 30, up: 0, dn: 0 };
+  assert.ok(S.score(ride, c, {}) > 0);
+  assert.strictEqual(S.score(ride, c, { sport: 'run' }), 0);
+  assert.strictEqual(S.score({ sport: 'run', km: 10, up: 0, dn: 0 }, c, { sport: 'run' }), 10);
+  assert.strictEqual(S.cleanRules({ sport: 'run' }).sport, 'run');
+  assert.strictEqual(S.cleanRules({ sport: 'steps' }).sport, undefined);
+});

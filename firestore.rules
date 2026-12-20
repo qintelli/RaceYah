@@ -37,7 +37,8 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.ownerUid == me()
         && resource.data.status == 'open'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rules', 'hc', 'name', 'status', 'startAt', 'endAt', 'updatedAt'])
-        && request.resource.data.status in ['open', 'live'];
+        && request.resource.data.status in ['open', 'live']
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60;
       allow create, delete: if false; // createRace and joinRace functions
 
       match /participants/{uid} { allow read: if isMember(raceId); allow write: if false; }

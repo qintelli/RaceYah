@@ -48,6 +48,7 @@ function cleanRules(r) {
     down: r.down !== false, flat: r.flat !== false,
     format: r.format === 'battle' ? 'battle' : 'journey',
     ...(typeof r.end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.end) ? { end: r.end } : {}),
+    ...(r.sport === 'any' || (SP[r.sport] && r.sport !== 'steps') ? { sport: r.sport } : {}),
   };
 }
 
@@ -55,8 +56,10 @@ function cleanRules(r) {
 function parts(w, c, rules) {
   const s = SP[w.sport];
   if (!s) return { v: 0, no: 1 };
-  const D = kmOf(w), H = n(w.up), dn = n(w.dn), nat = c.sport && c.sport !== 'any', R = { ...DEF, ...(rules || {}) };
-  if (nat && !(c.sport === w.sport || (c.sport === 'walk' && w.sport === 'steps'))) return { v: 0, no: 1 };
+  // The organiser can set the race's sports in its rules; otherwise the challenge's own sport applies.
+  const R = { ...DEF, ...(rules || {}) }, cs = (rules && rules.sport) || c.sport || 'any';
+  const D = kmOf(w), H = n(w.up), dn = n(w.dn), nat = cs !== 'any';
+  if (nat && !(cs === w.sport || (cs === 'walk' && w.sport === 'steps'))) return { v: 0, no: 1 };
   if (c.metric === 'vert') {
     const a = H * (nat ? 1 : s.c), b = R.down ? dn * s.d : 0, f = R.flat ? D * s.f : 0;
     let v = a + b + f;

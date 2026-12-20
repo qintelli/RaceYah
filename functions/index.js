@@ -147,6 +147,61 @@ exports.joinRace = onCall(async (req) => {
 });
 
 // Owner suggests handicaps from each member's last 3 weeks (any sport, scored in this race's currency).
+// The organiser changed the race settings: re-score every entry so standings follow the new rules,
+// and turn the end date into the race's cut-off.
+const endOfDay = (ymd) => Timestamp.fromDate(new Date(ymd + 'T23:59:59+02:00'));
+exports.onRaceUpdated = onDocumentUpdated('races/{raceId}', async (event) => {
+  const before = event.data.before.data(), after = event.data.after.data(), ref = event.data.after.ref;
+  const fix = {};
+  const want = after.rules && after.rules.end ? endOfDay(after.rules.end) : null;
+  if (String(want && want.toMillis()) !== String(after.endAt && after.endAt.toMillis())) fix.endAt = want;
+  if (JSON.stringify(before.rules || {}) !== JSON.stringify(after.rules || {})) {
+    const clean = S.cleanRules(after.rules);
+    if (JSON.stringify(clean) !== JSON.stringify(after.rules || {})) fix.rules = clean;
+    const race = { ...after, rules: clean };
+    const snap = await ref.collection('entries').get();
+    const byUser = new Map();
+    snap.docs.forEach((d) => { const e = { id: d.id, ...d.data() }; if (!byUser.has(e.uid)) byUser.set(e.uid, []); byUser.get(e.uid).push(e); });
+    let batch = db.batch(), n = 0;
+    for (const [uid, list] of byUser) {
+      list.sort((a, b) => a.startAt.toMillis() - b.startAt.toMillis());
+      const net = S.dedupeSteps(list, (e) => S.dayKey(e.startAt.toDate()));
+      let total = 0;
+      for (const e of net) {
+        const credit = S.score(e, race.challenge, race.rules);
+        total += credit;
+        batch.update(ref.collection('entries').doc(e.id), { credit, stepsDeducted: e.stepsDeducted || 0 });
+        if (++n % 400 === 0) { await batch.commit(); batch = db.batch(); }
+      }
+      batch.set(ref.collection('participants').doc(uid), { total }, { merge: true });
+    }
+    await batch.commit();
+    logger.info('Race re-scored after a rules change', { raceId: event.params.raceId, entries: snap.size });
+  }
+  if (Object.keys(fix).length) await ref.update(fix);
+  if (JSON.stringify(before.rules || {}) !== JSON.stringify(after.rules || {}) || JSON.stringify(before.hc) !== JSON.stringify(after.hc)) await updateJerseys(ref);
+});
+
+// The organiser removes someone from the race.
+exports.removeMember = onCall(async (req) => {
+  const uid = needAuth(req);
+  const raceId = String((req.data && req.data.raceId) || ''), who = String((req.data && req.data.uid) || '');
+  const ref = db.doc(`races/${raceId}`), snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'That race is gone.');
+  const race = snap.data();
+  if (race.ownerUid !== uid) throw new HttpsError('permission-denied', 'Only the organiser can remove people.');
+  if (who === uid) throw new HttpsError('invalid-argument', 'The organiser can\u2019t remove themselves.');
+  if (!race.memberUids.includes(who)) return { ok: true };
+  await ref.update({ memberUids: FieldValue.arrayRemove(who) });
+  const es = await ref.collection('entries').where('uid', '==', who).get();
+  let batch = db.batch(), n = 0;
+  for (const d of es.docs) { batch.delete(d.ref); if (++n % 400 === 0) { await batch.commit(); batch = db.batch(); } }
+  batch.delete(ref.collection('participants').doc(who));
+  await batch.commit();
+  await updateJerseys(ref);
+  return { ok: true };
+});
+
 exports.suggestHandicaps = onCall(async (req) => {
   const uid = needAuth(req);
   const raceRef = db.doc(`races/${String(req.data && req.data.raceId)}`);
