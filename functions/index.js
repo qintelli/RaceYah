@@ -209,7 +209,7 @@ exports.onProfileUpdated = onDocumentUpdated('users/{uid}', async (event) => {
   await batch.commit();
 });
 
-// ---------- Live jerseys: change hands the moment someone overtakes ----------
+// ---------- Live badges: change hands the moment someone overtakes ----------
 
 async function updateJerseys(raceRef) {
   const snap = await raceRef.get();
@@ -223,11 +223,11 @@ async function updateJerseys(raceRef) {
   const batch = db.batch();
   batch.update(raceRef, { jerseys: next });
   for (const c of changes) {
-    batch.set(raceRef.collection('events').doc(), { type: 'jersey', k: c.k, from: c.from, to: c.to, at: Timestamp.fromMillis(c.at) });
+    batch.set(raceRef.collection('events').doc(), { type: 'badge', k: c.k, from: c.from, to: c.to, at: Timestamp.fromMillis(c.at) });
     batch.set(raceRef.collection('participants').doc(c.to), { jerseys: { [c.k]: FieldValue.increment(1) } }, { merge: true });
   }
   await batch.commit();
-  if (changes.length) logger.info('Jerseys changed hands', { race: raceRef.id, changes });
+  if (changes.length) logger.info('Badges changed hands', { race: raceRef.id, changes });
 }
 
 // ---------- Phone sync (Race Yah Sync app reading Health Connect) ----------

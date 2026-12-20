@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Race Yah</title>
-<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Has Tour de France style live jerseys that change hands the moment someone overtakes, and weekly stats. Opens with a sign-in and onboarding flow (Google, Apple or phone code, profile, watch connection). Similar to virtual race and Strava-style challenge apps.">
+<meta name="claude:search" content="A fitness challenge app prototype where athletes pick an epic virtual challenge such as climbing Everest, rowing the Atlantic or walking the length of Africa, and race friends on it. Workouts are logged or synced and converted by a fair scoring formula into vertical metres or effort kilometres. Shows a spinning 3D globe map in the style of Google Earth and a bold elevation profile with each racer's position, group and global leaderboards, and an AI challenge builder. Has live badges that change hands the moment someone overtakes, and weekly stats. Opens with a sign-in and onboarding flow (Google, Apple or phone code, profile, watch connection). Similar to virtual race and Strava-style challenge apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -44,8 +44,8 @@ header{background:var(--blue);color:#fff}
   <div class="logo"><svg width="34" height="26" viewBox="0 0 34 26"><path d="M0 26 12 6l5 8 5-10 12 22z" fill="#fff"/><path d="M19.5 9 22 4l2.6 5.2-2.6 1.6z" fill="#ff5b2e"/></svg>RACE YAH</div>
   <span class="sp"></span>
   <span class="grp" id="grpName">Saturday Grinders · 6 mates</span>
-  <button class="me-btn" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-label="Your account"><span id="meAv"></span></button>
-  <div class="menu" id="meMenu" hidden><div id="meInfo"></div><button type="button" id="mEdit">Edit profile</button><button type="button" id="mOut">Sign out</button></div>
+  <button class="me-btn" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-label="Your account"><span id="meAv"></span><b id="meCount" hidden></b></button>
+  <div class="menu" id="meMenu" hidden><div id="meInfo"></div><div id="meBadges"></div><button type="button" id="mEdit">Edit profile</button><button type="button" id="mOut">Sign out</button></div>
  </div>
 </header>
 
@@ -162,15 +162,28 @@ header{background:var(--blue);color:#fff}
  <pattern id="pk" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#fff"/><circle cx="3.5" cy="3.5" r="1.9" fill="#e10600"/></pattern>
  <clipPath id="shirt"><path d="M10 4 L16 2 Q20 7 24 2 L30 4 L38 12 L33 17 L30 14 L30 37 L10 37 L10 14 L7 17 L2 12 Z"/></clipPath></defs></svg>
 <style>
-#jerseys{padding-top:34px}
+#badges{padding-top:34px}
+.bdg{display:block;flex:none}
+.pb{display:flex;gap:16px;align-items:center;background:var(--ice);border-radius:20px;padding:16px;margin:16px 0 14px}
+.pbav{position:relative;width:84px;height:84px;border-radius:50%;padding:5px;flex:none}
+.pbav img,.pbav>span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#ff5b2e;color:#fff;font-weight:800;font-size:24px;border:3px solid var(--bg);box-sizing:border-box}
+.pbn{position:absolute;right:-2px;bottom:-2px;min-width:28px;height:28px;border-radius:14px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:14px;border:3px solid var(--ice)}
+.pbtx{display:flex;flex-direction:column;gap:2px;min-width:0}.pbtx>b{font:26px Anton,sans-serif;line-height:1.1}
+.pbl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pbi{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border-radius:999px;padding:4px 12px 4px 4px}
+.pbi svg{width:30px;height:30px}.pbi>span{display:flex;flex-direction:column;line-height:1.15}.pbi b{font-size:13px}.pbi i{font-style:normal;font-size:12px;color:var(--mute)}
+.mbl{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 2px}.mbl svg{width:24px;height:24px}
+.me-btn{position:relative;overflow:visible!important}
+#meCount{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg);padding:0 4px;box-sizing:border-box}
+#meCount[hidden]{display:none}
 .jg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
 .jc{background:var(--ice);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px}
-.jc svg{width:52px;height:50px}
+.jc{border-top:5px solid var(--bc)}.jc svg{width:48px;height:48px;margin-bottom:4px}
 .jc b{font-size:15px}.jc .who{font:22px Anton,sans-serif;line-height:1.1}.jc .note{font-size:13px}
 .jt{display:inline-flex;gap:2px;vertical-align:middle}
 .jc .held{font-size:13px;font-weight:700;color:var(--hot)}
 .fe{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
-.fe svg{width:26px;height:25px}.fe a{font-size:13px;font-weight:700;color:#1fa855;text-decoration:none;white-space:nowrap}.jt svg{width:20px;height:19px}
+.fe svg{width:26px;height:26px}.fe a{font-size:13px;font-weight:700;color:#1fa855;text-decoration:none;white-space:nowrap}.jt svg{width:19px;height:19px}.jt{gap:3px}
 .wk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 6px}
 .wk div{display:flex;flex-direction:column}.wk b{font:clamp(24px,5vw,34px) Anton,sans-serif;line-height:1.1}.wk span{font-size:13px;color:var(--mute)}
 @media(max-width:520px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -179,17 +192,18 @@ header{background:var(--blue);color:#fff}
 .st th:first-child,.st td:first-child{text-align:left}
 .st th{font-size:13px;color:var(--mute);font-weight:600}
 </style>
-<section id="jerseys">
+<section id="badges">
  <div class="w">
-  <h2>Live jerseys</h2>
-  <p class="lead" style="margin-top:6px" id="jwLead">A jersey changes hands the moment someone overtakes. Hold it until someone takes it. Nobody wears two: the next in line takes the second.</p>
+  <h2>Badges</h2>
+  <p class="lead" style="margin-top:6px" id="jwLead">A badge changes hands the moment someone overtakes. Hold it until someone takes it. Lead in several and you hold them all.</p>
+  <div class="pb" id="pbCard"></div>
   <div class="jg" id="jg"></div>
-  <h3 style="font-size:24px;margin-top:22px">Jersey feed</h3>
+  <h3 style="font-size:24px;margin-top:22px">Badge feed</h3>
   <div id="jfeed"></div>
   <div class="lbhead" style="margin-top:26px"><h3 style="font-size:26px">Stats for the week</h3><div class="seg2" id="jwSeg"><button data-j="live" aria-pressed="true">This week</button><button data-j="last">Last week</button></div></div>
   <div class="wk" id="wkTot"></div>
-  <div class="scroll"><table class="st"><thead><tr><th>Racer</th><th>Credit</th><th>Climb</th><th>Km</th><th>Time</th><th>Days</th><th>Jerseys taken</th></tr></thead><tbody id="stBody"></tbody></table></div>
-  <a class="wa" id="waStage" target="_blank" rel="noopener" style="margin-top:14px">Send the jersey report on WhatsApp</a>
+  <div class="scroll"><table class="st"><thead><tr><th>Racer</th><th>Credit</th><th>Climb</th><th>Km</th><th>Time</th><th>Steps</th><th>Days</th><th>Badges taken</th></tr></thead><tbody id="stBody"></tbody></table></div>
+  <a class="wa" id="waStage" target="_blank" rel="noopener" style="margin-top:14px">Send the badge report on WhatsApp</a>
  </div>
 </section>
 
@@ -597,38 +611,48 @@ function openHc(id){const c=all().find(x=>x.id===id);if(!c)return;hcFor=id;const
  const spread=Math.max(...Object.values(f))/Math.min(...Object.values(f));(cur?cur.on:spread>1.3)?$('hcYes').checked=true:$('hcNo').checked=true;
  $('hcOv').hidden=false;$('hcGo').focus()}
 function closeHc(){$('hcOv').hidden=true;hcFor=null}
-// ---------- Jerseys: live, held until someone takes them ----------
+// ---------- Badges: live, held until someone takes them. One person can hold several. ----------
+// Keys match the server (kept from the jersey version so stored races still read).
+const BI={
+ crown:'<path d="M4 18.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 16 3.5 7.5l5 3.8L12 5l3.5 6.3 5-3.8L19 16z" fill="currentColor"/>',
+ peak:'<path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z" fill="currentColor"/><path d="m7.3 11.4 1.7-2.9 1.8 2.8-1 .9-.8-.8z" fill="#fff" opacity=".85"/>',
+ cal:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m8.6 14.8 2.3 2.2 4.6-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ up:'<path d="M3.5 17.5 9.5 11l4 4L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 8.5H20V14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+ watch:'<circle cx="12" cy="13.5" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 13.5V9.6M9.8 3h4.4M18 6.6l1.4-1.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ shoe:'<path d="M2.5 16.2c0-1.1.7-1.8 1.7-1.8h1.6l2.2-4.6 3.2 1.6 1.3-1.5c2.7 2.7 5.6 3.7 7.6 4.2.7.2 1.1.8 1.1 1.4v1.6H2.5z" fill="currentColor"/><path d="M2.5 19.6h19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.8 3.2c.3 2 2.6 3.1 2.6 5.6a2.6 2.6 0 0 1-5.2 0c0-1.1.6-1.8 1.1-2.3.1.9.6 1.4 1.1 1.6-.3-1.7 0-3.5.4-4.9z" fill="currentColor"/>',
+ lamp:'<rect x="9" y="2.5" width="6" height="2.6" rx="1.2" fill="currentColor"/><path d="M8 6.2h8l1.6 3v8.3L16 20.5H8l-1.6-3V9.2z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><rect x="10.2" y="10" width="3.6" height="6.4" rx="1.6" fill="currentColor"/>'};
 const JER=[
- {k:'yellow',n:'Yellow jersey',d:'Race leader',f:'#ffd400'},
- {k:'polka',n:'King of the Mountains',d:'Most metres climbed in the race',f:'url(#pk)'},
- {k:'green',n:'Green jersey',d:'Most active days (then most workouts)',f:'#1fa855'},
- {k:'white',n:'White jersey',d:'Most improved: last 7 days against own baseline',f:'#fff'},
- {k:'red',n:'Most aggressive',d:'Longest single workout of the race',f:'#e10600'},
- {k:'lantern',n:'Lanterne rouge',d:'Last in the race. Buy the coffees.',f:'#e10600'}];
-function jsvg(k){const j=JER.find(x=>x.k===k);
- if(k==='lantern')return`<svg viewBox="0 0 40 40" aria-label="${j.n}"><rect x="15" y="3" width="10" height="4" rx="2" fill="#555"/><path d="M14 9h12l3 5v16l-3 5H14l-3-5V14z" fill="#e10600" stroke="#7a0000" stroke-width="1.5"/><rect x="16" y="15" width="8" height="12" rx="3" fill="#ffd24d"/></svg>`;
- return`<svg viewBox="0 0 40 40" aria-label="${j.n}"><g clip-path="url(#shirt)"><rect width="40" height="40" fill="${j.f}"/>${k==='red'?'<rect x="14" y="18" width="12" height="10" fill="#fff"/><text x="20" y="26.5" text-anchor="middle" font-size="9" font-weight="800" fill="#e10600" font-family="Arial">1</text>':''}</g><path d="M10 4 L16 2 Q20 7 24 2 L30 4 L38 12 L33 17 L30 14 L30 37 L10 37 L10 14 L7 17 L2 12 Z" fill="none" stroke="${k==='white'?'#9aa3c0':'rgba(0,0,0,.25)'}" stroke-width="1.4"/></svg>`}
+ {k:'yellow',n:'Race Leader',d:'Leading the race',bg:'#ffc800',fg:'#4a3500',i:'crown'},
+ {k:'polka',n:'King of the Mountains',d:'Most metres climbed',bg:'#e0262b',fg:'#fff',i:'peak'},
+ {k:'green',n:'Mr Consistent',d:'Most active days (then most workouts)',bg:'#17a34a',fg:'#fff',i:'cal'},
+ {k:'white',n:'Most Improved',d:'Last 7 days against own baseline',bg:'#2f80ed',fg:'#fff',i:'up'},
+ {k:'red',n:'Iron Legs',d:'Longest single workout',bg:'#7b3fe4',fg:'#fff',i:'watch'},
+ {k:'steps',n:'Hot Stepper',d:'Most steps in the race',bg:'#ff6a13',fg:'#fff',i:'shoe'},
+ {k:'lantern',n:'Lanterne Rouge',d:'Last in the race. Buy the coffees.',bg:'#9f1239',fg:'#fff',i:'lamp'}];
+const JN=k=>(JER.find(j=>j.k===k)||{n:'badge'}).n;
+function jsvg(k){const j=JER.find(x=>x.k===k);if(!j)return'';
+ return`<svg class="bdg" viewBox="0 0 24 24" role="img" aria-label="${j.n}" style="color:${j.fg}"><title>${j.n}</title><circle cx="12" cy="12" r="12" fill="${j.bg}"/><circle cx="12" cy="12" r="10.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".9"/><g transform="translate(4.6 4.6) scale(.616)">${BI[j.i]}</g></svg>`}
 const dow=()=>(new Date().getDay()+6)%7;
 function week(c,off){const a=off?dow()+1+(off-1)*7:0,b=off?a+6:dow(),h=hcOn(c)?st.hc[c.id].f:null,frac=off?1:(dow()+1)/7;
  const maxAgo=Math.max(...MATES.map((m,i)=>Math.max(0,...(i?m.w:myW()).map(w=>w.ago)))),avail=Math.max(1,Math.min(21,maxAgo-b));
  return MATES.map((m,i)=>{const All=dedupe(i?m.w:myW()),W=All.filter(w=>w.ago>=a&&w.ago<=b),k=h?(h[m.id]||1):1,raw=W.reduce((x,w)=>x+score(w,c),0),
   base=All.filter(w=>w.ago>b&&w.ago<=b+21).reduce((x,w)=>x+score(w,c),0)/avail*7*frac;
   return{id:m.id,n:m.n,col:m.col,credit:k*raw,climb:W.reduce((x,w)=>x+(w.up||0),0),km:W.reduce((x,w)=>x+kmOf(w),0),min:W.reduce((x,w)=>x+(w.min||0),0),
-   days:new Set(W.map(w=>w.ago)).size,n2:W.length,longest:Math.max(0,...W.map(w=>w.min||0)),imp:base>0?raw/base-1:(raw>0?1:0)}})}
-// Same logic as liveAward in functions/scoring.js: a holder keeps the jersey until someone strictly beats them.
-const JORDER=['yellow','polka','green','white','red','lantern'];
-const JVAL={yellow:r=>r.credit,polka:r=>r.climb,green:r=>r.days*1000+r.workouts,white:r=>r.imp,red:r=>r.longest,lantern:r=>-r.credit};
+   days:new Set(W.map(w=>w.ago)).size,n2:W.length,steps:Math.round(W.reduce((x,w)=>x+(w.sport==='steps'?(+w.steps||0):wSteps(w)),0)),longest:Math.max(0,...W.map(w=>w.min||0)),imp:base>0?raw/base-1:(raw>0?1:0)}})}
+// Same logic as liveAward in functions/scoring.js: a holder keeps a badge until someone strictly beats them. Badges stack.
+const JORDER=['yellow','polka','green','white','red','steps','lantern'];
+const JVAL={yellow:r=>r.credit,polka:r=>r.climb,green:r=>r.days*1000+r.workouts,white:r=>r.imp,red:r=>r.longest,steps:r=>r.steps,lantern:r=>-r.credit};
 function raceRows(c){const h=hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=dedupe(i?m.w:myW()),k=h?(h[m.id]||1):1,sc=w=>score(w,c);
  const last=W.filter(w=>w.ago<7),pre=W.filter(w=>w.ago>=7&&w.ago<28),raw7=last.reduce((a,w)=>a+sc(w),0),base=pre.reduce((a,w)=>a+sc(w),0)/21*7;
- return{id:m.id,n:m.n,col:m.col,credit:k*W.reduce((a,w)=>a+sc(w),0),climb:W.reduce((a,w)=>a+(+w.up||0),0),days:new Set(W.map(w=>w.ago)).size,workouts:W.length,workouts7:last.length,longest:Math.max(0,...W.map(w=>+w.min||0)),imp:base>0?raw7/base-1:(raw7>0?1:0)}})}
-function liveAward(rows,prev,now){prev=prev||{};const next={},changes=[],taken=new Set(),by=Object.fromEntries(rows.map(r=>[r.id,r]));
+ return{id:m.id,n:m.n,col:m.col,credit:k*W.reduce((a,w)=>a+sc(w),0),climb:W.reduce((a,w)=>a+(+w.up||0),0),days:new Set(W.map(w=>w.ago)).size,workouts:W.length,workouts7:last.length,longest:Math.max(0,...W.map(w=>+w.min||0)),steps:Math.round(W.reduce((a,w)=>a+(w.sport==='steps'?(+w.steps||0):wSteps(w)),0)),imp:base>0?raw7/base-1:(raw7>0?1:0)}})}
+function liveAward(rows,prev,now){prev=prev||{};const next={},changes=[],by=Object.fromEntries(rows.map(r=>[r.id,r]));
  for(const k of JORDER){if(k==='lantern'&&rows.length<3)continue;const f=JVAL[k];
-  const cands=rows.filter(r=>!taken.has(r.id)&&(k==='white'?r.workouts7>0:k==='lantern'?rows.some(x=>x.credit>0):f(r)>0));if(!cands.length)continue;
+  const cands=rows.filter(r=>(k==='white'?r.workouts7>0:k==='lantern'?rows.some(x=>x.credit>0):f(r)>0));if(!cands.length)continue;
   const best=cands.reduce((a,b)=>f(b)>f(a)?b:a),p=prev[k],inc=p&&by[p.id]&&cands.includes(by[p.id])?by[p.id]:null,win=inc&&f(inc)>=f(best)?inc:best;
-  taken.add(win.id);next[k]={id:win.id,since:p&&p.id===win.id?p.since:now,val:f(win)};if(!p||p.id!==win.id)changes.push({k,from:p?p.id:null,to:win.id,at:now})}
+  next[k]={id:win.id,since:p&&p.id===win.id?p.since:now,val:f(win)};if(!p||p.id!==win.id)changes.push({k,from:p?p.id:null,to:win.id,at:now})}
  return{next,changes}}
 // Demo: holders live in this browser; live races: the server decides and the page shows them.
-function jstate(c){st.jh=st.jh||{};st.jev=st.jev||{};if(RY.live&&c.live)return{H:RY.live.jerseys||{},ev:RY.live.events||[]};
+function jstate(c){if(!st.bv2){st.jh={};st.jev={};st.bv2=1}st.jh=st.jh||{};st.jev=st.jev||{};if(RY.live&&c.live)return{H:RY.live.jerseys||{},ev:RY.live.events||[]};
  const rows=raceRows(c),prev=st.jh[c.id],now=Date.now();
  if(!prev){const{next}=liveAward(rows,{},now);Object.values(next).forEach((h,i)=>h.since=now-(i*7+3)*36e5);st.jh[c.id]=next;return{H:next,ev:st.jev[c.id]||[]}}
  const{next,changes}=liveAward(rows,prev,now);st.jh[c.id]=next;
@@ -637,24 +661,33 @@ function jstate(c){st.jh=st.jh||{};st.jev=st.jev||{};if(RY.live&&c.live)return{H
    return x.to==='me'?'You took the '+j.n+(x.from?' from '+nm(x.from):'')+'!':nm(x.to)+' just took your '+j.n+'.'});if(msgs.length)setTimeout(()=>toast(msgs.join(' ')),900)}
  return{H:next,ev:st.jev[c.id]||[]}}
 function holders(c){const{H}=jstate(c);return Object.fromEntries(Object.entries(H).map(([k,h])=>[k,h.id]))}
-function tags(id,H){const ks=JER.filter(j=>H[j.k]===id).map(j=>j.k);return ks.length?`<span class="jt" title="${ks.map(k=>JER.find(j=>j.k===k).n).join(', ')}">${ks.map(jsvg).join('')}</span>`:''}
+function tags(id,H){const ks=JER.filter(j=>H[j.k]===id).map(j=>j.k);return ks.length?`<span class="jt" title="${ks.map(JN).join(', ')}">${ks.map(jsvg).join('')}</span>`:''}
+// Profile badge: your avatar ringed in the colour of your best badge, the count, and every badge you hold.
+function myBadges(){const c=ch(),{H}=jstate(c);return JER.filter(j=>H[j.k]&&H[j.k].id==='me').map(j=>({...j,since:H[j.k].since}))}
+function profBadge(){const B=myBadges(),nm0=st.user?.name||MATES[0].n||'You',now=Date.now(),av=MATES[0].photo?`<img src="${esc(MATES[0].photo)}" alt="">`:`<span>${esc(ini(nm0))}</span>`;
+ const ring=B.length?B.length>1?`conic-gradient(${B.map((b,i)=>`${b.bg} ${i/B.length*360}deg ${(i+1)/B.length*360}deg`).join(',')})`:B[0].bg:'var(--line)';
+ $('pbCard').innerHTML=`<div class="pbav" style="background:${ring}">${av}${B.length?`<b class="pbn">${B.length}</b>`:''}</div>
+ <div class="pbtx"><span class="note">Your profile badge</span><b>${esc(nm0.split(' ')[0])}</b><span class="note">${B.length?`Holding ${B.length} badge${B.length>1?'s':''}`:'No badges yet. Take one off a mate.'}</span>
+ <div class="pbl">${B.map(b=>`<span class="pbi">${jsvg(b.k)}<span><b>${b.n}</b><i>held ${dur(now-b.since)}</i></span></span>`).join('')}</div></div>`;
+ const n=$('meCount');if(n){n.textContent=B.length||'';n.hidden=!B.length;n.style.background=B.length?B[0].bg:'';n.style.color=B.length?B[0].fg:''}
+ const mb=$('meBadges');if(mb)mb.innerHTML=B.length?`<div class="mbl">${B.map(b=>jsvg(b.k)).join('')}</div>`:''}
 const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return m<60?m+' min':m<1440?Math.floor(m/60)+' h '+(m%60)+' min':Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h'};
 let jwView='live';
 function jw(){const c=ch(),u=unit(c),now=Date.now(),{H,ev}=jstate(c),R=raceRows(c),byR=Object.fromEntries(R.map(r=>[r.id,r])),nm=id=>{const m=MATES.find(x=>x.id===id);return m?m.n.split(' ')[0]:'someone'};
- const val={yellow:r=>fv(c,r.credit)+' '+u,polka:r=>fmt(r.climb)+' m climbed',green:r=>r.days+' days, '+r.workouts+' workouts',white:r=>(r.imp>=0?'+':'')+Math.round(r.imp*100)+'% on baseline',red:r=>Math.round(r.longest)+' min',lantern:r=>fv(c,r.credit)+' '+u};
+ const val={yellow:r=>fv(c,r.credit)+' '+u,polka:r=>fmt(r.climb)+' m climbed',green:r=>r.days+' days, '+r.workouts+' workouts',white:r=>(r.imp>=0?'+':'')+Math.round(r.imp*100)+'% on baseline',red:r=>Math.round(r.longest)+' min',steps:r=>fmt(r.steps)+' steps',lantern:r=>fv(c,r.credit)+' '+u};
  $('jg').innerHTML=JER.map(j=>{const h=H[j.k],r=h&&byR[h.id],took=h&&ev.find(e=>e.k===j.k&&e.to===h.id&&e.from);
-  return`<div class="jc">${jsvg(j.k)}<b>${j.n}</b><span class="who">${h?esc(nm(h.id)):'Up for grabs'}</span>${r?`<span class="note">${esc(val[j.k](r))}</span>`:''}${h?`<span class="held">Held ${dur(now-h.since)}${took?' · took it from '+esc(nm(took.from)):''}</span>`:''}<span class="note">${j.d}</span></div>`}).join('');
+  return`<div class="jc" style="--bc:${j.bg}">${jsvg(j.k)}<b>${j.n}</b><span class="who">${h?esc(nm(h.id)):'Up for grabs'}</span>${r?`<span class="note">${esc(val[j.k](r))}</span>`:''}${h?`<span class="held">Held ${dur(now-h.since)}${took?' · took it from '+esc(nm(took.from)):''}</span>`:''}<span class="note">${j.d}</span></div>`}).join('');
  const ago2=t=>dur(now-t)+' ago';
- $('jfeed').innerHTML=ev.length?ev.slice(0,8).map(e=>{const j=JER.find(q=>q.k===e.k),txt=e.from?`${nm(e.to)} took the ${j.n} from ${nm(e.from)}`:`${nm(e.to)} pulled on the ${j.n}`;
-  return`<div class="fe">${jsvg(e.k)}<div>${esc(txt)}<div class="note">${ago2(e.at)}</div></div><a href="https://wa.me/?text=${encodeURIComponent('Race Yah | '+c.name+': '+txt+'!')}" target="_blank" rel="noopener">Tell them</a></div>`}).join(''):'<p class="note">No changes yet. Overtake someone to take their jersey.</p>';
+ $('jfeed').innerHTML=ev.length?ev.slice(0,8).map(e=>{const j=JER.find(q=>q.k===e.k),txt=e.from?`${nm(e.to)} took the ${j.n} badge from ${nm(e.from)}`:`${nm(e.to)} picked up the ${j.n} badge`;
+  return`<div class="fe">${jsvg(e.k)}<div>${esc(txt)}<div class="note">${ago2(e.at)}</div></div><a href="https://wa.me/?text=${encodeURIComponent('Race Yah | '+c.name+': '+txt+'!')}" target="_blank" rel="noopener">Tell them</a></div>`}).join(''):'<p class="note">No changes yet. Overtake someone to take their badge.</p>';
  const off=jwView==='live'?0:1,rows=week(c,off),mon=new Date();mon.setDate(mon.getDate()-dow()-off*7);
  const T=rows.reduce((a,r)=>({km:a.km+r.km,climb:a.climb+r.climb,min:a.min+r.min,n:a.n+r.n2}),{km:0,climb:0,min:0,n:0});
  $('wkTot').innerHTML=[[fmt(T.km),'km as a group'],[fmt(T.climb)+' m','climbed'],[Math.round(T.min/60)+' h','moving'],[T.n,'workouts']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  const HH=Object.fromEntries(Object.entries(H).map(([k,h])=>[k,h.id])),won={};ev.forEach(e=>won[e.to]=(won[e.to]||0)+1);
- $('stBody').innerHTML=[...rows].sort((a,b)=>b.credit-a.credit).map(r=>`<tr><td><b style="color:${r.col}">●</b> ${esc(r.n.split(' ')[0])} ${tags(r.id,HH)}</td><td>${fv(c,r.credit)}</td><td>${fmt(r.climb)} m</td><td>${r.km.toFixed(0)}</td><td>${Math.floor(r.min/60)}h${String(Math.round(r.min%60)).padStart(2,'0')}</td><td>${r.days}</td><td>${won[r.id]||0}</td></tr>`).join('');
+ $('stBody').innerHTML=[...rows].sort((a,b)=>b.credit-a.credit).map(r=>`<tr><td><b style="color:${r.col}">●</b> ${esc(r.n.split(' ')[0])} ${tags(r.id,HH)}</td><td>${fv(c,r.credit)}</td><td>${fmt(r.climb)} m</td><td>${r.km.toFixed(0)}</td><td>${Math.floor(r.min/60)}h${String(Math.round(r.min%60)).padStart(2,'0')}</td><td>${fmt(r.steps)}</td><td>${r.days}</td><td>${won[r.id]||0}</td></tr>`).join('');
  const line=k=>{const h=H[k];return h?nm(h.id)+' (held '+dur(now-h.since)+')':'up for grabs'};
- const msg=`Race Yah jersey report | ${c.name}\nYellow: ${line('yellow')}\nKing of the Mountains: ${line('polka')}\nGreen: ${line('green')}\nMost improved: ${line('white')}\nMost aggressive: ${line('red')}\nLanterne rouge: ${line('lantern')} (coffees on you)\nCome and take them.`;
- $('waStage').href='https://wa.me/?text='+encodeURIComponent(msg)}
+ const msg=`Race Yah badge report | ${c.name}\n`+JER.map(j=>j.n+': '+line(j.k)+(j.k==='lantern'&&H[j.k]?' (coffees on you)':'')).join('\n')+`\nCome and take them.`;
+ $('waStage').href='https://wa.me/?text='+encodeURIComponent(msg);profBadge()}
 function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw()}
 
 $('lSport').innerHTML=Object.entries(SP).map(([k,s])=>`<option value="${k}">${s.n}</option>`).join('');

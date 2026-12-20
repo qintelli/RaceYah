@@ -5,7 +5,8 @@ Race your mates up Everest, across the Atlantic or the length of Africa. Pick an
 The app runs in two modes:
 
 - **Demo mode** (no Firebase config): sample mates and workouts, everything stays in the browser.
-- **Live mode** (Firebase config filled in): Google sign-in, real races with invite links, workouts saved to Firestore, and scoring and weekly jerseys run on Cloud Functions.
+- **Phone auto-sync:** the Race Yah Sync Android app (`android/`) reads Health Connect (Garmin, Samsung Health, Coros and more) and posts new workouts and daily steps every hour.
+- **Live mode** (Firebase config filled in): Google sign-in, real races with invite links, workouts saved to Firestore, and scoring and live badges run on Cloud Functions.
 
 ## Features
 
@@ -15,7 +16,7 @@ The app runs in two modes:
 - **3D globe map:** fly to the route, follow yourself, or spin the globe, with every racer's marker at their position.
 - **Fair scoring:** published formulas, worked examples and race rules the organiser can toggle (see below).
 - **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The organiser chooses to use them or not.
-- **Live jerseys (Tour de France style):** Yellow (race leader), King of the Mountains polka dot (most climb), Green (most active days), White (most improved, last 7 days against own baseline), Most aggressive red bib (longest workout) and the Lanterne rouge (last, buys the coffees). A jersey changes hands the moment someone overtakes and is held until someone strictly beats the holder; one jersey per rider, as in the Tour. Hold times, a jersey feed, steal alerts and a WhatsApp jersey report.
+- **Live badges:** Race Leader (crown), King of the Mountains (most climb), Mr Consistent (most active days), Most Improved (last 7 days against own baseline), Iron Legs (longest workout), Hot Stepper (most steps, each step counted once) and Lanterne Rouge (last, 3+ racers). A badge changes hands the moment someone overtakes and is held until someone strictly beats the holder. One person can hold several. Your profile badge rings your avatar in your badges' colours with a count.
 - **Postcards:** every checkpoint you pass unlocks a postcard with a fact about the place, ready to send on WhatsApp.
 - **Leaderboards:** group (live) and global (sample data for now), with the gap to the racer ahead and an estimated finish date.
 - **Sharing:** WhatsApp race updates, invites and stage reports.
@@ -58,7 +59,7 @@ Firebase, in Johannesburg (`africa-south1`):
 |---|---|
 | Authentication | Google sign-in |
 | Firestore | Profiles, races, participants, race entries, weekly awards, workouts |
-| Cloud Functions (2nd gen) | `createRace`, `joinRace`, `suggestHandicaps`, `onWorkoutCreated` / `onWorkoutDeleted` (copy each workout into the user's races and update totals), `onProfileUpdated`, live jersey hand-overs after every workout, `garminWebhook` (stub) |
+| Cloud Functions (2nd gen) | `createRace`, `joinRace`, `suggestHandicaps`, `onWorkoutCreated` / `onWorkoutDeleted` (copy each workout into the user's races and update totals), `onProfileUpdated`, live badge hand-overs after every workout, `garminWebhook` (stub) |
 | Hosting | Serves `public/` |
 
 ### Data model
@@ -67,10 +68,10 @@ Firebase, in Johannesburg (`africa-south1`):
 users/{uid}                         name, photo, country
 users/{uid}/private/sync            source sync state (functions only)
 races/{raceId}                      name, challenge, rules, hc, ownerUid, memberUids[], inviteCode, status, startAt, endAt
-races/{raceId}/participants/{uid}   name, photo, col, total, jerseys{}
+races/{raceId}/participants/{uid}   name, photo, col, total, jerseys{} (badge hand-over counts)
 races/{raceId}/entries/{workoutId}  copy of a workout that counts in this race, with its credit
-races/{raceId}.jerseys              {yellow|polka|green|white|red|lantern: {id, since, val}}
-races/{raceId}/events/{eventId}     jersey hand-overs: k, from, to, at
+races/{raceId}.jerseys              {yellow|polka|green|white|red|steps|lantern: {id, since, val}} (badge holders)
+races/{raceId}/events/{eventId}     badge hand-overs: k, from, to, at
 workouts/{workoutId}                uid, sport, km, steps, up, dn, min, startAt, source, manual
 invites/{code}                      raceId (functions only)
 ```

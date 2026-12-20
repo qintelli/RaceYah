@@ -31,7 +31,7 @@ test('single-sport races ignore other sports and skip multipliers', () => {
   close(S.score({ sport: 'cycle', km: 50 }, comrades), 0);
 });
 
-test('one jersey per rider', () => {
+test('badges stack: one rider can hold several', () => {
   const rows = [
     { uid: 'a', credit: 100, climb: 900, days: 5, workouts: 6, longest: 200, imp: 0.5 },
     { uid: 'b', credit: 80, climb: 300, days: 3, workouts: 3, longest: 60, imp: 0.1 },
@@ -39,8 +39,8 @@ test('one jersey per rider', () => {
   ];
   const A = S.award(rows);
   assert.strictEqual(A.yellow, 'a');
-  assert.strictEqual(A.polka, 'b');
-  assert.strictEqual(A.green, 'c');
+  assert.strictEqual(A.polka, 'a');
+  assert.strictEqual(A.green, 'a');
   assert.strictEqual(A.lantern, 'c');
 });
 
@@ -87,11 +87,11 @@ test('days split at midnight Johannesburg time', () => {
   assert.strictEqual(S.dayBounds(new Date('2026-12-19T10:00:00Z')).from.toISOString(), '2026-12-18T22:00:00.000Z');
 });
 
-test('live jerseys are held until someone strictly beats the holder', () => {
-  const row = (id, credit, climb) => ({ id, credit, climb, days: 1, workouts: 1, workouts7: 1, longest: 30, imp: 0 });
+test('live badges are held until someone strictly beats the holder', () => {
+  const row = (id, credit, climb) => ({ id, credit, climb, days: 1, workouts: 1, workouts7: 1, longest: 30, steps: 0, imp: 0 });
   let r = S.liveAward([row('a', 100, 500), row('b', 90, 400), row('c', 10, 50)], {}, 1);
   assert.strictEqual(r.next.yellow.id, 'a');
-  assert.strictEqual(r.next.polka.id, 'b'); // a already wears yellow, so the next in line takes the polka dot
+  assert.strictEqual(r.next.polka.id, 'a'); // badges stack, so the leader holds both
   // b draws level on credit: a keeps yellow (a tie does not take it)
   r = S.liveAward([row('a', 100, 500), row('b', 100, 400), row('c', 10, 50)], r.next, 2);
   assert.strictEqual(r.next.yellow.id, 'a');
@@ -101,4 +101,21 @@ test('live jerseys are held until someone strictly beats the holder', () => {
   assert.strictEqual(r.next.yellow.id, 'b');
   assert.strictEqual(r.next.yellow.since, 3);
   assert.ok(r.changes.some((c) => c.k === 'yellow' && c.from === 'a' && c.to === 'b'));
+});
+
+test('Hot Stepper goes to the most steps, counting each step once', () => {
+  const day = new Date('2026-12-18T08:00:00Z');
+  const members = [{ uid: 'a', name: 'A' }, { uid: 'b', name: 'B' }];
+  const entries = [
+    // a: 10 km run (about 10,000 steps) plus a 16,500-step day: 16,500 total, not 26,500
+    { uid: 'a', sport: 'run', km: 10, up: 0, dn: 0, min: 50, startAt: day },
+    { uid: 'a', sport: 'steps', steps: 16500, startAt: day },
+    // b: 18,000 steps of walking around
+    { uid: 'b', sport: 'steps', steps: 18000, startAt: day },
+  ];
+  const rows = S.raceRows({ entries, members, challenge: { metric: 'vert', target: 8849, sport: 'any' }, rules: {}, hc: null, now: new Date('2026-12-20T08:00:00Z') });
+  assert.strictEqual(rows.find((r) => r.id === 'a').steps, 16500);
+  assert.strictEqual(rows.find((r) => r.id === 'b').steps, 18000);
+  const r = S.liveAward(rows, {}, 1);
+  assert.strictEqual(r.next.steps.id, 'b');
 });

@@ -101,7 +101,7 @@ function watchRace(id) {
     events = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     const newest = events[0];
     if (seenEvent && newest && newest.id !== seenEvent && (newest.to === uid || newest.from === uid)) {
-      const name = { yellow: 'Yellow jersey', polka: 'King of the Mountains', green: 'Green jersey', white: 'White jersey', red: 'Most aggressive', lantern: 'Lanterne rouge' }[newest.k];
+      const name = ({ yellow: 'Race Leader', polka: 'King of the Mountains', green: 'Mr Consistent', white: 'Most Improved', red: 'Iron Legs', steps: 'Hot Stepper', lantern: 'Lanterne Rouge' }[newest.k] || 'a') + ' badge';
       const who = (u) => (parts.find((p) => p.uid === u) || { name: 'Someone' }).name.split(' ')[0];
       A.toast(newest.to === uid ? 'You took the ' + name + (newest.from ? ' from ' + who(newest.from) : '') + '!' : who(newest.to) + ' just took your ' + name);
     }

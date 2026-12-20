@@ -90,17 +90,18 @@ function weekRows({ entries, members, challenge, rules, hc, from, to }) {
       days: new Set(W.map((w) => w.startAt.toISOString().slice(0, 10))).size,
       workouts: W.length,
       longest: Math.max(0, ...W.map((w) => n(w.min))),
+      // Every step counts once: step totals are already net of runs and walks, workouts add their own steps.
+      steps: Math.round(W.reduce((x, w) => x + (w.sport === 'steps' ? n(w.steps) : workoutSteps(w)), 0)),
       imp: base > 0 ? raw / base - 1 : raw > 0 ? 1 : 0,
     };
   });
 }
 
-// Tour rule: one jersey per rider. A rider leading several wears the most important; the next in line takes the other.
+// Legacy weekly award (badges stack: one rider can hold several).
 function award(rows) {
-  const taken = new Set();
   const pick = (f, t, list) => {
-    const r = [...(list || rows)].filter((x) => !taken.has(x.uid)).sort((a, b) => f(b) - f(a) || (t ? t(b) - t(a) : 0))[0];
-    if (r && f(r) > 0) { taken.add(r.uid); return r.uid; }
+    const r = [...(list || rows)].sort((a, b) => f(b) - f(a) || (t ? t(b) - t(a) : 0))[0];
+    if (r && f(r) > 0) return r.uid;
     return null;
   };
   const live = rows.filter((r) => r.workouts > 0), A = {};
@@ -152,16 +153,17 @@ function weekBounds(now) {
   return { from, to, id: `${thu.getUTCFullYear()}-W${String(wk).padStart(2, '0')}` };
 }
 
-// ---------- Live jerseys: held until someone takes them ----------
-// Classifications run over the whole race. A holder keeps the jersey until someone strictly beats them.
-// Tour rule: nobody wears two; a rider leading several wears the most important and the next in line takes the other.
-const JORDER = ['yellow', 'polka', 'green', 'white', 'red', 'lantern'];
+// ---------- Live badges: held until someone takes them ----------
+// Classifications run over the whole race. A holder keeps a badge until someone strictly beats them.
+// Badges stack: one person can hold as many as they lead. (Keys kept from the jersey version so stored data still reads.)
+const JORDER = ['yellow', 'polka', 'green', 'white', 'red', 'steps', 'lantern'];
 const JVAL = {
   yellow: (r) => r.credit,
   polka: (r) => r.climb,
   green: (r) => r.days * 1000 + r.workouts,
   white: (r) => r.imp,
   red: (r) => r.longest,
+  steps: (r) => r.steps,
   lantern: (r) => -r.credit,
 };
 
@@ -183,6 +185,8 @@ function raceRows({ entries, members, challenge, rules, hc, now }) {
       days: new Set(W.map((w) => dayKey(w.startAt))).size,
       workouts: W.length, workouts7: last.length,
       longest: Math.max(0, ...W.map((w) => n(w.min))),
+      // Every step counts once: step totals are already net of runs and walks, workouts add their own steps.
+      steps: Math.round(W.reduce((x, w) => x + (w.sport === 'steps' ? n(w.steps) : workoutSteps(w)), 0)),
       imp: base > 0 ? raw7 / base - 1 : raw7 > 0 ? 1 : 0,
     };
   });
@@ -191,17 +195,15 @@ function raceRows({ entries, members, challenge, rules, hc, now }) {
 // prev: {k: {id, since, val}}. Returns the new holders and the hand-overs since prev.
 function liveAward(rows, prev, now) {
   prev = prev || {};
-  const next = {}, changes = [], taken = new Set(), by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const next = {}, changes = [], by = Object.fromEntries(rows.map((r) => [r.id, r]));
   for (const k of JORDER) {
     if (k === 'lantern' && rows.length < 3) continue;
     const f = JVAL[k];
-    const cands = rows.filter((r) => !taken.has(r.id)
-      && (k === 'white' ? r.workouts7 > 0 : k === 'lantern' ? rows.some((x) => x.credit > 0) : f(r) > 0));
+    const cands = rows.filter((r) => (k === 'white' ? r.workouts7 > 0 : k === 'lantern' ? rows.some((x) => x.credit > 0) : f(r) > 0));
     if (!cands.length) continue;
     const best = cands.reduce((a, b) => (f(b) > f(a) ? b : a));
     const p = prev[k], inc = p && by[p.id] && cands.includes(by[p.id]) ? by[p.id] : null;
     const win = inc && f(inc) >= f(best) ? inc : best;
-    taken.add(win.id);
     next[k] = { id: win.id, since: p && p.id === win.id ? p.since : now, val: f(win) };
     if (!p || p.id !== win.id) changes.push({ k, from: p ? p.id : null, to: win.id, at: now });
   }
