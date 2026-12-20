@@ -54,12 +54,22 @@ function cleanRules(r) {
 }
 
 // Full breakdown of one workout's credit in one challenge.
+// A sustained 40% average gradient is beyond any run, ride or hike route; vertical-km races average about 25-33%.
+const MAX_CLIMB_PER_KM = 400, MIN_CLIMB_CHECK = 150;
+function implausibleClimb(w) {
+  if (w.sport === 'steps' || w.sport === 'swim') return false;
+  const up = n(w.up), dn = n(w.dn), km = kmOf(w);
+  return Math.max(up, dn) > Math.max(MIN_CLIMB_CHECK, km * MAX_CLIMB_PER_KM);
+}
+
 function parts(w, c, rules) {
   const s = SP[w.sport];
   if (!s) return { v: 0, no: 1 };
   // The organiser can set the race's sports in its rules; otherwise the challenge's own sport applies.
   const R = { ...DEF, ...(rules || {}) }, cs = (rules && rules.sport) || c.sport || 'any';
-  const D = kmOf(w), H = n(w.up), dn = n(w.dn), nat = cs !== 'any';
+  const D = kmOf(w), nat = cs !== 'any';
+  // Climb that can't be real (more than 400 m a km, over 150 m) is a watch reporting altitude, not ascent: ignore it.
+  const badClimb = implausibleClimb(w), H = badClimb ? 0 : n(w.up), dn = badClimb ? 0 : n(w.dn);
   if (nat && !(cs === w.sport || (cs === 'walk' && w.sport === 'steps'))) return { v: 0, no: 1 };
   if (c.metric === 'vert') {
     const a = H * (nat ? 1 : s.c), b = R.down ? dn * s.d : 0, f = R.flat ? D * s.f : 0;
@@ -89,7 +99,7 @@ function weekRows({ entries, members, challenge, rules, hc, from, to }) {
     return {
       uid: m.uid, name: m.name,
       credit: k * raw,
-      climb: W.reduce((x, w) => x + n(w.up), 0),
+      climb: W.reduce((x, w) => x + (implausibleClimb(w) ? 0 : n(w.up)), 0),
       km: W.reduce((x, w) => x + kmOf(w), 0),
       min: W.reduce((x, w) => x + n(w.min), 0),
       days: new Set(W.map((w) => w.startAt.toISOString().slice(0, 10))).size,
@@ -186,7 +196,7 @@ function raceRows({ entries, members, challenge, rules, hc, now }) {
     return {
       id: m.uid, name: m.name,
       credit: k * W.reduce((x, w) => x + sc(w), 0),
-      climb: W.reduce((x, w) => x + n(w.up), 0),
+      climb: W.reduce((x, w) => x + (implausibleClimb(w) ? 0 : n(w.up)), 0),
       days: new Set(W.map((w) => dayKey(w.startAt))).size,
       workouts: W.length, workouts7: last.length,
       longest: Math.max(0, ...W.map((w) => n(w.min))),
@@ -216,4 +226,5 @@ function liveAward(rows, prev, now) {
 }
 
 const SPORTS = Object.keys(SP);
-module.exports = { SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds, raceRows, liveAward, JORDER };
+module.exports = {
+  implausibleClimb, SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds, raceRows, liveAward, JORDER };

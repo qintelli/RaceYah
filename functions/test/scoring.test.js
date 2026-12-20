@@ -136,3 +136,15 @@ test('organiser can set the sports in the race rules', () => {
   assert.strictEqual(S.cleanRules({ sport: 'run' }).sport, 'run');
   assert.strictEqual(S.cleanRules({ sport: 'steps' }).sport, undefined);
 });
+
+test('altitude reported as climb is ignored', () => {
+  const c = { metric: 'dist', target: 100, sport: 'any' };
+  const bogus = { sport: 'run', km: 1.5, up: 1887, dn: 1887 };
+  assert.ok(S.implausibleClimb(bogus));
+  assert.strictEqual(S.score(bogus, c, {}), 1.5 * 1.2); // distance only
+  const hill = { sport: 'run', km: 10, up: 600, dn: 600 };
+  assert.ok(!S.implausibleClimb(hill));
+  assert.ok(S.score(hill, c, {}) > 12);
+  const vk = { sport: 'walk', km: 3, up: 1000, dn: 0 }; // a vertical kilometre race
+  assert.ok(!S.implausibleClimb(vk));
+});

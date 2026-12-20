@@ -352,28 +352,33 @@ exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
     added++;
   });
 
-  // Daily steps: a day's total grows through the day, so replace that day's document when it changes.
-  const stateRef = db.doc(`users/${uid}/private/hcsteps`);
-  const state = (await stateRef.get()).data() || {};
-  const days = (Array.isArray(body.days) ? body.days : []).slice(0, 40)
-    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.day) && okTime(+d.startAt) && num(d.steps, 150000) > 0);
-  let updatedDays = 0;
-  for (const d of days) {
-    const steps = Math.round(num(d.steps, 150000)), prev = state[d.day];
-    if (prev && Math.abs(prev.steps - steps) < 100) continue;
-    if (prev && prev.doc) batch.delete(db.doc(`workouts/${prev.doc}`));
-    const docId = `hcs_${sha(uid + ':' + d.day).slice(0, 24)}_${now.toString(36)}`;
-    batch.set(db.doc(`workouts/${docId}`), {
-      uid, sport: 'steps', km: 0, steps, up: 0, dn: 0, min: 0,
-      startAt: Timestamp.fromMillis(+d.startAt), source: 'Health Connect', manual: false, createdAt: Timestamp.now(),
-    });
-    state[d.day] = { steps, doc: docId };
-    updatedDays++;
-  }
-  const keep = Object.keys(state).sort().slice(-45);
-  batch.set(stateRef, Object.fromEntries(keep.map((k) => [k, state[k]])));
   batch.set(db.doc(`users/${uid}/private/sync`), { phone: { lastSync: Timestamp.now(), added: FieldValue.increment(added), label: tok.data().label } }, { merge: true });
   await batch.commit();
+
+  // Daily steps: a day's total grows through the day, so replace that day's document when it changes.
+  // Done in a transaction so two syncs arriving together can't both save the same day.
+  const stateRef = db.doc(`users/${uid}/private/hcsteps`);
+  const days = (Array.isArray(body.days) ? body.days : []).slice(0, 40)
+    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.day) && okTime(+d.startAt) && num(d.steps, 150000) > 0);
+  const updatedDays = await db.runTransaction(async (tx) => {
+    const state = (await tx.get(stateRef)).data() || {};
+    let changed = 0;
+    for (const d of days) {
+      const steps = Math.round(num(d.steps, 150000)), prev = state[d.day];
+      if (prev && Math.abs(prev.steps - steps) < 100) continue;
+      if (prev && prev.doc) tx.delete(db.doc(`workouts/${prev.doc}`));
+      const docId = `hcs_${sha(uid + ':' + d.day).slice(0, 24)}_${Date.now().toString(36)}${changed}`;
+      tx.set(db.doc(`workouts/${docId}`), {
+        uid, sport: 'steps', km: 0, steps, up: 0, dn: 0, min: 0,
+        startAt: Timestamp.fromMillis(+d.startAt), source: 'Health Connect', manual: false, createdAt: Timestamp.now(),
+      });
+      state[d.day] = { steps, doc: docId };
+      changed++;
+    }
+    const keep = Object.keys(state).sort().slice(-45);
+    tx.set(stateRef, Object.fromEntries(keep.map((k) => [k, state[k]])));
+    return changed;
+  });
   res.json({ added, updatedDays });
 });
 
