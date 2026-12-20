@@ -212,7 +212,8 @@ exports.onProfileUpdated = onDocumentUpdated('users/{uid}', async (event) => {
 
 // ---------- Weekly jerseys: awarded at 23:59 every Sunday, Johannesburg time ----------
 
-exports.weeklyJerseys = onSchedule({ schedule: '59 23 * * 0', timeZone: TZ }, async () => {
+// Cloud Scheduler is not offered in africa-south1, so this one job runs from Belgium; it still reads the Johannesburg database.
+exports.weeklyJerseys = onSchedule({ schedule: '59 23 * * 0', timeZone: TZ, region: 'europe-west1' }, async () => {
   const { from, to, id } = S.weekBounds(new Date());
   const since = Timestamp.fromDate(new Date(from.getTime() - 21 * 864e5));
   const races = await db.collection('races').where('status', 'in', ['open', 'live']).get();
