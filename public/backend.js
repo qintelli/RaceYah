@@ -214,6 +214,7 @@ onAuthStateChanged(auth, async (u) => {
     return;
   }
   A.setUser({ ...snap.data(), method: 'google', email: u.email || '' });
+  if (snap.data().termsV !== A.TERMS_V) { A.OB.gate = true; A.obOpen('terms'); return; }
   A.obClose();
   afterSignIn();
 });
@@ -234,15 +235,26 @@ A.backend = {
     }
   },
 
-  async finish({ name, country, photo, pick }) {
+  async finish({ name, country, photo, pick, terms }) {
     if (!uid) { A.toast('Sign in with Google first'); A.obOpen('welcome'); return; }
+    if (terms !== A.TERMS_V) { A.toast('Please accept the terms first'); A.obOpen('terms'); return; }
     try {
-      await setDoc(doc(db, 'users', uid), { name, country, photo: photo || '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await setDoc(doc(db, 'users', uid), { name, country, photo: photo || '', termsV: terms, termsAt: serverTimestamp(), dataConsent: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     } catch (e) { A.toast('Could not save your profile: ' + friendly(e)); return; }
     A.setUser({ name, country, photo, method: 'google', email: auth.currentUser?.email || '' });
     A.obClose();
     A.toast('Welcome, ' + name.split(' ')[0] + '!');
     afterSignIn({ pick });
+  },
+
+  // Someone who signed up before the current terms accepts them.
+  async acceptTerms(v) {
+    try { await updateDoc(doc(db, 'users', uid), { termsV: v, termsAt: serverTimestamp(), dataConsent: true, updatedAt: serverTimestamp() }); }
+    catch (e) { A.OB.gate = true; A.toast('Could not save that: ' + friendly(e)); return; }
+    A.setUser({ ...A.getSt().user, termsV: v });
+    A.obClose();
+    A.toast('Thanks. Race on!');
+    afterSignIn();
   },
 
   async saveProfile({ name, country, photo }) {

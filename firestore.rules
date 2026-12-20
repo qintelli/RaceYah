@@ -16,7 +16,9 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'photo', 'country', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'country', 'createdAt', 'updatedAt', 'termsV', 'termsAt', 'dataConsent'])
+        && (!('termsV' in request.resource.data) || (request.resource.data.termsV is string && request.resource.data.termsV.size() <= 20))
+        && (!('dataConsent' in request.resource.data) || request.resource.data.dataConsent is bool)
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
         && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000))
