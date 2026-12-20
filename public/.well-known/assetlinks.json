@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.raceyah.sync",
+    "sha256_cert_fingerprints": ["F4:4B:A7:09:0D:28:C9:45:A9:33:81:1D:CE:E2:14:F6:D7:25:CF:96:82:87:CB:1B:57:ED:C7:BF:C0:04:FA:DB"]
+  }
+}]

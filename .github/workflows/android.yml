@@ -1,4 +1,4 @@
-name: Android app (Race Yah Sync)
+name: Android app (Race Yah)
 
 on:
   push:
@@ -27,18 +27,18 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon assembleRelease
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk RaceYahSync.apk
+        run: cp app/build/outputs/apk/release/app-release.apk RaceYah.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: RaceYahSync
-          path: android/RaceYahSync.apk
+          name: RaceYah
+          path: android/RaceYah.apk
       - name: Publish as the latest release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sync-v${{ github.run_number }}
-          name: Race Yah Sync ${{ github.run_number }}
+          tag_name: app-v${{ github.run_number }}
+          name: Race Yah for Android ${{ github.run_number }}
           make_latest: true
-          files: android/RaceYahSync.apk
+          files: android/RaceYah.apk
           body: |
-            Android app that sends your workouts and steps from Health Connect to Race Yah automatically.
-            Install: open this page on your Android phone, tap RaceYahSync.apk, allow installs from your browser, then open the app.
+            The Race Yah app: your races full screen, with workouts and steps synced from Health Connect (Garmin, Samsung Health and more) in the background.
+            Install: open this page on your Android phone, tap RaceYah.apk, allow installs from your browser, then open Race Yah. It updates over the earlier Race Yah Sync app.

@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
-/** One screen: link the account, allow Health Connect, then syncing runs by itself. */
+/** Phone sync settings: link the account, allow Health Connect, then syncing runs by itself. */
 class MainActivity : ComponentActivity() {
     private val blue = Color.parseColor("#1C37E6")
     private val orange = Color.parseColor("#FF5B2E")
@@ -30,12 +30,15 @@ class MainActivity : ComponentActivity() {
     private lateinit var hcState: TextView
     private lateinit var syncState: TextView
     private lateinit var permLauncher: ActivityResultLauncher<Set<String>>
+    private var fromLink = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         permLauncher = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
             if (granted.containsAll(Syncer.REQUIRED)) {
                 SyncWorker.schedule(this)
+                SyncWorker.now(this)
+                if (fromLink) { openRaceYah(); return@registerForActivityResult }
                 syncNow()
             }
             refresh()
@@ -66,7 +69,14 @@ class MainActivity : ComponentActivity() {
             if (!t.isNullOrBlank() && t.length >= 20) {
                 Syncer.prefs(this).edit().putString("token", t).remove("lastSync").apply()
                 Toast.makeText(this, "Linked to your Race Yah account", Toast.LENGTH_LONG).show()
+                fromLink = true
                 refresh()
+                // Straight on to Health Connect, then back to the race.
+                lifecycleScope.launch {
+                    val ok = HealthConnectClient.getSdkStatus(this@MainActivity) == HealthConnectClient.SDK_AVAILABLE &&
+                        HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions().containsAll(Syncer.REQUIRED)
+                    if (ok) { SyncWorker.schedule(this@MainActivity); SyncWorker.now(this@MainActivity); openRaceYah() } else allowHealthConnect()
+                }
             }
         }
     }
@@ -113,6 +123,12 @@ class MainActivity : ComponentActivity() {
         permLauncher.launch(Syncer.REQUIRED + Syncer.BACKGROUND)
     }
 
+    /** Back to the app itself, optionally at a screen. */
+    private fun openRaceYah(screen: String = "home") {
+        startActivity(Intent(this, AppLauncher::class.java).setData(Uri.parse(Syncer.WEB_URL + "#" + screen)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+
     private fun open(url: String, fallback: String? = null) {
         try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         catch (e: Exception) { if (fallback != null) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallback))) }
@@ -129,7 +145,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(blue)
         }
         col.addView(TextView(this).apply {
-            text = "RACE YAH\nSYNC"
+            text = "PHONE\nSYNC"
             setTextColor(Color.WHITE)
             textSize = 40f
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
@@ -139,15 +155,15 @@ class MainActivity : ComponentActivity() {
 
         linkState = note("", 16f, 1f)
         col.addView(step("1", "Link your Race Yah account", linkState, "Link account") {
-            open(Syncer.WEB_URL + "#link-device")
+            openRaceYah("link-device")
         })
         hcState = note("", 16f, 1f)
         col.addView(step("2", "Allow Health Connect", hcState, "Allow access") { allowHealthConnect() })
         syncState = note("", 16f, 1f)
         col.addView(step("3", "Sync", syncState, "Sync now") { syncNow() })
 
-        col.addView(button("Open Race Yah", Color.WHITE, blue) { open(Syncer.WEB_URL) }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(18) })
-        col.addView(note("Privacy: Race Yah Sync reads exercise sessions, distance, steps and elevation from Health Connect, only to score your races. It sends them to your Race Yah account and nowhere else, and never writes to Health Connect. Unlink by clearing this app's data.", 13f, 0.75f))
+        col.addView(button("Back to Race Yah", Color.WHITE, blue) { openRaceYah() }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(18) })
+        col.addView(note("Privacy: Race Yah reads exercise sessions, distance, steps and elevation from Health Connect, only to score your races. It sends them to your Race Yah account and nowhere else, and never writes to Health Connect. Unlink by clearing this app's data.", 13f, 0.75f))
         return ScrollView(this).apply { setBackgroundColor(blue); addView(col) }
     }
 

@@ -5,7 +5,8 @@ Race your mates up Everest, across the Atlantic or the length of Africa. Pick an
 The app runs in two modes:
 
 - **Demo mode** (no Firebase config): sample mates and workouts, everything stays in the browser.
-- **Phone auto-sync:** the Race Yah Sync Android app (`android/`) reads Health Connect (Garmin, Samsung Health, Coros and more) and posts new workouts and daily steps every hour.
+- **Android app** (`android/`): one app. Race Yah opens full screen as a Trusted Web Activity (verified by `public/.well-known/assetlinks.json`, so Google sign-in works), and the built-in sync reads Health Connect (Garmin, Samsung Health, Coros and more) and posts new workouts and daily steps every hour. Download: https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk
+- **Screens:** Home dashboard, Race (map and full board), Badges, Log, and More (challenges, rules and sharing, postcards, phone sync, scoring, sources), switched from a bottom menu.
 - **Live mode** (Firebase config filled in): Google sign-in, real races with invite links, workouts saved to Firestore, and scoring and live badges run on Cloud Functions.
 
 ## Features
