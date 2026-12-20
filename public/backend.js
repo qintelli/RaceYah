@@ -111,6 +111,39 @@ function watchRace(id) {
   call('suggestHandicaps', { raceId: id }).then((d) => { sugRaw = d; rebuild(); }).catch(() => {});
 }
 
+// ---------- Phone sync (Race Yah Sync Android app) ----------
+const $id = (i) => document.getElementById(i);
+let linking = false;
+async function linkPhone() {
+  if (!uid) { A.toast('Sign in first'); A.obOpen('welcome'); return; }
+  if (linking) return;
+  linking = true;
+  try {
+    const { token } = await call('createSyncToken', { label: 'Android phone' });
+    const url = 'raceyah://link?t=' + encodeURIComponent(token);
+    const btn = $id('phoneLink');
+    btn.outerHTML = '<a class="pb alt" id="phoneLink" href="' + url + '">Open Race Yah Sync to finish</a>';
+    $id('phoneState').textContent = 'Tap Open Race Yah Sync on the phone where the app is installed. The link only works on that phone.';
+    if (/Android/i.test(navigator.userAgent)) location.href = url;
+  } catch (e) { A.toast('Could not link: ' + friendly(e)); }
+  linking = false;
+  if (location.hash === '#link-device') history.replaceState(null, '', location.pathname + '#log');
+}
+function watchPhone() {
+  const card = $id('phoneCard');
+  if (!card) return;
+  card.hidden = false;
+  $id('phoneLink').onclick = linkPhone;
+  unsubUser.push(onSnapshot(doc(db, 'users', uid, 'private', 'sync'), (s) => {
+    const ph = s.exists() && s.data().phone;
+    if (!ph || !ph.lastSync || linking) return;
+    const mins = Math.round((Date.now() - ph.lastSync.toMillis()) / 60000);
+    const ago = mins < 2 ? 'just now' : mins < 90 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago';
+    $id('phoneState').textContent = '\u2713 Phone linked. Last sync ' + ago + ' \u00b7 ' + (ph.added || 0) + ' workouts sent so far.';
+  }, () => {}));
+  if (location.hash === '#link-device') linkPhone();
+}
+
 // ---------- After sign-in: races, invites, own workouts ----------
 
 async function afterSignIn(opts = {}) {
@@ -127,6 +160,7 @@ async function afterSignIn(opts = {}) {
     } catch (e) { A.toast(friendly(e)); }
     joining = false;
   }
+  watchPhone();
   unsubUser.push(onSnapshot(
     query(collection(db, 'races'), where('memberUids', 'array-contains', uid), orderBy('createdAt', 'desc')),
     async (s) => {
@@ -245,4 +279,4 @@ A.backend = {
 };
 
 $('raceSel').addEventListener('change', (e) => watchRace(e.target.value));
-window.addEventListener('hashchange', () => { if (uid && inviteCode()) afterSignIn(); });
+window.addEventListener('hashchange', () => { if (uid && inviteCode()) afterSignIn(); else if (uid && location.hash === '#link-device') linkPhone(); });

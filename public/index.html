@@ -255,6 +255,10 @@ header{background:var(--blue);color:#fff}
 .sc b i.on{background:#1fa855}.sc b i.warn{background:#ff9f1a}
 .sc span{font-size:13px;color:var(--mute)}
 .sc button{min-height:40px;background:var(--card);border:2px solid var(--line);font-size:14px}
+.phone{background:var(--blue,#1c37e6);color:#fff;border-radius:18px;padding:16px 18px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.phone b{display:block;font-size:17px;margin-bottom:4px}.phone span{font-size:14px;opacity:.9}.phone>div:first-child{flex:1 1 260px}
+.phone .pbtn{display:flex;gap:8px;flex-wrap:wrap}.phone .pb{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;background:#ff5b2e;color:#fff;font-weight:700;text-decoration:none;border:0;font-size:15px}
+.phone .pb.alt{background:#fff;color:#1c37e6}
 .prev{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px}
 .prev .big{font:clamp(44px,8vw,64px) Anton,sans-serif;line-height:1}
 .prev .ln{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(128,128,160,.3)}
@@ -264,6 +268,12 @@ header{background:var(--blue);color:#fff}
  <div class="w">
   <h2>Log a workout</h2>
   <p class="lead">Sync from your watch or app, or enter it by hand. The score updates as you type. Every source shows when it last synced, and reconnecting fills in any days it missed.</p>
+  <div class="phone" id="phoneCard" hidden>
+   <div><b>Auto-sync from your phone</b>
+   <span id="phoneState">Garmin, Samsung Health, Coros and others share workouts with Health Connect on Android. The Race Yah Sync app sends them here every hour, no uploading.</span></div>
+   <div class="pbtn"><a class="pb" id="phoneGet" href="https://github.com/qintelli/RaceYah/releases/latest/download/RaceYahSync.apk">Get the Android app</a>
+   <button type="button" class="pb alt" id="phoneLink">Link this phone</button></div>
+  </div>
   <div class="src" id="srcs"></div>
   <div class="logwrap">
    <form class="f" id="logForm">

@@ -230,6 +230,75 @@ async function updateJerseys(raceRef) {
   if (changes.length) logger.info('Jerseys changed hands', { race: raceRef.id, changes });
 }
 
+// ---------- Phone sync (Race Yah Sync app reading Health Connect) ----------
+// The web app, signed in with Google, mints a long-lived device token; the phone app keeps it and
+// posts new workouts and daily step totals in the background. Only a hash of the token is stored.
+
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const HC_SOURCES = new Set(['Garmin', 'Samsung Health', 'Coros', 'Polar', 'Suunto', 'Google Fit', 'Fitbit', 'Strava', 'Health Connect', 'Wahoo', 'Zepp', 'Huawei Health', 'Honor Health']);
+
+exports.createSyncToken = onCall(async (req) => {
+  const uid = needAuth(req);
+  const token = crypto.randomBytes(32).toString('base64url');
+  await db.doc(`syncTokens/${sha(token)}`).set({ uid, createdAt: Timestamp.now(), label: String((req.data && req.data.label) || 'Android phone').slice(0, 40) });
+  return { token };
+});
+
+exports.ingestWorkouts = onRequest({ cors: false }, async (req, res) => {
+  if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
+  const token = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (token.length < 20) { res.status(401).json({ error: 'Not linked' }); return; }
+  const tok = await db.doc(`syncTokens/${sha(token)}`).get();
+  if (!tok.exists) { res.status(401).json({ error: 'This phone is not linked. Link it again from Race Yah.' }); return; }
+  const uid = tok.data().uid, now = Date.now(), day = 864e5;
+  const body = req.body || {};
+  const okTime = (t) => Number.isFinite(t) && t > now - 35 * day && t < now + 10 * 60e3;
+  const num = (v, hi) => Math.min(hi, Math.max(0, Number(v) || 0));
+
+  // Workouts: one document per Health Connect session id, never written twice.
+  const list = (Array.isArray(body.workouts) ? body.workouts : []).slice(0, 300).filter((w) =>
+    w && typeof w.id === 'string' && w.id.length <= 200 && S.SP[w.sport] && w.sport !== 'steps' && okTime(+w.startAt));
+  const refs = list.map((w) => db.doc(`workouts/hc_${sha(uid + ':' + w.id).slice(0, 32)}`));
+  const existing = refs.length ? await db.getAll(...refs) : [];
+  let added = 0;
+  const batch = db.batch();
+  list.forEach((w, i) => {
+    if (existing[i].exists) return;
+    batch.set(refs[i], {
+      uid, sport: w.sport,
+      km: num(w.km, 400), steps: Math.round(num(w.steps, 150000)),
+      up: Math.round(num(w.up, 10000)), dn: Math.round(num(w.dn, 10000)), min: Math.round(num(w.min, 1440)),
+      startAt: Timestamp.fromMillis(+w.startAt),
+      source: HC_SOURCES.has(w.source) ? w.source : 'Health Connect', manual: false, createdAt: Timestamp.now(),
+    });
+    added++;
+  });
+
+  // Daily steps: a day's total grows through the day, so replace that day's document when it changes.
+  const stateRef = db.doc(`users/${uid}/private/hcsteps`);
+  const state = (await stateRef.get()).data() || {};
+  const days = (Array.isArray(body.days) ? body.days : []).slice(0, 40)
+    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.day) && okTime(+d.startAt) && num(d.steps, 150000) > 0);
+  let updatedDays = 0;
+  for (const d of days) {
+    const steps = Math.round(num(d.steps, 150000)), prev = state[d.day];
+    if (prev && Math.abs(prev.steps - steps) < 100) continue;
+    if (prev && prev.doc) batch.delete(db.doc(`workouts/${prev.doc}`));
+    const docId = `hcs_${sha(uid + ':' + d.day).slice(0, 24)}_${now.toString(36)}`;
+    batch.set(db.doc(`workouts/${docId}`), {
+      uid, sport: 'steps', km: 0, steps, up: 0, dn: 0, min: 0,
+      startAt: Timestamp.fromMillis(+d.startAt), source: 'Health Connect', manual: false, createdAt: Timestamp.now(),
+    });
+    state[d.day] = { steps, doc: docId };
+    updatedDays++;
+  }
+  const keep = Object.keys(state).sort().slice(-45);
+  batch.set(stateRef, Object.fromEntries(keep.map((k) => [k, state[k]])));
+  batch.set(db.doc(`users/${uid}/private/sync`), { phone: { lastSync: Timestamp.now(), added: FieldValue.increment(added), label: tok.data().label } }, { merge: true });
+  await batch.commit();
+  res.json({ added, updatedDays });
+});
+
 // ---------- Garmin push webhook (stub) ----------
 // Needs approval for the Garmin Connect Developer Program, then an OAuth link that stores
 // garminLinks/{garminUserId} = { uid }. Set GARMIN_WEBHOOK_SECRET in functions/.env and in Garmin's
