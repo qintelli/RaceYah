@@ -89,7 +89,7 @@ header{background:var(--blue);color:#fff}
    <select id="raceSel" aria-label="Your races" hidden></select>
    <button class="btn" id="logJump">Log workout</button>
   </div>
-  <p class="note" style="color:#fff;opacity:.8;margin-top:10px"><span id="syncNote"></span> Sample mates and workouts for the demo. Routes and heights are approximate.</p>
+  <p class="note" style="color:#fff;opacity:.8;margin-top:10px"><span id="syncNote"></span> <span id="demoNote">Sample mates and workouts for the demo.</span> Routes and heights are approximate.</p>
  </div>
 </section>
 
@@ -630,7 +630,7 @@ const SRC=[['Garmin','Garmin Connect','ok','Live','Activity API via the Garmin C
  ['Apple Health','Apple Health','ok','Needs iOS app','HealthKit lives on the phone, so it needs the native app (or a Capacitor/React Native wrapper). Reads workouts, steps and flights climbed.'],
  ['Health Connect','Samsung Health / Health Connect','ok','Needs Android app','Samsung Health and Google Fit write to Android Health Connect; the Android app reads it with the user\u2019s permission.'],
  ['Strava','Strava','warn','Own view only','Strava\u2019s API terms only let an athlete\u2019s data be shown to that same athlete, so it can\u2019t feed mates or global boards. Prompt people to sync from the watch source instead.']];
-if(!st.sync.Garmin)st.sync.Garmin={t:Date.now()-12*60000,n:23};
+if(!LIVE_ON&&!st.sync.Garmin)st.sync.Garmin={t:Date.now()-12*60000,n:23};
 $('ints').innerHTML=SRC.map(s=>`<div class="int"><b>${s[1]}</b><span class="pill ${s[2]}">${s[3]}</span><p>${s[4]}</p></div>`).join('')+`<div class="int"><b>GPX, FIT or TCX upload</b><span class="pill ok">Phase 3</span><p>Upload a workout file from any device. Checked and de-duplicated against synced activities.</p></div><div class="int"><b>Manual entry</b><span class="pill ok">Always</span><p>For gym stairs, treadmills and rowing machines. Capped and marked unverified.</p></div>`;
 
 const IDEAS=['Swim the English Channel','Cycle the Tour de France','Climb Table Mountain 50 times','Run the Great Wall of China'];
@@ -827,7 +827,7 @@ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)navs.
 const ro=new ResizeObserver(draw);ro.observe($('prof'));
 
 Object.assign(RY,{LIVE_ON,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
-function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
+function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
 H?.ready?H.ready(start):start(H?.data);
 }
 </script>
