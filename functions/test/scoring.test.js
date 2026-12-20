@@ -119,3 +119,10 @@ test('Hot Stepper goes to the most steps, counting each step once', () => {
   const r = S.liveAward(rows, {}, 1);
   assert.strictEqual(r.next.steps.id, 'b');
 });
+
+test('open races keep their kind and end date', () => {
+  const c = S.cleanChallenge({ id: 'stack', name: 'Rack em', metric: 'dist', target: 1000, kind: 'open', pts: [{ p: 0, e: 0, l: 'Start' }, { p: 1000, e: 0, l: 'Goal' }] });
+  assert.strictEqual(c.kind, 'open');
+  assert.strictEqual(S.cleanRules({ format: 'battle', end: '2027-01-31' }).end, '2027-01-31');
+  assert.strictEqual(S.cleanRules({ end: 'soon' }).end, undefined);
+});

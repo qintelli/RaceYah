@@ -93,6 +93,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 .mlist .mi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}.mlist .mi svg{width:24px;height:24px}
 .mlist b{display:block;font-size:17px}.mlist span{font-size:13px;color:var(--mute)}.mlist i{font-style:normal;font-size:24px;color:var(--mute)}
 </style>
+<div id="chd" hidden role="dialog" aria-modal="true" aria-label="Challenge"><div class="sh" id="chdBody"></div></div>
 <div id="subBar"><div class="w"><a href="#more">‹ More</a></div></div>
 <section id="home" data-s="home" class="dash">
  <div class="w dgrid">
@@ -116,7 +117,8 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
  <div class="w">
   <h2>Pick your race</h2>
   <p class="lead" style="margin-top:6px">Choose a challenge to start. You can invite mates once it's set up, and start more races later.</p>
-  <div class="cards" id="startCards"></div>
+  <div class="flt" id="sfltG"></div><div class="flt" id="sfltC"></div>
+  <div class="grid lib" id="startCards"></div>
  </div>
 </section>
 <section id="more" data-s="more" class="sec" style="padding-top:22px">
@@ -323,6 +325,19 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 .card h3{font-size:26px}
 .card svg{width:100%;height:64px;display:block;margin:4px 0}
 .card .meta{font-size:13px;color:var(--mute)}
+.flt{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-top:6px;scrollbar-width:none}.flt::-webkit-scrollbar{display:none}
+.flt button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--ice);color:var(--ink);font-weight:700;font-size:14px}
+.flt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid.lib{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.lib .card{padding:12px 14px;gap:2px}.lib .card h3{font-size:21px;line-height:1.15}.lib .card svg{height:40px}
+.pill{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--ice);color:var(--ink)}
+.pill.Sprint{background:#d9f5e3;color:#0b5c2c}.pill.Adventure{background:#dbe8ff;color:#123a8a}.pill.Endurance{background:#ffe9c7;color:#7a4300}.pill.Epic{background:#ffd9d2;color:#8a1c06}.pill.Legendary{background:#e9dcff;color:#3f1a8a}.pill.Open{background:#222;color:#fff}
+#chd{position:fixed;inset:0;z-index:60;background:rgba(5,8,23,.55);display:flex;align-items:flex-end;justify-content:center}#chd[hidden]{display:none}
+#chd .sh{background:var(--bg);color:var(--ink);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#chd h2{font-size:clamp(30px,8vw,42px);line-height:1.05}#chd .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#chd .kv div{background:var(--ice);border-radius:14px;padding:10px 12px}#chd .kv b{display:block;font:22px Anton,sans-serif}#chd .kv span{font-size:12px;color:var(--mute)}
+#chd ol{margin:6px 0 0;padding-left:20px;columns:2;font-size:14px;line-height:1.6}#chd svg.mp{width:100%;height:80px;display:block;margin:8px 0;border-radius:10px}
+#chd .acts{display:flex;gap:10px;margin-top:16px;position:sticky;bottom:0;background:var(--bg);padding-top:8px}#chd .acts .btn{flex:1}
 .ai{background:var(--blue);color:#fff;border-radius:18px;padding:20px;margin-top:18px}
 .ai h3{font-size:30px}
 .ai form{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -333,9 +348,10 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
 </style>
 <section class="sec" id="challenges" data-s="challenges">
  <div class="w">
-  <h2>Pick a challenge</h2>
-  <p class="lead">Every challenge has a real-world route with its own relief map. Tap one to make it your group's race.</p>
-  <div class="grid" id="cards"></div>
+  <h2>Challenges</h2>
+  <p class="lead">Famous races, trails and journeys on their real routes. Tap one to see it, then start it with your mates.</p>
+  <div class="flt" id="fltG"></div><div class="flt" id="fltC"></div>
+  <div class="grid lib" id="cards"></div>
   <div class="ai">
    <h3>Dream one up</h3>
    <p style="margin:4px 0 0;opacity:.85">Describe any epic and AI builds the route, target, metric and elevation profile.</p>
@@ -494,6 +510,7 @@ nav.bot a.on{color:var(--hot)}
 <div id="toast" role="status"></div>
 
 <script src="firebase-config.js"></script>
+<script src="library.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -514,7 +531,7 @@ const BASE=[
   pts:[[0,0,'Indian Ocean',[39.105,-5.068]],[.25,890,'Moshi',[37.34,-3.35]],[.36,1860,'Marangu Gate',[37.527,-3.245]],[.5,2720,'Mandara Hut',[37.529,-3.204]],[.65,3720,'Horombo Hut',[37.478,-3.120]],[.8,4700,'Kibo Hut',[37.389,-3.086]],[.92,5685,"Gilman's Point",[37.370,-3.070]],[1,5895,'Uhuru Peak',[37.3533,-3.0758]]]},
  {id:'atlantic',name:'Row the Atlantic',tag:'La Gomera to Antigua. 4,800 km of open ocean above the Mid-Atlantic Ridge.',metric:'dist',target:4800,sport:'any',kind:'ocean',
   pts:[[0,0,'La Gomera',[-17.105,28.09]],[250,-3600,'',[-18.9,26.6]],[900,-5000,'Canary Basin',[-23.4,23.6]],[1800,-4300,'',[-31.2,20.6]],[2500,-2300,'Mid-Atlantic Ridge',[-37.6,19.0]],[3100,-4600,'',[-43.4,18.0]],[4000,-5700,'Nares Plain',[-51.8,17.3]],[4650,-1500,'',[-58.2,17.05]],[4800,0,'Antigua',[-61.762,17.006]]]},
- {id:'africa',name:'Walk the length of Africa',tag:'Cape Town to Cairo, over the highveld, the Rift and down the Nile.',metric:'dist',target:10500,sport:'any',kind:'land',
+ {id:'africa',name:'Cape to Cairo',tag:'Cape Town to Cairo, over the highveld, the Rift and down the Nile.',metric:'dist',target:10500,sport:'any',kind:'land',
   pts:[[0,0,'Cape Town',[18.42,-33.92]],[460,850,'Beaufort West',[22.58,-32.35]],[1400,1753,'Johannesburg',[28.05,-26.2]],[2500,1490,'Harare',[31.05,-17.83]],[3000,1279,'Lusaka',[28.28,-15.42]],[5300,1795,'Nairobi',[36.82,-1.29]],[6900,2355,'Addis Ababa',[38.75,9.03]],[8500,381,'Khartoum',[32.53,15.5]],[9600,194,'Aswan',[32.9,24.09]],[10500,23,'Cairo',[31.24,30.04]]]},
  {id:'world',name:'Race around the world',tag:'One lap of the equator: jungle, rift valleys, oceans and the Andes.',metric:'dist',target:40075,sport:'any',kind:'land',
   pts:[[9.45,0,'Libreville'],[20,500,'Congo Basin'],[36.5,1900,'Great Rift'],[43,0,'Indian Ocean'],[101,900,'Sumatra'],[113,600,'Borneo'],[130,0,'Pacific'],[200,0,''],[260,0,''],[281.5,2850,'Quito'],[282.5,3800,'Andes'],[290,120,'Amazon'],[309,0,'Macap\u00e1'],[330,0,'Atlantic'],[369.45,0,'Libreville']].map((p,i,a)=>[i===a.length-1?40075:Math.round((p[0]-9.45)*111.32),p[1],p[2],[((p[0]+180)%360)-180,0]])},
@@ -550,12 +567,22 @@ const VIA={
 // Expand checkpoints into the full path. x along the path is spread by real distance between checkpoints.
 const _rc=new Map();
 function hav(a,b){const R=Math.PI/180,dl=(b[1]-a[1])*R,dn=(b[0]-a[0])*R,s=Math.sin(dl/2)**2+Math.cos(a[1]*R)*Math.cos(b[1]*R)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(s)))}
-function route(c){const B=BASE.find(b=>b.id===(c.baseId||c.id)),pts=B&&B.pts.length===c.pts.length?B.pts:c.pts,V=B?VIA[B.id]:null,key=(B?B.id:c.id)+':'+pts.length+':'+c.metric;
+function route(c){const B=BASE.find(b=>b.id===(c.baseId||c.id)),pts=B&&B.pts.length===c.pts.length?B.pts:c.pts,V=B?(B.via||VIA[B.id]):null,key=(B?B.id:c.id)+':'+pts.length+':'+c.metric;
  if(_rc.has(key))return _rc.get(key);const X=p=>c.metric==='vert'?p[0]:p[0]/c.target,out=[];
  pts.forEach((b,i)=>{if(i&&V&&V[i]&&b[3]&&pts[i-1][3]){const a=pts[i-1],ch=[a[3],...V[i],b[3]],d=[0];for(let j=1;j<ch.length;j++)d.push(d[j-1]+hav(ch[j-1],ch[j]));
   for(let j=1;j<ch.length-1;j++){const t=d[j]/(d[d.length-1]||1);out.push([X(a)+t*(X(b)-X(a)),ch[j][2]!=null&&c.metric!=='vert'?ch[j][2]:a[1]+t*(b[1]-a[1]),'',[ch[j][0],ch[j][1]]])}}
   out.push([X(b),b[1],b[2],b[3]])});_rc.set(key,out);return out}
 
+Object.assign(BASE[0],{group:'classic',country:'India, Nepal',gain:8849,cat:'Epic'});Object.assign(BASE[1],{group:'classic',country:'Tanzania',gain:5895,cat:'Endurance'});
+Object.assign(BASE[2],{group:'journey',country:'Atlantic Ocean',gain:0});Object.assign(BASE[3],{group:'classic',country:'10 countries',gain:13000});
+Object.assign(BASE[4],{group:'classic',country:'Equator',gain:0});Object.assign(BASE[5],{group:'run',country:'South Africa',gain:1800});
+BASE.push(...(window.RY_LIB||[]));
+// Categories by total distance, with a typical completion period.
+const CATS=[['Sprint',50,'A few days'],['Adventure',150,'1\u20133 weeks'],['Endurance',500,'1\u20132 months'],['Epic',1500,'2\u20136 months'],['Legendary',1e9,'6\u201312+ months']];
+const GROUPS=[['all','All'],['run','Running'],['hike','Walks and hikes'],['cycle','Cycling'],['journey','Journeys'],['classic','Epic quests']];
+const catOf=c=>c.cat||(c.metric==='vert'?'Epic':(CATS.find(x=>c.target<=x[1])||CATS[4])[0]);
+const durOf=c=>c.kind==='open'?'You pick the end date':((CATS.find(x=>x[0]===catOf(c))||[])[2]||'');
+const OPEN=c=>c&&c.kind==='open';
 const MATES=[
  {id:'me',n:'You',col:'#ff5b2e',mix:['run','run','cycle','walk']},
  {id:'th',n:'Thabo M',col:'#00b39b',mix:['run','run','run','walk']},
@@ -581,7 +608,11 @@ function gen(m,seed){const r=rng(seed),out=[];const R=(a,b)=>a+r()*(b-a);
 MATES.forEach((m,i)=>m.w=gen(m,i*977+31));
 
 function kmOf(w){return w.sport==='steps'?w.steps/1300:w.km}
-function rules(c){return{...DEF,...(st.rules[c.id]||{})}}
+function rules(c){const r={...DEF,...(st.rules[c.id]||{})};if(OPEN(c))r.format='battle';return r}
+// End date for a battle or open race: the organiser's pick, else six weeks out (four for an open race).
+function endOf(c){const r=rules(c);if(r.end&&/^\d{4}-\d{2}-\d{2}$/.test(r.end))return new Date(r.end+'T23:59:59');const d=new Date();d.setDate(d.getDate()+(OPEN(c)?28:42));return d}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const daysLeft=c=>Math.max(0,Math.ceil((endOf(c)-Date.now())/864e5));
 function parts(w,c){const s=SP[w.sport],D=kmOf(w),H=w.up||0,dn=w.dn||0,nat=c.sport!=='any',R=rules(c);
  if(nat&&!(c.sport===w.sport||(c.sport==='walk'&&w.sport==='steps')))return{v:0,no:1};
  if(c.metric==='vert'){const a=H*(nat?1:s.c),b=R.down?dn*s.d:0,f=R.flat?D*s.f:0;let v=a+b+f;if(w.manual)v=Math.min(v,3000);return{v,a,b,f,s,D,H,dn,nat,R}}
@@ -596,7 +627,7 @@ const RY={live:null,liveCh:null,backend:null};window.RYapp=RY;
 const H=window.claude?.hot;
 function save(){try{localStorage.setItem('peakrace1',JSON.stringify(st))}catch(e){}}
 H?.snapshot?.(()=>st);
-const all=()=>BASE.concat(st.custom,RY.liveCh?[RY.liveCh]:[]);
+const all=()=>BASE.concat(st.custom,RY.liveCh?[{...(BASE.find(b=>b.id===RY.liveCh.baseId)||{}),...RY.liveCh,kind:(BASE.find(b=>b.id===RY.liveCh.baseId)||RY.liveCh).kind}]:[]);
 const ch=()=>all().find(c=>c.id===st.cur)||BASE[0];
 const unit=c=>c.metric==='vert'?'m':'km';
 function myW(){return MATES[0].w.concat(RY.live?[]:st.logs)}
@@ -612,7 +643,7 @@ function suggest(c){if(c.live&&RY.live&&RY.live.sug)return RY.live.sug;const B=b
  B.forEach(x=>f[x.id]=x.b>0&&med>0?Math.round(Math.min(1.8,Math.max(.6,med/x.b))*20)/20:1);return{B,f}}
 function totals(c,raw){const h=!raw&&hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=dedupe(i?m.w:myW()),k=h?(h[m.id]||1):1;
  return{...m,k,v:k*W.reduce((a,w)=>a+score(w,c),0),rate:k*W.filter(w=>w.ago<14).reduce((a,w)=>a+score(w,c),0)/14}})}
-function eta(m,c){if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No recent activity';const d=new Date();d.setDate(d.getDate()+Math.ceil((c.target-m.v)/m.rate));return'Est. finish '+d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}
+function eta(m,c){if(OPEN(c))return daysLeft(c)+' days left';if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No recent activity';const d=new Date();d.setDate(d.getDate()+Math.ceil((c.target-m.v)/m.rate));return'Est. finish '+d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}
 const fv=(c,v)=>c.metric==='vert'?fmt(v):(v<1000?v.toFixed(1):fmt(v));
 
 // profile geometry: normalised x 0..1
@@ -647,7 +678,7 @@ function mini(c){const P=norm(c),oc=c.kind==='ocean',W=260,Ht=64;let lo=Math.min
 function hero(){const c=ch(),u=unit(c),t=totals(c),me=t[0],sorted=[...t].sort((a,b)=>b.v-a.v),rank=sorted.findIndex(x=>x.id==='me')+1,team=t.reduce((a,x)=>a+x.v,0);
  $('cName').textContent=c.name;$('cTag').textContent=c.tag;
  const v=st.mode==='team'?team:me.v,P=norm(c),x=xOf(c,P,v),here=[...P].filter(p=>p[2]&&p[0]<=x+1e-9).pop();
- const s=[[fmt(Math.min(v,c.target))+' '+u,st.mode==='team'?'Team total':'Your '+(c.metric==='vert'?'vertical':'credited km')+(hcOn(c)?' (×'+me.k+' handicap)':'')],[Math.min(100,v/c.target*100).toFixed(1)+'%','of '+fmt(c.target)+' '+u],[here?esc(here[2]):'Start','Last checkpoint']];
+ const s=OPEN(c)?[[fmt(v)+' km',st.mode==='team'?'Team total':'Your credited km'],[daysLeft(c)+' days','Left, ends '+endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})]]:[[fmt(Math.min(v,c.target))+' '+u,st.mode==='team'?'Team total':'Your '+(c.metric==='vert'?'vertical':'credited km')+(hcOn(c)?' (×'+me.k+' handicap)':'')],[Math.min(100,v/c.target*100).toFixed(1)+'%','of '+fmt(c.target)+' '+u],[here?esc(here[2]):'Start','Last checkpoint']];
  if(st.mode==='race')s.push([rank+' of '+t.length,sorted[0].id==='me'?'Leading':'Gap '+fmt(sorted[0].v-me.v)+' '+u]);
  $('stats').innerHTML=s.map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
  $('sportSel').innerHTML=[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${c.sport===k?'selected':''}>${n}</option>`).join('');
@@ -659,13 +690,14 @@ function board(){const c=ch(),u=unit(c);let rows;
  else{rows=GLOBAL.map((g,i)=>({n:g[0],sub:g[1],v:g[2]*c.target*(c.metric==='vert'?1:.06),col:['#1c37e6','#00b39b','#8a5cff','#ffb800'][i%4]}));rows.push({...totals(c,1)[0],sub:st.user?.country&&st.user.country!=='XX'?st.user.country:''});$('lbNote').textContent='Global: everyone on this challenge, sample data. Past 100% you keep climbing for the season ranking.'}
  rows.sort((a,b)=>b.v-a.v);const mx=Math.max(c.target,...rows.map(r=>r.v));
  rows.forEach((r,i)=>r.gap=st.lb!=='group'?'':(hcOn(c)?'×'+st.hc[c.id].f[r.id]+' · ':'')+(i?fv(c,rows[i-1].v-r.v)+' '+u+' behind '+rows[i-1].n.split(' ')[0]+' · ':'Leading · ')+eta(r,c));
- const JH=st.lb==='group'?holders(c):{};$('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.id?tags(r.id,JH):''} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${Math.min(100,r.v/c.target*100).toFixed(0)}%</small></div></div>`).join('');
+ const JH=st.lb==='group'?holders(c):{};$('lb').innerHTML=rows.map((r,i)=>`<div class="row ${r.id==='me'?'me':''}"><span class="rk">${i+1}</span><span class="av" style="background:${r.col}">${r.id==='me'&&st.user?.photo?`<img src="${esc(st.user.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:esc(r.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><div class="nm">${esc(r.n)} ${r.id?tags(r.id,JH):''} ${r.sub?`<small>${esc(r.sub)}</small>`:''}</div>${r.gap?`<div class="note">${esc(r.gap)}</div>`:''}<div class="bar"><i style="width:${Math.min(100,r.v/mx*100)}%;background:${r.col}"></i></div></div><div class="val">${fv(c,r.v)} ${u}<small>${OPEN(c)?'':Math.min(100,r.v/c.target*100).toFixed(0)+'%'}</small></div></div>`).join('');
  document.querySelectorAll('#lbSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lb))}
 
-function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=new Date();end.setDate(end.getDate()+42);
+function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=endOf(c),lock=RY.live&&!RY.live.owner?'disabled':'';
  const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''} ${RY.live&&!RY.live.owner?'disabled':''}>${l}</label>`;
  $('ruleVer').textContent='Rules v1 · freeze when the race starts. Changing them after that means a new race.';
- $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${RY.live&&!RY.live.owner?'disabled':''}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`+
+ $('ruleBox').innerHTML=(OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${lock}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`)+
+  (R.format==='battle'?`<label class="tg" style="flex-wrap:wrap">${OPEN(c)?'Most km wins. Ends':'Ends'} <input type="date" data-e="1" value="${ymd(end)}" min="${ymd(new Date())}" ${lock} style="min-height:44px"></label>`:'')+
   (vert?t('down','Count descents at a lower rate')+t('flat','Count flat kilometres at a lower rate'):t('climb','Climb bonus: 1 km for every 100 m climbed')+t('cap','Cap the climb bonus at 50% of the distance'))+
   `<div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span>Handicap: ${st.hc[c.id]?(hcOn(c)?'on':'off'):'not chosen yet'}</span><button type="button" class="ghost" data-hc="1" style="min-height:40px">${st.hc[c.id]?'Review':'See suggestion'}</button></div>`+
   `<p class="note">${c.sport==='any'?'Mixed sports, scaled by the preset in Scoring below.':'Single sport: every km counts 1:1.'} Ends in the event's time zone, with a 48-hour late-upload window.</p>`;
@@ -673,7 +705,12 @@ function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=
  const msg=`Race Yah | ${c.name}\nI'm ${i+1}${['st','nd','rd'][i]||'th'} of ${tt.length} with ${fv(c,me.v)} ${u}${here?' at '+here[2]:''}. `+(i?`${tt[i-1].n.split(' ')[0]} is ${fv(c,tt[i-1].v-me.v)} ${u} ahead. `:'Leading the pack. ')+(me.v<c.target?`${fv(c,c.target-me.v)} ${u} to go.`:'Finished!');
  $('msg').textContent=msg;$('waUp').href='https://wa.me/?text='+encodeURIComponent(msg);
  $('waInv').href='https://wa.me/?text='+encodeURIComponent(`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish. ${RY.live?location.origin+location.pathname+'#join-'+RY.live.code:'[invite link]'}`)}
-function cards(){$('startCards').innerHTML=BASE.map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="false"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'}</span></button>`).join('');$('cards').innerHTML=all().filter(c=>!c.live).map(c=>`<button class="card" data-id="${esc(c.id)}" aria-pressed="${c.id===st.cur}"><h3>${esc(c.name)}</h3>${mini(c)}<span>${esc(c.tag)}</span><span class="meta">${fmt(c.target)} ${c.metric==='vert'?'vertical m':'km'} · ${c.sport==='any'?'any sport':esc(SP[c.sport]?.n||c.sport)}${c.ai?' · AI built':''}</span></button>`).join('')}
+const FLT={g:'all',c:'all'};
+function libCard(c,cur){return`<button class="card" data-id="${esc(c.id)}" aria-pressed="${!!cur&&c.id===st.cur}"><span><span class="pill ${catOf(c)}">${catOf(c)}</span></span><h3>${esc(c.name)}</h3>${OPEN(c)?'':mini(c)}<span class="meta">${esc(c.country||'')} · ${OPEN(c)?'Most km by the end date':fmt(c.target)+' '+(c.metric==='vert'?'vertical m':'km')}</span></button>`}
+function fltUI(gId,cId){$(gId).innerHTML=GROUPS.map(([k,n])=>`<button type="button" data-g="${k}" aria-pressed="${FLT.g===k}">${n}</button>`).join('');
+ $(cId).innerHTML=[['all','Any length'],...CATS.map(x=>[x[0],x[0]]),['Open','Open']].map(([k,n])=>`<button type="button" data-c="${k}" aria-pressed="${FLT.c===k}">${n}</button>`).join('')}
+function libList(){return BASE.concat(st.custom).filter(c=>(FLT.g==='all'||c.group===FLT.g)&&(FLT.c==='all'||catOf(c)===FLT.c)).sort((a,b)=>(OPEN(b)-OPEN(a))||a.target*(a.metric==='vert'?0.1:1)-b.target*(b.metric==='vert'?0.1:1))}
+function cards(){fltUI('fltG','fltC');fltUI('sfltG','sfltC');const L=libList(),h=L.length?L.map(c=>libCard(c,true)).join(''):'<p class="note">Nothing in that mix. Try another filter.</p>';$('cards').innerHTML=h;$('startCards').innerHTML=L.map(c=>libCard(c,false)).join('')||h}
 
 function form(){const sp=$('lSport').value,steps=sp==='steps',flat=['swim','row'].includes(sp);
  $('kmL').hidden=steps;$('stL').hidden=!steps;$('upL').hidden=flat;$('dnL').hidden=flat||steps;
@@ -813,15 +850,33 @@ function jw(){const c=ch(),u=unit(c),now=Date.now(),{H,ev}=jstate(c),R=raceRows(
  const line=k=>{const h=H[k];return h?nm(h.id)+' (held '+dur(now-h.since)+')':'up for grabs'};
  const msg=`Race Yah badge report | ${c.name}\n`+JER.map(j=>j.n+': '+line(j.k)+(j.k==='lantern'&&H[j.k]?' (coffees on you)':'')).join('\n')+`\nCome and take them.`;
  $('waStage').href='https://wa.me/?text='+encodeURIComponent(msg);profBadge()}
+// Finisher certificate: a PNG to save or share.
+function cert(c,me){const W=1600,H=1130,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
+ x.fillStyle='#1c37e6';x.fillRect(0,0,W,H);x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=6;x.strokeRect(40,40,W-80,H-80);
+ x.fillStyle='#fff';x.beginPath();x.moveTo(110,250);x.lineTo(190,130);x.lineTo(230,190);x.lineTo(270,150);x.lineTo(340,250);x.fill();x.fillStyle='#ff5b2e';x.beginPath();x.moveTo(270,150);x.lineTo(270,105);x.lineTo(305,120);x.lineTo(270,133);x.fill();
+ x.fillStyle='#fff';x.textAlign='left';x.font='bold 64px Anton, Impact, sans-serif';x.fillText('RACE YAH',370,240);
+ x.textAlign='center';x.font='600 40px "Inter Tight", sans-serif';x.globalAlpha=.85;x.fillText('FINISHER',W/2,400);x.globalAlpha=1;
+ x.font='bold 120px Anton, Impact, sans-serif';x.fillText((st.user?.name||me.n||'Racer').toUpperCase(),W/2,550);
+ x.font='500 44px "Inter Tight", sans-serif';x.fillText('completed',W/2,640);x.font='bold 84px Anton, Impact, sans-serif';x.fillStyle='#ffc800';x.fillText(c.name.toUpperCase(),W/2,750);
+ x.fillStyle='#fff';x.font='500 40px "Inter Tight", sans-serif';x.fillText(fmt(c.target)+' '+(c.metric==='vert'?'vertical metres':'km')+' · '+new Date().toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'}),W/2,840);
+ const B=myBadges();if(B.length){x.font='500 32px "Inter Tight", sans-serif';x.globalAlpha=.85;x.fillText('Badges held: '+B.map(b=>b.n).join(' · '),W/2,930);x.globalAlpha=1}
+ cv2.toBlob(async b=>{const file=new File([b],'Race Yah certificate.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Race Yah certificate'});return}}catch(_){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Race Yah certificate.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 function dash(){const c=ch(),u=unit(c),t=totals(c),me=t[0],S=[...t].sort((a,b)=>b.v-a.v),rank=S.findIndex(x=>x.id==='me')+1,P=norm(c),x=xOf(c,P,me.v),
   here=[...P].filter(p=>p[2]&&p[0]<=x+1e-9).pop(),next=P.find(p=>p[2]&&p[0]>x+1e-9),pct=Math.min(100,me.v/c.target*100);
- $('dHero').innerHTML=`<span class="note">Your race${hcOn(c)?' · handicap ×'+me.k:''}</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${pct.toFixed(1)}%</b><span>${fmt(Math.min(me.v,c.target))} of ${fmt(c.target)} ${u}</span></div><div class="dpb"><i style="width:${pct}%"></i></div>
-  <div class="dst"><div><b>${t.length>1?rank+' of '+t.length:'Solo'}</b><span>${t.length<2?'Invite mates to race':S[0].id==='me'?'Leading':'Gap '+fv(c,S[0].v-me.v)+' '+u}</span></div><div><b>${here?esc(here[2]):'Start'}</b><span>Last checkpoint</span></div><div><b>${next?esc(next[2]):'Finish'}</b><span>Next up</span></div></div>`;
+ const lead=Math.max(1,S[0].v),fin=!OPEN(c)&&me.v>=c.target;
+ $('dHero').innerHTML=OPEN(c)?`<span class="note">Your race · most km wins</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${fmt(me.v)} km</b><span>${daysLeft(c)} days left</span></div><div class="dpb"><i style="width:${Math.min(100,me.v/lead*100)}%"></i></div><p class="note" style="margin:0">${t.length>1?(S[0].id==='me'?'You lead the stack':'Leader: '+esc(S[0].n.split(' ')[0])+' with '+fmt(S[0].v)+' km'):'Invite mates to stack against'} · ends ${endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</p>`
+ :`<span class="note">Your race${hcOn(c)?' · handicap ×'+me.k:''} · ${catOf(c)}</span><h2>${esc(c.name)}</h2><div class="dbig"><b>${pct.toFixed(1)}%</b><span>${fmt(Math.min(me.v,c.target))} of ${fmt(c.target)} ${u}</span></div><div class="dpb"><i style="width:${pct}%"></i></div>
+  <p class="note" style="margin:0">${fin?'Finished!':fv(c,c.target-me.v)+' '+u+' to go · '+eta(me,c)}</p>${fin?'<button type="button" class="ghost" id="certBtn" style="border:2px solid #fff;color:#fff;margin-top:4px">Get your finisher certificate</button>':''}
+  ${OPEN(c)?'':`<div class="dst"><div><b>${t.length>1?rank+' of '+t.length:'Solo'}</b><span>${t.length<2?'Invite mates to race':S[0].id==='me'?'Leading':'Gap '+fv(c,S[0].v-me.v)+' '+u}</span></div><div><b>${here?esc(here[2]):'Start'}</b><span>Last checkpoint</span></div><div><b>${next?esc(next[2]):'Finish'}</b><span>Next up</span></div></div>`}`;
+ const cb=$('certBtn');if(cb)cb.onclick=()=>cert(c,me);
  const B=myBadges(),L=pcList(),g=L.got[0],src=RY.live?RY.live.recent:myW(),last=RY.live?src[0]:src[src.length-1];
  $('tRace').innerHTML=`<span class="tl">Standings</span><b>${t.length>1?ord(rank)+' of '+t.length:'Solo'}</b><span class="ts">${t.length<2?'Invite mates to race you':S[0].id==='me'?'Leading by '+fv(c,me.v-S[1].v)+' '+u:esc(S[0].n.split(' ')[0])+' leads by '+fv(c,S[0].v-me.v)+' '+u}</span>`;
  $('tBadge').innerHTML=`<span class="tl">Badges</span><b>${B.length?B.length+' held':'None yet'}</b>${B.length?`<span class="ics">${B.map(x=>jsvg(x.k)).join('')}</span>`:'<span class="ts">Overtake a mate to take one</span>'}`;
- $('tPc').innerHTML=`<span class="tl">Postcards</span><b>${esc(g?g.p[2]:(L.next?L.next[2]:'Start'))}</b><span class="ts">${g?L.got.length+' collected':'First one at the first checkpoint'}</span>`;
+ $('tPc').innerHTML=OPEN(c)?`<span class="tl">Days left</span><b>${daysLeft(c)}</b><span class="ts">Ends ${endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</span>`:`<span class="tl">Postcards</span><b>${esc(g?g.p[2]:(L.next?L.next[2]:'Start'))}</b><span class="ts">${g?L.got.length+' collected':'First one at the first checkpoint'}</span>`;
+ $('tPc').href=OPEN(c)?'#rules':'#postcards';
  $('tLog').innerHTML=`<span class="tl">Workouts</span><b>${last?esc(SP[last.sport].n):'None yet'}</b><span class="ts">${last?(last.ago?last.ago+' days ago':'Today')+' · '+esc(last.src||''):'Log one or link your phone'}</span>`;
  $('dWa').href=$('waUp').href;$('dInv').href=$('waInv').href}
 function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw();dash()}
@@ -845,9 +900,22 @@ $('aiChips').innerHTML=IDEAS.map(t=>`<button type="button">${t}</button>`).join(
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;all3()});
 $('lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.lb=b.dataset.l;board();save()});
 $('sportSel').addEventListener('change',e=>{ch().sport=e.target.value;const cc=st.custom.find(c=>c.id===st.cur);all3()});
-const pickCard=e=>{const b=e.target.closest('.card');if(!b)return;if(LIVE_ON){const c=all().find(x=>x.id===b.dataset.id);if(c&&RY.backend)RY.backend.newRace(c);return}st.cur=b.dataset.id;RY.noRace=false;all3();location.hash='home';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')};
+function chSheet(id){const c=BASE.concat(st.custom).find(x=>x.id===id);if(!c)return;const P=norm(c),cps=P.filter(p=>p[2]);
+ $('chdBody').innerHTML=`<span class="pill ${catOf(c)}">${catOf(c)}</span><h2 style="margin-top:6px">${esc(c.name)}</h2><p class="lead" style="margin:6px 0 0">${esc(c.tag)}</p>
+ <div class="kv"><div><b>${OPEN(c)?'Open':fmt(c.target)+' '+(c.metric==='vert'?'m':'km')}</b><span>${OPEN(c)?'Most km by the end date':c.metric==='vert'?'Vertical to climb':'Total distance'}</span></div><div><b>${esc(c.country||'Anywhere')}</b><span>Country</span></div>
+ <div><b>${c.gain?(c.lib?'At least ':'')+fmt(c.gain)+' m':'Flat'}</b><span>${c.lib?'Climb between checkpoints':'Total climb'}</span></div><div><b>${esc(durOf(c))}</b><span>Typical duration</span></div></div>
+ ${OPEN(c)?'<p>No route and no finish line. Everyone logs any sport, and the most credited kilometres by the end date wins. The organiser sets the end date in Race rules.</p>':`${mini(c).replace('<svg ','<svg class="mp" ')}<h3 style="font-size:20px;margin-top:6px">${cps.length} checkpoints</h3><ol>${cps.map(p=>`<li>${esc(p[2])}</li>`).join('')}</ol>`}
+ <p class="note" style="margin-top:10px">Distances, climb and checkpoints are indicative. Any sport counts, scaled fairly; pick the sports and scoring in Race rules after you start.</p>
+ <div class="acts"><button type="button" class="ghost" data-chd="close" style="flex:none">Close</button><button type="button" class="btn" data-chd="start" data-id="${esc(c.id)}">Start this race</button></div>`;
+ $('chd').hidden=false;document.body.style.overflow='hidden'}
+function chClose(){$('chd').hidden=true;document.body.style.overflow=''}
+const pickCard=e=>{const b=e.target.closest('.card');if(!b)return;chSheet(b.dataset.id)};
+const startCh=id=>{const b={dataset:{id}};chClose();{const c0=BASE.find(x=>x.id===id);if(OPEN(c0)){const d=new Date();d.setDate(d.getDate()+28);st.rules[id]={...(st.rules[id]||{}),format:'battle',end:ymd(d)}}}if(LIVE_ON){const c=BASE.concat(st.custom).find(x=>x.id===b.dataset.id);if(c&&RY.backend)RY.backend.newRace(c);return}st.cur=b.dataset.id;RY.noRace=false;all3();location.hash='home';if(!st.hc[st.cur])openHc(st.cur);else toast(ch().name+' is on')};
+$('chd').addEventListener('click',e=>{const t=e.target.closest('[data-chd]');if(e.target.id==='chd'||(t&&t.dataset.chd==='close')){chClose();return}if(t&&t.dataset.chd==='start')startCh(t.dataset.id)});
+const onFlt=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g)FLT.g=b.dataset.g;if(b.dataset.c)FLT.c=b.dataset.c;cards()};
+['fltG','fltC','sfltG','sfltC'].forEach(i=>$(i).addEventListener('click',onFlt));
 $('cards').addEventListener('click',pickCard);$('startCards').addEventListener('click',pickCard);
-$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(RY.live){if(!RY.live.owner){toast('Only the race organiser can change the rules');rulesUI();return}RY.backend.updateRace({rules:r});return}st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
+$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(el.dataset.e&&el.value)r.end=el.value;if(RY.live){if(!RY.live.owner){toast('Only the race organiser can change the rules');rulesUI();return}RY.backend.updateRace({rules:r});return}st.rules[c.id]=r;all3();toast('Rules updated · standings recalculated')});
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>go('log'));
 $('logForm').addEventListener('input',preview);
@@ -967,7 +1035,7 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="inv">${LIVE_ON?'Your mates are waiting at the start line.':`<b>${esc(c.name)}</b><br>${esc(c.tag)}`}</div>
   <div class="stack"><button class="btn" data-act="done" type="button">Join the race</button></div>`
   :`${top('watch')}<h2>Pick your race</h2><p>Choose a challenge to start. You can invite mates and add more races later.</p>
-  <div class="wl">${BASE.map(x=>`<button type="button" data-pick="${x.id}"><span><b>${esc(x.name)}</b><br><span style="font-size:13px;opacity:.85">${fmt(x.target)} ${x.metric==='vert'?'vertical m':'km'} · ${esc(x.tag)}</span></span><span>Start ›</span></button>`).join('')}</div>`;
+  <div class="wl">${['everest','comrades','africa','tdf','twooceans','stack'].map(i=>BASE.find(b=>b.id===i)).filter(Boolean).map(x=>`<button type="button" data-pick="${x.id}"><span><b>${esc(x.name)}</b><br><span style="font-size:13px;opacity:.85">${OPEN(x)?'Most km by the end date':fmt(x.target)+' '+(x.metric==='vert'?'vertical m':'km')} · ${esc(x.tag)}</span></span><span>Start ›</span></button>`).join('')}<button type="button" data-pick="*"><span><b>See all ${BASE.length} challenges</b><br><span style="font-size:13px;opacity:.85">Marathons, trails, cycling classics and journeys</span></span><span>›</span></button></div>`;
  b.innerHTML=h;if(LIVE_ON)b.querySelectorAll('[data-m=apple],[data-m=phone]').forEach(x=>x.remove());const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
 const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';
 function obOpen(step,edit){OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
@@ -976,7 +1044,9 @@ function meUI(){const u=st.user;MATES[0].n=u?.name||'You';if(u?.photo)MATES[0].p
  $('meAv').outerHTML=u?.photo?`<img id="meAv" src="${esc(u.photo)}" alt="">`:`<span id="meAv" style="background:#ff5b2e">${esc(ini(u?.name||'You'))}</span>`;
  $('meInfo').innerHTML=u?`<b>${esc(u.name)}</b><br><span class="note">${esc({google:'Signed in with Google',apple:'Signed in with Apple',phone:'Signed in with '+(u.phone||'phone')}[u.method]||'Signed in')}</span>`:'Not signed in'}
 $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[data-go],[data-act],[data-w],[data-pick]');if(!t)return;const d=OB.draft;
- if(t.dataset.pick){if(LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,pick:t.dataset.pick});return}
+ if(t.dataset.pick){const pk=t.dataset.pick==='*'?'':t.dataset.pick;if(pk&&OPEN(BASE.find(b=>b.id===pk))){const dd=new Date();dd.setDate(dd.getDate()+28);st.rules[pk]={format:'battle',end:ymd(dd)}}
+  if(LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,pick:pk});return}
+  if(!pk){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:''};obClose();meUI();all3();go('challenges');return}
   st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};st.cur=t.dataset.pick;RY.noRace=false;obClose();meUI();all3();go('home');toast('Welcome, '+d.name.split(' ')[0]+'!');return}
  if(t.dataset.m){if(LIVE_ON){RY.backend?RY.backend.google():toast('Connecting, try again in a moment');return}OB.method=t.dataset.m;obOpen(t.dataset.m==='phone'?'phone':'profile');return}
  if(t.dataset.go!==undefined){if(!t.dataset.go){obClose();return}OB.step=t.dataset.go;obRender();return}

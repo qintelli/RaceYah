@@ -47,6 +47,7 @@ function cleanRules(r) {
     climb: r.climb !== false, cap: r.cap !== false, capC: n(r.capC ?? 0.5, 0, 2),
     down: r.down !== false, flat: r.flat !== false,
     format: r.format === 'battle' ? 'battle' : 'journey',
+    ...(typeof r.end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.end) ? { end: r.end } : {}),
   };
 }
 
@@ -138,7 +139,7 @@ function cleanChallenge(c) {
   return {
     id: String(c.id || 'custom').slice(0, 40), name: String(c.name || 'Custom challenge').slice(0, 40),
     tag: String(c.tag || '').slice(0, 140), metric, target,
-    sport: SP[c.sport] ? c.sport : 'any', kind: c.kind === 'ocean' ? 'ocean' : 'land', pts,
+    sport: SP[c.sport] ? c.sport : 'any', kind: ['ocean', 'open'].includes(c.kind) ? c.kind : 'land', pts,
   };
 }
 
