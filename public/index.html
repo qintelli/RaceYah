@@ -60,9 +60,10 @@ body[data-scr=challenges] [data-s~=challenges]{display:block}
 body[data-scr=rules] [data-s~=rules]{display:block}
 body[data-scr=postcards] [data-s~=postcards]{display:block}
 body[data-scr=scoring] [data-s~=scoring]{display:block}
+body[data-scr=banter] [data-s~=banter]{display:block}
 body[data-scr=sources] [data-s~=sources]{display:block}
 #subBar{display:none;background:var(--bg);border-bottom:1px solid var(--line)}
-body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=postcards] #subBar,body[data-scr=scoring] #subBar,body[data-scr=sources] #subBar{display:block}
+body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=postcards] #subBar,body[data-scr=scoring] #subBar,body[data-scr=sources] #subBar{display:block}
 #subBar a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;color:var(--hot);text-decoration:none}
 .dash{padding:16px 0 30px}
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -111,9 +112,20 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
     <a class="tile" href="#badges" id="tBadge"></a>
     <a class="tile" href="#postcards" id="tPc"></a>
     <a class="tile" href="#log" id="tLog"></a>
+    <a class="tile btile" href="#banter" id="tBanter"></a>
    </div>
   </div>
  </div>
+</section>
+<section id="banter" data-s="banter" class="sec" style="padding-top:22px">
+ <div class="w">
+  <h2>Banter</h2>
+  <p class="note" id="btSub" style="margin:0">Only racers in this race see it. Tap a message to delete, report or mute.</p>
+  <div id="btList" class="btl" role="log" aria-live="polite"></div>
+  <div class="btq" id="btQuick"></div>
+  <form id="btForm" class="btf" autocomplete="off"><input id="btIn" maxlength="500" placeholder="Talk some smack…" aria-label="Message"><button type="submit">Send</button></form>
+ </div>
+ <div class="bact" id="btAct" hidden><div id="btActIn"></div></div>
 </section>
 <section id="start" data-s="start" class="sec" style="padding-top:22px">
  <div class="w">
@@ -127,6 +139,7 @@ body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=pos
  <div class="w">
   <h2>More</h2>
   <nav class="mlist" aria-label="More">
+   <a href="#banter"><span class="mi" style="background:#e0313a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><b>Banter</b><span>Chat and trash talk with your race</span></span><i>›</i></a>
    <a href="#challenges"><span class="mi" style="background:#1c37e6"><svg viewBox="0 0 24 24" fill="#fff"><path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z"/></svg></span><span><b>Challenges</b><span>Pick a new race or dream one up with AI</span></span><i>›</i></a>
    <a href="#rules"><span class="mi" style="background:#17a34a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span><span><b>Race settings</b><span>Name, end date, sports, rules, racers and invites</span></span><i>›</i></a>
    <a href="#postcards"><span class="mi" style="background:#ff6a13"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 9h5M13 12h5M6 9h4v5H6z"/></svg></span><span><b>Postcards</b><span>One for every checkpoint you pass</span></span><i>›</i></a>
@@ -491,6 +504,15 @@ nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1
 nav.bot div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px;margin:0 auto}
 nav.bot a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-weight:700;font-size:12px;color:var(--mute);text-decoration:none}nav.bot svg{width:24px;height:24px}
 nav.bot a.on{color:var(--hot)}
+.dh.tap{cursor:pointer}.dh .dgo{font-weight:700;font-size:13px;opacity:.9;margin-top:2px}.grp.tap{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.5);text-underline-offset:3px}
+.btile{grid-column:1/-1;min-height:auto!important}.btile .ts{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btile .un{position:absolute;right:40px;top:12px;background:var(--hot);color:#fff;border-radius:99px;font-size:12px;font-weight:800;padding:1px 8px}
+.btl{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px;min-height:40vh}
+.bm{max-width:82%;align-self:flex-start;background:var(--ice);border-radius:18px 18px 18px 6px;padding:8px 12px;cursor:pointer}.bm.me{align-self:flex-end;background:var(--hot);color:#fff;border-radius:18px 18px 6px 18px}
+.bm b{display:block;font-size:12px;opacity:.75}.bm p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.bm time{display:block;font-size:11px;opacity:.6;text-align:right}
+.bsys{align-self:center;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;text-align:center}.bsys svg{width:20px;height:20px;flex:none}.bday{align-self:center;font-size:12px;font-weight:700;color:var(--mute);margin-top:6px}
+.btq{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.btq button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 13px "Inter Tight",sans-serif;cursor:pointer}
+.btf{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);padding:8px 0}.btf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:99px;padding:12px 16px;font:16px "Inter Tight",sans-serif;background:var(--card);color:var(--ink)}.btf button{border:0;border-radius:99px;padding:0 18px;background:var(--hot);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.bact{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}.bact[hidden]{display:none}.bact div{background:var(--card);border-radius:20px 20px 0 0;padding:10px 12px calc(14px + env(safe-area-inset-bottom));width:100%;max-width:520px;display:flex;flex-direction:column}.bact button{border:0;background:none;color:var(--ink);font:600 17px "Inter Tight",sans-serif;padding:14px;text-align:left;cursor:pointer;border-radius:12px}.bact button.red{color:#e0313a}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--hot);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6;max-width:90vw}
 </style>
 <style>
@@ -949,6 +971,7 @@ function dash(){const c=ch(),u=unit(c),t=totals(c),me=t[0],S=[...t].sort((a,b)=>
  $('tPc').innerHTML=OPEN(c)?`<span class="tl">Days left</span><b>${daysLeft(c)}</b><span class="ts">Ends ${endOf(c).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</span>`:`<span class="tl">Postcards</span><b>${esc(g?g.p[2]:(L.next?L.next[2]:'Start'))}</b><span class="ts">${g?L.got.length+' collected':'First one at the first checkpoint'}</span>`;
  $('tPc').href=OPEN(c)?'#rules':'#postcards';
  $('tLog').innerHTML=`<span class="tl">Workouts</span><b>${last?esc(SP[last.sport].n):'None yet'}</b><span class="ts">${last?(last.ago?last.ago+' days ago':'Today')+' · '+esc(last.src||''):'Log one or link your phone'}</span>`;
+ $('dHero').classList.add('tap');$('dHero').insertAdjacentHTML('beforeend','<span class="dgo">Open race ›</span>');bTile();
  $('dWa').href=$('waUp').href;$('dInv').href=$('waInv').href}
 function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw();dash()}
 
@@ -1185,16 +1208,54 @@ $('mDel').addEventListener('click',()=>{$('meMenu').hidden=true;if(!LIVE_ON){toa
 $('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;if(LIVE_ON){RY.backend?.signOut();return}st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
 
 // Screens: one at a time, picked from the bottom menu or a link. The address keeps the screen so Back works.
-const SCR=['home','race','badges','log','more','challenges','rules','postcards','scoring','sources','start'],TAB={challenges:'more',rules:'more',postcards:'more',scoring:'more',sources:'more'};
+const SCR=['home','race','badges','log','more','challenges','rules','postcards','scoring','sources','start','banter'],TAB={challenges:'more',rules:'more',postcards:'more',scoring:'more',sources:'more',banter:'home'};
 function scr(){const h=location.hash.slice(1);if(h==='link-device')return'log';if(h.startsWith('join-'))return'home';return SCR.includes(h)?h:'home'}
 function go(s){if(location.hash!=='#'+s)location.hash=s;else show()}
-function show(){const s=scr();document.body.dataset.scr=RY.noRace&&['home','race','badges'].includes(s)?'start':s;document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.n===(TAB[s]||s);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});window.scrollTo(0,0);requestAnimationFrame(()=>{window.scrollTo(0,0);if(s==='race'){draw();mapShown()}})}
+function show(){const s=scr();{const sb=document.querySelector('#subBar a'),t=TAB[s]||'more';sb.href='#'+t;sb.textContent='‹ '+(t==='home'?'Home':'More')}document.body.dataset.scr=RY.noRace&&['home','race','badges','banter'].includes(s)?'start':s;document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.n===(TAB[s]||s);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});window.scrollTo(0,0);requestAnimationFrame(()=>{window.scrollTo(0,0);if(s==='race'){draw();mapShown()}if(s==='banter')btOpen()})}
 window.addEventListener('hashchange',show);show();RY.go=go;RY.show=show;
 // Inside the Race Yah Android app: no download link, and a way into the phone's sync settings instead.
 const IN_APP=(()=>{try{if(document.referrer.startsWith('android-app://app.raceyah'))sessionStorage.setItem('ry_app','1');return!!sessionStorage.getItem('ry_app')}catch(_){return false}})();
 if(IN_APP){const g=$('phoneGet');g.textContent='Sync settings';g.href='raceyah://sync';g.removeAttribute('target')}
 $('dLog').addEventListener('click',()=>go('log'));
 const ro=new ResizeObserver(draw);ro.observe($('prof'));
+
+// ---------- Banter: the race's group chat, with badge changes dropped in ----------
+$('dHero').addEventListener('click',e=>{if(e.target.closest('a,button'))return;go('race')});
+$('grpName').classList.add('tap');$('grpName').setAttribute('role','link');$('grpName').addEventListener('click',()=>go('race'));
+const BQ=['Catch me if you can 🏃','Big one planned this weekend','Is that all you’ve got?','Legs are cooked 🥵','Coming for that badge 👑','Sofa’s winning today'];
+function btKey(){return'ry_bt_seen_'+(RY.live?RY.live.raceId:'demo')}
+function btMuted(){try{return JSON.parse(localStorage.getItem('ry_bt_mute')||'[]')}catch(_){return[]}}
+function btMsgs(){if(RY.live)return(RY.live.banter||[]).slice().reverse();
+ if(!st.banter){const m=MATES.slice(1,3),now=Date.now();st.banter=m.length?[{id:'d1',who:m[0].id,n:m[0].n,text:'Who’s up for a long one Saturday?',at:now-5*36e5},{id:'d2',who:(m[1]||m[0]).id,n:(m[1]||m[0]).n,text:'Only if you stop stealing my badge 😤',at:now-4*36e5}]:[]}
+ return st.banter.map(b=>({...b,mine:b.who==='me'}))}
+function btUnread(){let seen=0;try{seen=+localStorage.getItem(btKey())||0}catch(_){}const mu=btMuted();return btMsgs().filter(m=>!m.mine&&m.at>seen&&!mu.includes(m.uid||m.who)).length}
+function bTile(){const M=btMsgs(),last=M[M.length-1],u=btUnread();
+ $('tBanter').innerHTML=`<span class="tl">Banter</span>${u?`<span class="un">${u} new</span>`:''}<b>${last?esc((last.mine?'You':last.n.split(' ')[0])):'Start the trash talk'}</b><span class="ts">${last?esc(last.text):'Chat with everyone in this race'}</span>`}
+function hm(t){return new Date(t).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})}
+function dlab(t){const d=new Date(t),n=new Date(),y=new Date(n-864e5);return d.toDateString()===n.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})}
+function btRender(){const box=$('btList');if(!box)return;const mu=btMuted(),nm=id=>{const m=MATES.find(x=>x.id===id);return m?(m.id==='me'?'You':m.n.split(' ')[0]):'Someone'};
+ const ev=(RY.live?RY.live.events||[]:[]).map(e=>({sys:1,at:e.at,k:e.k,text:nm(e.to)+' took the '+JN(e.k)+' badge'+(e.from?' from '+nm(e.from):'')}));
+ const all=[...btMsgs().filter(m=>!mu.includes(m.uid||m.who)),...ev].sort((a,b)=>a.at-b.at);let day='',h='';
+ for(const m of all){const d=dlab(m.at);if(d!==day){day=d;h+=`<div class="bday">${d}</div>`}
+  h+=m.sys?`<div class="bsys">${jsvg(m.k)}<span>${esc(m.text)}</span></div>`:`<div class="bm${m.mine?' me':''}" data-id="${esc(m.id)}">${m.mine?'':`<b>${esc(m.n)}</b>`}<p>${esc(m.text)}</p><time>${hm(m.at)}</time></div>`}
+ box.innerHTML=h||'<p class="note" style="text-align:center;margin-top:30px">No banter yet. Say something to get it going.</p>';
+ $('btSub').textContent=(RY.live?'Only racers in this race see it.':'Demo: messages stay on this phone.')+' Tap a message to delete, report or mute.'}
+function btSeen(){const M=btMsgs();try{localStorage.setItem(btKey(),String(Math.max(Date.now(),...M.map(m=>m.at||0))))}catch(_){}bTile()}
+function btOpen(){btRender();btSeen();requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
+RY.btUpdate=()=>{bTile();if(document.body.dataset.scr==='banter'){const nearEnd=window.innerHeight+window.scrollY>document.body.scrollHeight-160;btRender();btSeen();if(nearEnd)window.scrollTo(0,document.body.scrollHeight)}};
+$('btQuick').innerHTML=BQ.map(q=>`<button type="button">${esc(q)}</button>`).join('');
+$('btQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('btIn').value=b.textContent;$('btIn').focus()}});
+$('btForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('btIn').value.trim();if(!t)return;$('btIn').value='';
+ if(RY.live&&RY.backend){try{await RY.backend.sendBanter(t)}catch(err){$('btIn').value=t;toast('Not sent: '+(err.message||err))}}
+ else{st.banter=st.banter||[];st.banter.push({id:'d'+Date.now(),who:'me',n:st.user?.name||'You',text:t.slice(0,500),at:Date.now()});save();RY.btUpdate()}
+ window.scrollTo(0,document.body.scrollHeight)});
+$('btList').addEventListener('click',e=>{const el=e.target.closest('.bm');if(!el)return;const m=btMsgs().find(x=>x.id===el.dataset.id);if(!m)return;
+ const canDel=m.mine||(RY.live&&RY.live.owner)||!RY.live,who=m.uid||m.who;
+ $('btActIn').innerHTML=(canDel?`<button type="button" class="red" data-a="del">Delete message</button>`:'')+(m.mine?'':`<button type="button" data-a="rep">Report message</button><button type="button" data-a="mute">Mute ${esc(m.n.split(' ')[0])}</button>`)+'<button type="button" data-a="x">Cancel</button>';
+ $('btAct').hidden=false;$('btAct').onclick=async ev=>{const a=ev.target.closest('button')?.dataset.a;if(!a&&ev.target!==$('btAct'))return;$('btAct').hidden=true;
+  if(a==='del'){if(RY.live)RY.backend.deleteBanter(m.id).catch(err=>toast('Could not delete: '+(err.message||err)));else{st.banter=st.banter.filter(x=>x.id!==m.id);save();RY.btUpdate()}}
+  if(a==='rep'){location.href='mailto:gordonza@gmail.com?subject='+encodeURIComponent('Race Yah: reported message')+'&body='+encodeURIComponent('Race: '+(ch().name)+'\nFrom: '+m.n+'\nMessage id: '+m.id+'\n\n"'+m.text+'"\n\nWhy I\u2019m reporting it:\n');toast('Thanks. The organiser can delete it too.')}
+  if(a==='mute'){const mu=btMuted();mu.push(who);try{localStorage.setItem('ry_bt_mute',JSON.stringify(mu))}catch(_){}toast(m.n.split(' ')[0]+' muted on this phone');RY.btUpdate()}}});
 
 Object.assign(RY,{LIVE_ON,TERMS_V,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
 function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}

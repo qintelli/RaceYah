@@ -47,6 +47,20 @@ service cloud.firestore {
       match /entries/{workoutId} { allow read: if isMember(raceId); allow write: if false; }
       match /weeks/{weekId} { allow read: if isMember(raceId); allow write: if false; }
       match /events/{eventId} { allow read: if isMember(raceId); allow write: if false; }
+
+      // Banter: the race's group chat. Racers post as themselves; the author or the organiser can delete.
+      match /banter/{msgId} {
+        allow read: if isMember(raceId);
+        allow create: if isMember(raceId)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at'])
+          && request.resource.data.uid == me()
+          && request.resource.data.at == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+        allow delete: if signedIn() && (resource.data.uid == me() || race(raceId).ownerUid == me());
+        allow update: if false;
+      }
     }
 
     // Workouts belong to one user. Synced workouts are written by functions; clients add manual ones.

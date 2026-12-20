@@ -7,7 +7,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot,
-  Timestamp, serverTimestamp,
+  Timestamp, serverTimestamp, deleteDoc,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-functions.js';
 
@@ -77,7 +77,7 @@ function rebuild() {
   };
   const jerseys = Object.fromEntries(Object.entries(race.jerseys || {}).map(([k, h]) => [k, { id: idOf(h.id), since: h.since, val: h.val }]));
   const evs = events.map((e) => ({ k: e.k, from: e.from ? idOf(e.from) : null, to: idOf(e.to), at: e.at ? e.at.toMillis() : Date.now() }));
-  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, ownerUid: race.ownerUid, me: uid, startYmd: race.startAt ? new Date(race.startAt.toMillis() + 2 * 36e5).toISOString().slice(0, 10) : '', races, recent, sug, jerseys, events: evs };
+  A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, ownerUid: race.ownerUid, me: uid, startYmd: race.startAt ? new Date(race.startAt.toMillis() + 2 * 36e5).toISOString().slice(0, 10) : '', races, recent, sug, jerseys, events: evs, banter };
 
   $('grpName').textContent = `${race.name} · ${parts.length} ${parts.length === 1 ? 'racer' : 'racers'}`;
   $('sportSel').hidden = true;
@@ -89,9 +89,10 @@ function rebuild() {
   A.all3();
 }
 
-function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; race = null; parts = []; entries = []; sugRaw = null; events = []; seenEvent = null; }
+function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; banter = []; seenBanter = null; race = null; parts = []; entries = []; sugRaw = null; events = []; seenEvent = null; }
 function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
 
+let banter = [], seenBanter = null;
 function watchRace(id) {
   if (id === raceId && race) return;
   stopRace();
@@ -103,6 +104,18 @@ function watchRace(id) {
   unsubRace.push(onSnapshot(collection(ref, 'participants'), (s) => { parts = s.docs.map((d) => ({ uid: d.id, ...d.data() })); rebuild(); }, fail));
   unsubRace.push(onSnapshot(query(collection(ref, 'entries'), where('startAt', '>=', Timestamp.fromMillis(Date.now() - 60 * DAY))),
     (s) => { entries = s.docs.map((d) => d.data()); rebuild(); }, fail));
+  unsubRace.push(onSnapshot(query(collection(ref, 'banter'), orderBy('at', 'desc'), limit(100)), (s) => {
+    banter = s.docs.map((d) => {
+      const b = d.data();
+      return { id: d.id, uid: b.uid, who: b.uid === uid ? 'me' : idOf(b.uid), mine: b.uid === uid, n: b.name || 'Racer', text: b.text || '', at: b.at ? b.at.toMillis() : Date.now() };
+    });
+    const newest = banter[0];
+    if (seenBanter && newest && newest.id !== seenBanter && !newest.mine && document.body.dataset.scr !== 'banter') {
+      A.toast(newest.n.split(' ')[0] + ': ' + newest.text.slice(0, 80));
+    }
+    seenBanter = newest ? newest.id : '-';
+    if (A.live) { A.live.banter = banter; A.btUpdate && A.btUpdate(); }
+  }, fail));
   unsubRace.push(onSnapshot(query(collection(ref, 'events'), orderBy('at', 'desc'), limit(20)), (s) => {
     events = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     const newest = events[0];
@@ -325,6 +338,14 @@ A.backend = {
   },
 
   syncHealth: (manual) => hkSync(manual),
+
+  async sendBanter(text) {
+    if (!uid || !raceId) throw new Error('Not in a race');
+    const t = String(text).trim().slice(0, 500);
+    if (!t) return;
+    await addDoc(collection(db, 'races', raceId, 'banter'), { uid, name: (A.getSt().user?.name || 'Racer').slice(0, 60), text: t, at: serverTimestamp() });
+  },
+  async deleteBanter(id) { await deleteDoc(doc(db, 'races', raceId, 'banter', id)); },
 
   async finish({ name, country, photo, pick, terms }) {
     if (!uid) { A.toast('Sign in with Google first'); A.obOpen('welcome'); return; }

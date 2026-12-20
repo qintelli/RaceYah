@@ -401,9 +401,13 @@ exports.deleteAccount = onCall(async (req) => {
     const upd = { memberUids: FieldValue.arrayRemove(uid) };
     if (race.ownerUid === uid) upd.ownerUid = others[0];
     await r.ref.update(upd);
-    const es = await r.ref.collection('entries').where('uid', '==', uid).get();
+    const [es, bs] = await Promise.all([
+      r.ref.collection('entries').where('uid', '==', uid).get(),
+      r.ref.collection('banter').where('uid', '==', uid).get(),
+    ]);
     const writer = db.bulkWriter();
     es.docs.forEach((d) => writer.delete(d.ref));
+    bs.docs.forEach((d) => writer.delete(d.ref));
     writer.delete(r.ref.collection('participants').doc(uid));
     await writer.close();
     await updateJerseys(r.ref);
