@@ -3,7 +3,7 @@
   "private": true,
   "description": "Race Yah Cloud Functions: races, invites, scoring, weekly jerseys and watch sync",
   "main": "index.js",
-  "engines": { "node": "20" },
+  "engines": { "node": "22" },
   "scripts": {
     "test": "node --test test/scoring.test.js",
     "serve": "firebase emulators:start",
