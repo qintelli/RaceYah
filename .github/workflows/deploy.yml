@@ -10,8 +10,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install function dependencies
@@ -22,24 +22,25 @@ jobs:
         working-directory: functions
 
   deploy:
-    # Runs once the repository variable FIREBASE_PROJECT_ID and secret FIREBASE_SERVICE_ACCOUNT are set.
+    # Deploys to Firebase on every push to main. GitHub signs in to Google with Workload Identity
+    # Federation (scripts/setup-github-deploy.sh), so there is no key or secret to leak.
     needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FIREBASE_PROJECT_ID != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'qintelli/RaceYah'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install function dependencies
         run: npm ci
         working-directory: functions
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/898198027918/locations/global/workloadIdentityPools/github/providers/raceyah-repo
+          service_account: github-deployer@raceyah.iam.gserviceaccount.com
       - name: Deploy hosting, Firestore rules and indexes, and functions
-        env:
-          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-        run: |
-          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx --yes firebase-tools@13 deploy --project "$PROJECT_ID" --non-interactive --force
-          rm -f "$RUNNER_TEMP/sa.json"
+        run: npx --yes firebase-tools@latest deploy --project raceyah --non-interactive --force
