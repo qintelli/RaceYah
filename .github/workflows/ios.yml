@@ -100,6 +100,9 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" \
             archive | tail -60
           [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+          APP="$RUNNER_TEMP/RaceYah.xcarchive/Products/Applications/App.app"
+          find "$APP" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.appex" \) -print0 | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}" 2>/dev/null || true
+          codesign --force --sign - --timestamp=none --entitlements ios/App/App/App.entitlements "$APP"
           echo "Entitlements in the archive:"; codesign -d --entitlements - "$RUNNER_TEMP/RaceYah.xcarchive/Products/Applications/App.app" 2>&1 | grep -oE "com.apple[a-z.-]+" | sort -u
           printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
