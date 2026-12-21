@@ -619,7 +619,7 @@ Object.assign(BASE[2],{group:'journey',country:'Atlantic Ocean',gain:0});Object.
 Object.assign(BASE[4],{group:'classic',country:'Equator',gain:0});Object.assign(BASE[5],{group:'run',country:'South Africa',gain:1800});
 BASE.push(...(window.RY_LIB||[]));
 // Categories by total distance, with a typical completion period.
-const CATS=[['Sprint',50,'A few days'],['Adventure',150,'1\u20133 weeks'],['Endurance',500,'1\u20132 months'],['Epic',1500,'2\u20136 months'],['Legendary',1e9,'6\u201312+ months']];
+const CATS=[['Sprint',99.99,'Under 100 km \u00b7 days to 2 weeks'],['Adventure',150,'1\u20133 weeks'],['Endurance',500,'1\u20132 months'],['Epic',1500,'2\u20136 months'],['Legendary',1e9,'6\u201312+ months']];
 const GROUPS=[['all','All'],['run','Running'],['hike','Walks and hikes'],['cycle','Cycling'],['journey','Journeys'],['classic','Epic quests']];
 const catOf=c=>c.cat||(c.metric==='vert'?'Epic':(CATS.find(x=>c.target<=x[1])||CATS[4])[0]);
 const durOf=c=>c.kind==='open'?'You pick the end date':((CATS.find(x=>x[0]===catOf(c))||[])[2]||'');
