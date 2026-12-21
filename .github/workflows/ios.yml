@@ -97,7 +97,7 @@ jobs:
           BUILD=$((100 + GITHUB_RUN_NUMBER))
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/RaceYah.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER="" CURRENT_PROJECT_VERSION="$BUILD" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" \
             archive | tail -60
           [ "${PIPESTATUS[0]}" = 0 ] || exit 1
           echo "Entitlements in the archive:"; codesign -d --entitlements - "$RUNNER_TEMP/RaceYah.xcarchive/Products/Applications/App.app" 2>&1 | grep -oE "com.apple[a-z.-]+" | sort -u
@@ -110,8 +110,15 @@ jobs:
             '<key>signingStyle</key><string>automatic</string>' \
             '<key>uploadSymbols</key><true/>' \
             '</dict></plist>' > "$RUNNER_TEMP/export.plist"
+          sed 's#<string>upload</string>#<string>export</string>#' "$RUNNER_TEMP/export.plist" > "$RUNNER_TEMP/export-local.plist"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/RaceYah.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}" | tail -40
+            -exportOptionsPlist "$RUNNER_TEMP/export-local.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}" | tail -30
+          [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+          cd "$RUNNER_TEMP/out" && unzip -q -o *.ipa -d ipa && cd - >/dev/null
+          echo "Entitlements in the signed app:"; codesign -d --entitlements - "$RUNNER_TEMP"/out/ipa/Payload/*.app 2>&1 | grep -oE "com\.apple[a-zA-Z.-]+" | sort -u | tee "$RUNNER_TEMP/ent.txt"
+          grep -q "com.apple.developer.healthkit" "$RUNNER_TEMP/ent.txt" || { echo "::error::Signed app is missing the HealthKit entitlement"; exit 1; }
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/RaceYah.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/up" "${AUTH[@]}" | tail -30
           [ "${PIPESTATUS[0]}" = 0 ] || exit 1
           echo "Uploaded build $BUILD to App Store Connect. It shows in TestFlight after Apple processes it (5 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
           rm -f "$KEY"
