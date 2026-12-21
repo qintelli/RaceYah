@@ -150,6 +150,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
    <a href="terms.html"><span class="mi" style="background:#555b7a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h4"/></svg></span><span><b>Terms and privacy</b><span>Health and safety, risk, and how your data is used</span></span><i>›</i></a>
    <a href="#sources"><span class="mi" style="background:#9f1239"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 12h4l2-5 4 10 2-5h4"/></svg></span><span><b>Where workouts come from</b><span>Watches, apps and manual entries</span></span><i>›</i></a>
   </nav>
+  <p class="note" id="appVer" style="text-align:center;margin:18px 0 4px"></p>
  </div>
 </section>
 
@@ -1294,7 +1295,11 @@ $('btList').addEventListener('click',e=>{const el=e.target.closest('.bm');if(!el
   if(a==='rep'){location.href='mailto:gordonza@gmail.com?subject='+encodeURIComponent('Race Yah: reported message')+'&body='+encodeURIComponent('Race: '+(ch().name)+'\nFrom: '+m.n+'\nMessage id: '+m.id+'\n\n"'+m.text+'"\n\nWhy I\u2019m reporting it:\n');toast('Thanks. The organiser can delete it too.')}
   if(a==='mute'){const mu=btMuted();mu.push(who);try{localStorage.setItem('ry_bt_mute',JSON.stringify(mu))}catch(_){}toast(m.n.split(' ')[0]+' muted on this phone');RY.btUpdate()}}});
 
-Object.assign(RY,{LIVE_ON,TERMS_V,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
+// ---------- Version ----------
+const APP_VERSION='1.0.0',APP_BUILD='2026-12-21';
+$('appVer').textContent='Race Yah '+APP_VERSION+' \u00b7 '+APP_BUILD+(NAT?' \u00b7 iPhone':/Android/.test(navigator.userAgent)?' \u00b7 Android':' \u00b7 Web');
+
+Object.assign(RY,{LIVE_ON,TERMS_V,APP_VERSION,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
 function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
 H?.ready?H.ready(start):start(H?.data);
 }
