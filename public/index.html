@@ -113,6 +113,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
     <a class="tile" href="#postcards" id="tPc"></a>
     <a class="tile" href="#log" id="tLog"></a>
     <a class="tile btile" href="#banter" id="tBanter"></a>
+    <a class="tile btile ntile" href="#challenges" id="tNew"><span class="tl">New challenge</span><b>Start a challenge</b><span class="ts">Pick a famous route or create your own</span></a>
    </div>
   </div>
  </div>
@@ -132,6 +133,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
   <h2>Pick your race</h2>
   <p class="lead" style="margin-top:6px">Choose a challenge to start. You can invite mates once it's set up, and start more races later.</p>
   <div class="flt" id="sfltG"></div><div class="flt" id="sfltC"></div>
+  <div class="mkc"><div><b>Create your own</b><span>Your own route from a KML or GPX file, a set distance, or most km by a date. Give it a brief and invite your mates.</span></div><button class="btn" type="button" data-mk>Create</button></div>
   <div class="grid lib" id="startCards"></div>
  </div>
 </section>
@@ -370,27 +372,16 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 #chd .kv div{background:var(--ice);border-radius:14px;padding:10px 12px}#chd .kv b{display:block;font:22px Anton,sans-serif}#chd .kv span{font-size:12px;color:var(--mute)}
 #chd ol{margin:6px 0 0;padding-left:20px;columns:2;font-size:14px;line-height:1.6}#chd svg.mp{width:100%;height:80px;display:block;margin:8px 0;border-radius:10px}
 #chd .acts{display:flex;gap:10px;margin-top:16px;position:sticky;bottom:0;background:var(--bg);padding-top:8px}#chd .acts .btn{flex:1}
-.ai{background:var(--blue);color:#fff;border-radius:18px;padding:20px;margin-top:18px}
-.ai h3{font-size:30px}
-.ai form{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.ai input{flex:1 1 240px;min-height:48px;border-radius:12px;border:0;padding:0 14px;color:#0b1030;background:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips button{background:rgba(255,255,255,.16);color:#fff;font-weight:500;min-height:36px;border-radius:20px;font-size:14px}
-#aiOut{margin-top:10px;font-size:14px;min-height:1.4em}
 </style>
 <section class="sec" id="challenges" data-s="challenges">
  <div class="w">
   <h2>Challenges</h2>
   <p class="lead">Famous races, trails and journeys on their real routes. Tap one to see it, then start it with your mates.</p>
+  <div class="mkc"><div><b>Create your own</b><span>Your own route from a KML or GPX file, a set distance, or most km by a date. Give it a brief and invite your mates.</span></div><button class="btn" type="button" data-mk>Create</button></div>
   <div class="flt" id="fltG"></div><div class="flt" id="fltC"></div>
   <div class="grid lib" id="cards"></div>
-  <div class="ai">
-   <h3>Dream one up</h3>
-   <p style="margin:4px 0 0;opacity:.85">Describe any epic and AI builds the route, target, metric and elevation profile.</p>
-   <form id="aiForm"><input id="aiIn" placeholder="e.g. Swim the English Channel" aria-label="Describe a challenge"><button class="btn" id="aiBtn">Generate</button></form>
-   <div class="chips" id="aiChips"></div>
-   <div id="aiOut" aria-live="polite"></div>
-  </div>
  </div>
 </section>
 
@@ -505,7 +496,11 @@ nav.bot div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width
 nav.bot a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-weight:700;font-size:12px;color:var(--mute);text-decoration:none}nav.bot svg{width:24px;height:24px}
 nav.bot a.on{color:var(--hot)}
 .dh.tap{cursor:pointer}.dh .dgo{font-weight:700;font-size:13px;opacity:.9;margin-top:2px}.grp.tap{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.5);text-underline-offset:3px}
-.btile{grid-column:1/-1;min-height:auto!important}.btile .ts{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btile .un{position:absolute;right:40px;top:12px;background:var(--hot);color:#fff;border-radius:99px;font-size:12px;font-weight:800;padding:1px 8px}
+.btile{grid-column:1/-1;min-height:auto!important}.ntile{background:var(--hot)!important;color:#fff!important}.ntile .tl,.ntile .ts{color:#fff!important;opacity:.9}
+.mkc{display:flex;align-items:center;gap:14px;background:var(--blue);color:#fff;border-radius:18px;padding:16px 18px;margin:14px 0 6px}.mkc b{display:block;font:26px Anton,sans-serif;letter-spacing:.01em}.mkc span{display:block;font-size:14px;opacity:.88;margin-top:2px}.mkc .btn{flex:none;background:var(--hot);color:#fff}
+.mkt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.mkt button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 8px;text-align:left;font:600 14px "Inter Tight",sans-serif;cursor:pointer}.mkt button b{display:block;font-size:15px}.mkt button span{font-weight:400;font-size:12px;color:var(--mute)}.mkt button[aria-pressed=true]{border-color:var(--hot);background:var(--ice)}
+#mkForm .fld{display:block;margin:10px 0;font-weight:700;font-size:14px}#mkForm .fld input,#mkForm .fld textarea,#mkForm .fld select{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:16px "Inter Tight",sans-serif;background:var(--card);color:var(--ink);box-sizing:border-box}#mkForm textarea{min-height:76px;resize:vertical}
+.mk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mkok{background:var(--ice);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px}.mkok b{font:22px Anton,sans-serif}.mkerr{color:#d0262f;font-size:14px;margin:6px 0}.btile .ts{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btile .un{position:absolute;right:40px;top:12px;background:var(--hot);color:#fff;border-radius:99px;font-size:12px;font-weight:800;padding:1px 8px}
 .btl{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px;min-height:40vh}
 .bm{max-width:82%;align-self:flex-start;background:var(--ice);border-radius:18px 18px 18px 6px;padding:8px 12px;cursor:pointer}.bm.me{align-self:flex-end;background:var(--hot);color:#fff;border-radius:18px 18px 6px 18px}
 .bm b{display:block;font-size:12px;opacity:.75}.bm p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.bm time{display:block;font-size:11px;opacity:.6;text-align:right}
@@ -987,8 +982,6 @@ const SRC=[['Garmin','Garmin Connect','ok','Live','Activity API via the Garmin C
 if(!LIVE_ON&&!st.sync.Garmin)st.sync.Garmin={t:Date.now()-12*60000,n:23};
 $('ints').innerHTML=SRC.map(s=>`<div class="int"><b>${s[1]}</b><span class="pill ${s[2]}">${s[3]}</span><p>${s[4]}</p></div>`).join('')+`<div class="int"><b>GPX, FIT or TCX upload</b><span class="pill ok">Phase 3</span><p>Upload a workout file from any device. Checked and de-duplicated against synced activities.</p></div><div class="int"><b>Manual entry</b><span class="pill ok">Always</span><p>For gym stairs, treadmills and rowing machines. Capped and marked unverified.</p></div>`;
 
-const IDEAS=['Swim the English Channel','Cycle the Tour de France','Climb Table Mountain 50 times','Run the Great Wall of China'];
-$('aiChips').innerHTML=IDEAS.map(t=>`<button type="button">${t}</button>`).join('');
 
 // events
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;all3()});
@@ -1048,23 +1041,67 @@ $('pcs').addEventListener('click',e=>{const s=e.target.closest('[data-share]');i
 document.addEventListener('click',e=>{if(e.target.closest('#pbShare'))shareBadges()});
 $('pcPrev').addEventListener('click',()=>$('pcs').scrollBy({left:-$('pcs').clientWidth*.8,behavior:'smooth'}));
 $('pcNext').addEventListener('click',()=>$('pcs').scrollBy({left:$('pcs').clientWidth*.8,behavior:'smooth'}));
-$('aiChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('aiIn').value=b.textContent;$('aiForm').requestSubmit()});
 
-let sample=null;window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
-$('aiForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('aiIn').value.trim();if(!q)return;const out=$('aiOut'),btn=$('aiBtn');
- if(!sample){out.textContent='The AI builder is not available in this view.';return}
- btn.disabled=true;out.textContent='Plotting the route\u2026';
- try{const j=await sample.json(`Design a virtual fitness challenge for a group fitness app from this idea: "${q}".
-Decide the metric: "vert" if the essence is climbing height (target = total vertical metres), otherwise "dist" (target = total km). Use real-world geography with sensible approximate numbers.
-Return JSON only: {"name": short title max 32 chars, "tag": one-sentence hook max 110 chars, "metric": "vert"|"dist", "target": number, "sport": "any"|"run"|"walk"|"cycle"|"mtb"|"row"|"swim", "kind": "land"|"ocean" (ocean for water crossings, then elevations are sea-floor depths as negative metres with 0 at the start and end), "pts": array of 6 to 11 [position, elevation_m, label, longitude, latitude] where label is a real place name max 18 chars and longitude/latitude are its real decimal coordinates along the route. For "vert" position is a 0..1 fraction and elevations rise steadily from 0 at position 0 to exactly the target at position 1. For "dist" position is km from start, first 0, last exactly the target.}`,{modelTier:'default'});
-  const c=valid(j);if(!c)throw{message:'bad'};c.id='ai'+Date.now();c.ai=1;st.custom.push(c);st.cur=c.id;all3();out.textContent='Added "'+c.name+'" and made it your race.';location.hash='race'}
- catch(err){out.textContent=err&&err.code==='rate_limited'?'Busy right now, try again in a minute.':err&&err.code==='not_granted'?'AI access was not allowed.':'Could not build that one. Try wording it differently.'}
- btn.disabled=false});
-function valid(j){if(!j||typeof j!=='object')return null;const metric=j.metric==='vert'?'vert':'dist',target=+j.target;if(!(target>0))return null;
- let pts=(Array.isArray(j.pts)?j.pts:[]).filter(p=>Array.isArray(p)&&isFinite(+p[0])&&isFinite(+p[1])).map(p=>[+p[0],+p[1],p[2]?String(p[2]).slice(0,22):'',isFinite(+p[3])&&isFinite(+p[4])&&p[3]!==null&&p[4]!==null?[+p[3],+p[4]]:null]).sort((a,b)=>a[0]-b[0]);if(pts.length<2)return null;
- if(metric==='vert'){pts.forEach(p=>p[0]=Math.min(1,Math.max(0,p[0])));pts[0][0]=0;pts[pts.length-1][0]=1;for(let i=1;i<pts.length;i++)pts[i][1]=Math.max(pts[i][1],pts[i-1][1])}
- else{pts[0][0]=0;pts[pts.length-1][0]=target}
- return{name:String(j.name||'Custom challenge').slice(0,40),tag:String(j.tag||'').slice(0,140),metric,target,sport:SP[j.sport]?j.sport:'any',kind:j.kind==='ocean'?'ocean':'land',pts}}
+// ---------- Create your own challenge: a route from a KML or GPX file, a set distance, or most km by a date ----------
+const MK={type:'route',trk:null,file:''};
+// Reads every track or line in a KML (Google Earth, My Maps) or GPX (Strava, Garmin) file as [lon,lat,ele], plus named pins.
+function mkParse(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.querySelector('parsererror'))throw new Error('That file isn\u2019t valid KML or GPX');
+ const tr=[],pins=[];const nm=el=>(el&&el.getElementsByTagName('name')[0]||{}).textContent||'';
+ for(const pt of x.querySelectorAll('trkpt,rtept')){const e=pt.getElementsByTagName('ele')[0];tr.push([+pt.getAttribute('lon'),+pt.getAttribute('lat'),e?+e.textContent:NaN])}
+ for(const w of x.querySelectorAll('wpt')){const n=nm(w).trim();if(n)pins.push([+w.getAttribute('lon'),+w.getAttribute('lat'),n])}
+ for(const ls of x.getElementsByTagName('LineString')){const c=ls.getElementsByTagName('coordinates')[0];if(c)c.textContent.trim().split(/\s+/).forEach(t=>{const v=t.split(',').map(Number);if(v.length>=2)tr.push([v[0],v[1],v.length>2?v[2]:NaN])})}
+ for(const g of x.getElementsByTagNameNS('*','coord')){const v=g.textContent.trim().split(/\s+/).map(Number);if(v.length>=2)tr.push([v[0],v[1],v.length>2?v[2]:NaN])}
+ for(const pm of x.getElementsByTagName('Placemark')){const p=pm.getElementsByTagName('Point')[0];if(!p)continue;const c=p.getElementsByTagName('coordinates')[0],n=nm(pm).trim();if(c&&n){const v=c.textContent.trim().split(',').map(Number);pins.push([v[0],v[1],n])}}
+ const T=tr.filter(p=>isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[1])<=90&&Math.abs(p[0])<=180);if(T.length<2)throw new Error('No route line found. Draw a path (not just pins) and export it as KML or GPX.');
+ const cum=[0];for(let i=1;i<T.length;i++)cum.push(cum[i-1]+hav(T[i-1],T[i]));const km=cum[cum.length-1];if(km<.2)throw new Error('That route is shorter than 200 m');
+ const hasE=T.some(p=>isFinite(p[2])&&p[2]!==0);let gain=0,ref=null;
+ // Climb with a 3 m dead band so GPS jitter doesn't add up.
+ if(hasE)for(const p of T){if(!isFinite(p[2]))continue;if(ref===null){ref=p[2];continue}if(p[2]>ref+3){gain+=p[2]-ref;ref=p[2]}else if(p[2]<ref-3)ref=p[2]}
+ return{T,cum,km,gain:Math.round(gain),hasE,pins:pins.slice(0,20)}}
+// Up to 300 points along the route, with Start, Finish, the file's named pins and a Halfway mark.
+function mkPts(r,target){const N=Math.min(300,r.T.length),k=target/r.km,out=[];let last=-1;
+ for(let i=0;i<N;i++){const want=r.km*i/(N-1);let j=last+1;if(j>=r.T.length)break;while(j<r.T.length-1&&r.cum[j]<want)j++;last=j;const p=r.T[j];out.push([+(r.cum[j]*k).toFixed(3),isFinite(p[2])?Math.round(p[2]):0,'',[+p[0].toFixed(5),+p[1].toFixed(5)]])}
+ out[0][2]='Start';out[0][0]=0;out[out.length-1][2]='Finish';out[out.length-1][0]=target;
+ const named=r.pins.map(([lo,la,n])=>{let b=1,d=1e9;out.forEach((p,i)=>{const dd=hav([lo,la],p[3]);if(dd<d){d=dd;b=i}});return d<1?[b,n]:null}).filter(Boolean);
+ named.forEach(([i,n])=>{if(i>0&&i<out.length-1)out[i][2]=n.slice(0,22)});
+ if(!named.length){const h=out.findIndex(p=>p[0]>=target/2);if(h>0&&h<out.length-1)out[h][2]='Halfway'}
+ return out}
+function mkSheet(){MK.trk=null;MK.file='';const today=ymd(new Date()),end4=ymd(new Date(Date.now()+28*864e5));
+ $('chdBody').innerHTML=`<span class="pill Open">Your own</span><h2 style="margin-top:6px">Create a challenge</h2>
+ <form id="mkForm" autocomplete="off">
+ <div class="mkt" id="mkType"><button type="button" data-t="route" aria-pressed="true"><b>Your route</b><span>Upload KML or GPX</span></button><button type="button" data-t="dist" aria-pressed="false"><b>Set distance</b><span>Just a km target</span></button><button type="button" data-t="open" aria-pressed="false"><b>Most km</b><span>By an end date</span></button></div>
+ <label class="fld">Name<input id="mkName" maxlength="40" required placeholder="e.g. Summer Stack Off"></label>
+ <label class="fld">Brief for your mates<textarea id="mkBrief" maxlength="280" placeholder="What's the challenge, the rules, the bragging rights\u2026"></textarea></label>
+ <div id="mkRoute"><label class="fld">Route file (KML or GPX)<input type="file" id="mkFile" accept=".kml,.gpx,application/vnd.google-earth.kml+xml,application/gpx+xml,text/xml,application/xml"></label>
+  <p class="note" style="margin:0">Draw it in Google Earth or Google My Maps and export KML, or download a GPX from Strava or Garmin Connect. Distance and climb come from the file; named pins become checkpoints.</p><div id="mkInfo"></div></div>
+ <div id="mkDist" hidden><label class="fld">Distance (km)<input type="number" id="mkKm" min="1" max="100000" step="1" placeholder="e.g. 500"></label></div>
+ <div class="mk2"><label class="fld">Sport<select id="mkSport"><option value="any">Any sport (scaled)</option>${Object.keys(SP).filter(k=>k!=='steps').map(k=>`<option value="${k}">${esc(SP[k].n||k)} only</option>`).join('')}</select></label>
+ <label class="fld">Starts<input type="date" id="mkStart" value="${today}" min="${ymd(new Date(Date.now()-30*864e5))}"></label></div>
+ <label class="fld" id="mkEndL">End date <span style="font-weight:400;color:var(--mute)" id="mkEndHint">(optional)</span><input type="date" id="mkEnd" min="${ymd(new Date(Date.now()+864e5))}" data-def="${end4}"></label>
+ <div class="mkerr" id="mkErr" aria-live="polite"></div>
+ <div class="acts"><button type="button" class="ghost" data-chd="close" style="flex:none">Cancel</button><button type="submit" class="btn">Start and invite mates</button></div>
+ </form>`;
+ $('chd').hidden=false;document.body.style.overflow='hidden';mkType('route')}
+function mkType(t){MK.type=t;document.querySelectorAll('#mkType button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+ $('mkRoute').hidden=t!=='route';$('mkDist').hidden=t!=='dist';const e=$('mkEnd');$('mkEndHint').textContent=t==='open'?'(required)':'(optional)';e.required=t==='open';if(t==='open'&&!e.value)e.value=e.dataset.def;$('mkErr').textContent=''}
+document.addEventListener('click',e=>{if(e.target.closest('[data-mk]')){mkSheet();return}const t=e.target.closest('#mkType button');if(t)mkType(t.dataset.t)});
+document.addEventListener('change',async e=>{if(e.target.id!=='mkFile')return;const f=e.target.files[0];MK.trk=null;$('mkInfo').innerHTML='';$('mkErr').textContent='';if(!f)return;
+ if(f.size>15e6){$('mkErr').textContent='That file is too big (15 MB max).';return}
+ try{const r=mkParse(await f.text());MK.trk=r;MK.file=f.name;if(!$('mkName').value){const n=f.name.replace(/\.(kml|gpx)$/i,'').replace(/[_-]+/g,' ').trim();$('mkName').value=n.slice(0,40)}
+  $('mkInfo').innerHTML=`<div class="mkok"><b>${r.km<100?r.km.toFixed(1):fmt(r.km)} km</b> \u00b7 <b>${r.hasE?fmt(r.gain)+' m':'\u2013'}</b> climb${r.hasE?'':' <span class="note">(no heights in this file)</span>'}<br><span class="note">${r.pins.length?r.pins.length+(r.pins.length===1?' named pin becomes a checkpoint':' named pins become checkpoints'):'Checkpoints: Start, Halfway, Finish'}</span></div>`}
+ catch(err){$('mkErr').textContent=err.message||'Could not read that file'}});
+document.addEventListener('submit',e=>{if(e.target.id!=='mkForm')return;e.preventDefault();const err=m=>{$('mkErr').textContent=m};
+ const name=$('mkName').value.trim(),tag=$('mkBrief').value.trim().slice(0,280),sport=$('mkSport').value,start=$('mkStart').value,end=$('mkEnd').value;
+ if(name.length<2)return err('Give your challenge a name');if(end&&start&&end<=start)return err('The end date must be after the start');
+ let c;const base={id:'my'+Date.now().toString(36),name:name.slice(0,40),tag,sport,group:'custom',country:'Your own',mine:1};
+ if(MK.type==='route'){if(!MK.trk)return err('Add a KML or GPX route file, or pick Set distance');const km=Math.round(MK.trk.km*100)/100;
+  c={...base,metric:'dist',target:km,kind:'land',gain:MK.trk.gain,pts:mkPts(MK.trk,km)}}
+ else if(MK.type==='dist'){const km=+$('mkKm').value;if(!(km>=1&&km<=100000))return err('Enter a distance between 1 and 100 000 km');
+  c={...base,metric:'dist',target:km,kind:'land',gain:0,pts:[[0,0,'Start'],[km/2,0,'Halfway'],[km,0,'Finish']]}}
+ else{if(!end)return err('Pick the end date');c={...base,metric:'dist',target:1000,kind:'open',cat:'Open',gain:0,pts:[[0,0,'Start'],[1000,0,'Finish']]}}
+ st.custom.push(c);st.rules[c.id]={...(st.rules[c.id]||{}),format:c.kind==='open'?'battle':(st.rules[c.id]||{}).format||'journey',...(start?{start}:{}),...(end?{end}:{}),...(sport!=='any'?{sport}:{})};save();chClose();
+ if(LIVE_ON){if(RY.backend)RY.backend.newRace(c);return}
+ st.cur=c.id;RY.noRace=false;all3();location.hash='home';toast(c.name+' is on. Invite your mates.')});
 
 // ---------- Race map: satellite imagery, the real route, everyone's position ----------
 // Imagery: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), attribution shown on the map.

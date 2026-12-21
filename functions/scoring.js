@@ -145,14 +145,14 @@ function cleanChallenge(c) {
   if (!c || typeof c !== 'object') return null;
   const metric = c.metric === 'vert' ? 'vert' : 'dist', target = +c.target;
   if (!(target > 0 && target <= 1e6)) return null;
-  const pts = (Array.isArray(c.pts) ? c.pts : []).slice(0, 30).map((p) => ({
+  const pts = (Array.isArray(c.pts) ? c.pts : []).slice(0, 300).map((p) => ({
     p: n(p.p), e: n(p.e, -12000, 9000), l: String(p.l || '').slice(0, 24),
     lon: Number.isFinite(+p.lon) ? n(p.lon, -180, 180) : null, lat: Number.isFinite(+p.lat) ? n(p.lat, -90, 90) : null,
   }));
   if (pts.length < 2) return null;
   return {
     id: String(c.id || 'custom').slice(0, 40), name: String(c.name || 'Custom challenge').slice(0, 40),
-    tag: String(c.tag || '').slice(0, 140), metric, target,
+    tag: String(c.tag || '').slice(0, 280), metric, target,
     sport: SP[c.sport] ? c.sport : 'any', kind: ['ocean', 'open'].includes(c.kind) ? c.kind : 'land', pts,
   };
 }
