@@ -29,8 +29,12 @@ jobs:
           node-version: '24'
           cache: npm
 
-      - name: Xcode version (the image's default, a release build Apple accepts)
-        run: xcodebuild -version
+      - name: Use the newest released Xcode (no betas), so builds meet Apple's SDK rules
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_[0-9]*.app | grep -viE "beta|_rc|release.candidate" | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
 
       - name: Install and copy the web app into the iPhone project
         run: |
