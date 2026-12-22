@@ -11,14 +11,14 @@ The app runs in two modes:
 - **Race settings (organiser):** rename the race, set the end date (battle and open races), choose the sports, scoring rules and handicap, remove racers, copy the invite link. Rule changes re-score every entry on the server (`onRaceUpdated`); `removeMember` takes someone out of a race.
 - **Terms and consent:** `public/terms.html` (health and safety, assumption of risk, liability limits, POPIA privacy). Sign-up has a step that can't be skipped: 18+, acceptance of the terms with the risk notice shown up front (CPA section 49), and consent to process workout data. The accepted version is stored on the profile (`termsV`); bump `TERMS_V` in `index.html` to ask everyone to accept a new version. Have a lawyer review before commercial launch.
 - **Finisher certificate:** a shareable PNG once you reach the target.
-- **Map:** satellite imagery (Sentinel-2 cloudless 2016 by EOX, CC BY 4.0) with real-world routes between checkpoints (`VIA` in `public/index.html`): the overland road and Everest trek, the Marangu route, the trade-wind crossing, Cape-to-Cairo roads and the Comrades road.
+- **Map:** satellite imagery (Sentinel-2 cloudless 2016 by EOX, CC BY 4.0) with real-world routes between checkpoints (`VIA` in `public/index.html`): the overland road and Everest trek, the Marangu route, the trade-wind crossing, Cape-to-Cairo roads and the Durban to Pietermaritzburg road.
 - **Screens:** Home dashboard, Race (map and full board), Badges, Log, and More (challenges, rules and sharing, postcards, phone sync, scoring, sources), switched from a bottom menu.
 - **Live mode** (Firebase config filled in): Google sign-in, real races with invite links, workouts saved to Firestore, and scoring and live badges run on Cloud Functions.
 
 ## Features
 
 - **Google sign-in and onboarding:** profile (name, photo, country), watch connection, then straight into a race. Invite links (`/#join-ABC234`) drop new racers into their mate's race.
-- **Challenges:** Everest, Kilimanjaro, Row the Atlantic, Cape Town to Cairo, around the world and the Comrades up run, each with an elevation profile and a map route.
+- **Challenges:** Everest, Kilimanjaro, Row the Atlantic, Cape Town to Cairo, around the world and the Durban to Pietermaritzburg ultra, each with an elevation profile and a map route.
 - **AI challenge builder:** describe any epic and AI generates the route, target, metric and profile (inside Claude only for now).
 - **Fair scoring:** published formulas, worked examples and race rules the organiser can toggle (see below).
 - **Handicaps:** suggested at the start of a race from each racer's 3-week baseline. The organiser chooses to use them or not.
