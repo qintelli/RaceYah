@@ -179,7 +179,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 .stats div{display:flex;flex-direction:column}
 .stats b{font:800 clamp(26px,5vw,38px) "Barlow Condensed",Impact,sans-serif;line-height:1.1}
 .stats span{font-size:13px;opacity:.8}
-#prof{width:100%;height:clamp(260px,42vw,380px);display:block;border-radius:16px;background:rgba(255,255,255,.07)}
+#prof{width:100%;height:clamp(260px,42vw,380px);display:block;border-radius:16px;background:linear-gradient(180deg,#1d3150,#101B2D)}
 #prof[hidden],#mapBox[hidden]{display:none}
 #mapBox{position:relative;height:clamp(340px,58vw,560px);border-radius:16px;overflow:hidden;background:#050817;touch-action:none}
 #lmap{width:100%;height:100%;background:#0a1630}
@@ -239,7 +239,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 .bar{height:10px;background:var(--ice);border-radius:6px;margin-top:5px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:6px}
 .val{text-align:right;font-weight:800}.val small{display:block;font-weight:500;color:var(--mute);font-size:13px}
-.me{background:linear-gradient(90deg,rgba(255,91,46,.10),transparent)}
+.me{background:linear-gradient(90deg,rgba(199,245,71,.28),transparent)}
 </style>
 <style>
 #rulesSec{padding:26px 0 0}
@@ -544,6 +544,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 .rbody .note{color:var(--mute)}
 body[data-scr=race]:not([data-rt=lb]) #board{display:none}
 body[data-rt=lb] #race .rbody{display:none}
+body[data-rt=lb] #race{padding-bottom:0}body[data-rt=lb] #board{padding-top:0}body[data-rt=lb] #board .lbhead h2{display:none}
 #rOver{display:flex;flex-direction:column;gap:12px}
 #race #modeSeg{display:none}
 #race .stats{display:none}#race .tag{margin-bottom:8px}
@@ -1251,7 +1252,7 @@ function fitRoute(fly){if(!G.map||!G.path)return;if(!$('mapBox').clientWidth){G.
 function gFocus(){if(!G.map)return;gdraw();if(G.last!==st.cur){G.last=st.cur;fitRoute(false)}}
 function mapShown(){if(!G.map)return;G.map.invalidateSize();if(G.needFit)fitRoute(false);declutter()}
 function req(){if(G.map){G.map.invalidateSize();if(G.needFit)fitRoute(false)}}
-function setView(v){G.view=v;st.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';
+function setView(v){G.view=v;st.view=v;$('mapBox').hidden=v!=='map';$('prof').toggleAttribute('hidden',v!=='profile');
  document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v==='map')requestAnimationFrame(mapShown);else draw();save()}
 $('gFly').addEventListener('click',()=>fitRoute(true));
 $('gMe').addEventListener('click',()=>{const c=ch(),r=racers(c);if(!r||!G.map||!G.path)return;const m=r.mk.find(x=>x.id==='me'),pos=near(m.ll,G.path,r.P,m.x01);RM?G.map.setView(pos,13):G.map.flyTo(pos,13,{duration:1.4})});
@@ -1447,7 +1448,7 @@ const APP_VERSION='1.0.0',APP_BUILD='2026-12-26';
 $('appVer').textContent='Race Yah '+APP_VERSION+' \u00b7 '+APP_BUILD+(NAT?' \u00b7 iPhone':/Android/.test(navigator.userAgent)?' \u00b7 Android':' \u00b7 Web');
 
 Object.assign(RY,{LIVE_ON,TERMS_V,APP_VERSION,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
-function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').hidden=v!=='profile';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
+function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').toggleAttribute('hidden',v!=='profile');document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
 H?.ready?H.ready(start):start(H?.data);
 }
 </script>
