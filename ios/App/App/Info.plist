@@ -37,6 +37,8 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Only if you choose it: Race Yah uses your location once, rounded to about 10 km, as the start of a challenge's map route.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Race Yah reads your workouts, distance, climb and daily steps from Apple Health so they count in your races without any uploading.</string>
 	<key>NSHealthUpdateUsageDescription</key>

@@ -1061,6 +1061,29 @@ function mkParse(txt){const x=new DOMParser().parseFromString(txt,'application/x
  // Climb with a 3 m dead band so GPS jitter doesn't add up.
  if(hasE)for(const p of T){if(!isFinite(p[2]))continue;if(ref===null){ref=p[2];continue}if(p[2]>ref+3){gain+=p[2]-ref;ref=p[2]}else if(p[2]<ref-3)ref=p[2]}
  return{T,cum,km,gain:Math.round(gain),hasE,pins:pins.slice(0,20)}}
+// ---- Map routes for distance and most-km challenges: a road-like line from a start to a far-off finish ----
+// The spine runs Cape Town to John o' Groats overland; starts join it, and Zanzibar branches off it at Iringa.
+const MK_SPINE=[['Cape Town',18.42,-33.92],['Beaufort West',22.58,-32.35],['Colesberg',25.1,-30.72],['Bloemfontein',26.21,-29.12],['Johannesburg',28.05,-26.2],['Polokwane',29.45,-23.9],['Beitbridge',30.0,-22.22],['Masvingo',30.83,-20.07],['Harare',31.05,-17.83],['Lusaka',28.28,-15.42],['Mpika',31.45,-11.83],['Mbeya',33.46,-8.9],['Iringa',35.69,-7.77],['Dodoma',35.74,-6.16],['Arusha',36.68,-3.37],['Nairobi',36.82,-1.29],['Marsabit',37.99,2.33],['Moyale',39.05,3.52],['Addis Ababa',38.75,9.03],['Gondar',37.47,12.6],['Gallabat',36.15,12.96],['Khartoum',32.56,15.5],['Atbara',33.98,17.7],['Wadi Halfa',31.35,21.8],['Aswan',32.9,24.09],['Luxor',32.64,25.69],['Cairo',31.24,30.04],['Aqaba',35.0,29.53],['Amman',35.93,31.95],['Damascus',36.29,33.51],['Aleppo',37.16,36.2],['Adana',35.32,37.0],['Ankara',32.85,39.93],['Istanbul',28.98,41.01],['Sofia',23.32,42.7],['Belgrade',20.46,44.79],['Budapest',19.04,47.5],['Vienna',16.37,48.21],['Munich',11.58,48.14],['Frankfurt',8.68,50.11],['Brussels',4.35,50.85],['Calais',1.86,50.95],['Dover',1.31,51.13],['London',-0.13,51.51],['Birmingham',-1.89,52.49],['Manchester',-2.24,53.48],['Carlisle',-2.93,54.89],['Glasgow',-4.25,55.86],['Inverness',-4.22,57.48],['John o\u2019 Groats',-3.07,58.64]];
+const MK_FROM={cpt:['Cape Town',[]],paf:['Port Alfred',[['Port Alfred',26.89,-33.6],['Makhanda',26.53,-33.31],['Cradock',25.62,-32.16]],'Colesberg'],jnb:['Johannesburg',[],'Johannesburg'],dbn:['Durban',[['Durban',31.03,-29.86],['Pietermaritzburg',30.38,-29.6],['Harrismith',29.13,-28.27]],'Johannesburg']};
+const MK_TO={znz:'Zanzibar',cai:'Cairo',lon:'London',jog:'John o\u2019 Groats'};
+const mkIdx=n=>MK_SPINE.findIndex(p=>p[0]===n);
+// Returns [[name,lon,lat],...] from the start to the end, or null.
+function mkCorridor(from,to,here){const endN={znz:'Iringa',cai:'Cairo',lon:'London',jog:'John o\u2019 Groats'}[to];let e=mkIdx(endN),head=[],i0=0;
+ if(from==='here'){if(!here)return null;let b=0,bd=1e9;MK_SPINE.forEach((p,i)=>{const d=hav([here[0],here[1]],[p[1],p[2]]);if(d<bd){bd=d;b=i}});head=bd>2?[['Your start',here[0],here[1]]]:[];i0=b}
+ else{const f=MK_FROM[from];if(!f)return null;head=f[1];i0=f[2]?mkIdx(f[2]):0}
+ let body=i0<=e?MK_SPINE.slice(i0,e+1):MK_SPINE.slice(e,i0+1).reverse();
+ if(to==='znz'){if(i0>e)body=MK_SPINE.slice(e,i0+1).reverse();body=body.concat([['Dar es Salaam',39.28,-6.8],['Zanzibar',39.19,-6.16]])}
+ const out=head.concat(body);return out.length>1?out:null}
+// A corridor as a "track" like a parsed route file, so mkPts can sample it. Roads run ~15% longer than the straight legs.
+function mkTrack(cor){const T=cor.map(p=>[p[1],p[2],0]),cum=[0];for(let i=1;i<T.length;i++)cum.push(cum[i-1]+hav(T[i-1],T[i])*1.15);
+ return{T,cum,km:cum[cum.length-1],gain:0,hasE:false,pins:cor.map(p=>[p[1],p[2],p[0]])}}
+async function mkMapUpdate(){const f=$('mkFrom').value,t=$('mkTo').value,info=$('mkMapInfo');MK.map=null;if(!f){info.textContent='';return}
+ if(f==='here'&&!MK.here){info.textContent='Finding your location\u2026';try{MK.here=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([+p.coords.longitude.toFixed(1),+p.coords.latitude.toFixed(1)]),no,{timeout:15000,maximumAge:6e5}))}catch(_){info.textContent='Couldn\u2019t get your location. Pick a start town instead.';$('mkFrom').value='';return}}
+ const cor=mkCorridor(f,t,MK.here);if(!cor){info.textContent='That start and finish are the same place.';return}
+ MK.map=mkTrack(cor);const n=cor.length;info.textContent=`About ${fmt(Math.round(MK.map.km/10)*10)} km by road, ${cor[0][0]} to ${cor[n-1][0]} via ${cor[Math.floor(n/2)][0]}.`+(f==='here'?' Your start is rounded to about 10 km.':'')+($('mkKm')&&MK.type==='dist'&&+$('mkKm').value?' Racers are spaced along it by their share of your distance.':'')}
+document.addEventListener('change',e=>{if(e.target.id==='mkFrom'||e.target.id==='mkTo')mkMapUpdate()});
+// Every town on the corridor becomes a checkpoint, spaced in proportion to the race distance.
+function mkPtsCor(r,target){const k=target/r.km;return r.T.map((p,i)=>[i===r.T.length-1?target:+(r.cum[i]*k).toFixed(3),0,r.pins[i][2],[p[0],p[1]]])}
 // Up to 300 points along the route, with Start, Finish, the file's named pins and a Halfway mark.
 function mkPts(r,target){const N=Math.min(300,r.T.length),k=target/r.km,out=[];let last=-1;
  for(let i=0;i<N;i++){const want=r.km*i/(N-1);let j=last+1;if(j>=r.T.length)break;while(j<r.T.length-1&&r.cum[j]<want)j++;last=j;const p=r.T[j];out.push([+(r.cum[j]*k).toFixed(3),isFinite(p[2])?Math.round(p[2]):0,'',[+p[0].toFixed(5),+p[1].toFixed(5)]])}
@@ -1069,7 +1092,7 @@ function mkPts(r,target){const N=Math.min(300,r.T.length),k=target/r.km,out=[];l
  named.forEach(([i,n])=>{if(i>0&&i<out.length-1)out[i][2]=n.slice(0,22)});
  if(!named.length){const h=out.findIndex(p=>p[0]>=target/2);if(h>0&&h<out.length-1)out[h][2]='Halfway'}
  return out}
-function mkSheet(){MK.trk=null;MK.file='';const today=ymd(new Date()),end4=ymd(new Date(Date.now()+28*864e5));
+function mkSheet(){MK.trk=null;MK.file='';MK.map=null;const today=ymd(new Date()),end4=ymd(new Date(Date.now()+28*864e5));
  $('chdBody').innerHTML=`<span class="pill Open">Your own</span><h2 style="margin-top:6px">Create a challenge</h2>
  <form id="mkForm" autocomplete="off">
  <div class="mkt" id="mkType"><button type="button" data-t="route" aria-pressed="true"><b>Your route</b><span>Upload KML or GPX</span></button><button type="button" data-t="dist" aria-pressed="false"><b>Set distance</b><span>Just a km target</span></button><button type="button" data-t="open" aria-pressed="false"><b>Most km</b><span>By an end date</span></button></div>
@@ -1077,7 +1100,11 @@ function mkSheet(){MK.trk=null;MK.file='';const today=ymd(new Date()),end4=ymd(n
  <label class="fld">Brief for your mates<textarea id="mkBrief" maxlength="280" placeholder="What's the challenge, the rules, the bragging rights\u2026"></textarea></label>
  <div id="mkRoute"><label class="fld">Route file (KML or GPX)<input type="file" id="mkFile" accept=".kml,.gpx,application/vnd.google-earth.kml+xml,application/gpx+xml,text/xml,application/xml"></label>
   <p class="note" style="margin:0">Draw it in Google Earth or Google My Maps and export KML, or download a GPX from Strava or Garmin Connect. Distance and climb come from the file; named pins become checkpoints.</p><div id="mkInfo"></div></div>
- <div id="mkDist" hidden><label class="fld">Distance (km)<input type="number" id="mkKm" min="1" max="100000" step="1" placeholder="e.g. 500"></label></div>
+ <div id="mkDist" hidden><label class="fld">Distance (km) <span style="font-weight:400;color:var(--mute)">(blank = the map route's length)</span><input type="number" id="mkKm" min="1" max="100000" step="1" placeholder="e.g. 500"></label></div>
+ <div id="mkMap" hidden><p class="fld" style="margin-bottom:0">Map route <span style="font-weight:400;color:var(--mute)">(optional: puts everyone on a map, spaced by their km)</span></p>
+  <div class="mk2"><label class="fld">From<select id="mkFrom"><option value="">No map</option><option value="here">My current location</option>${Object.keys(MK_FROM).map(k=>`<option value="${k}">${MK_FROM[k][0]}</option>`).join('')}</select></label>
+  <label class="fld">To<select id="mkTo">${Object.keys(MK_TO).map(k=>`<option value="${k}">${MK_TO[k]}</option>`).join('')}</select></label></div>
+  <div id="mkMapInfo" class="note"></div></div>
  <div class="mk2"><label class="fld">Sport<select id="mkSport"><option value="any">Any sport (scaled)</option>${Object.keys(SP).filter(k=>k!=='steps').map(k=>`<option value="${k}">${esc(SP[k].n||k)} only</option>`).join('')}</select></label>
  <label class="fld">Starts<input type="date" id="mkStart" value="${today}" min="${ymd(new Date(Date.now()-30*864e5))}"></label></div>
  <label class="fld" id="mkEndL">End date <span style="font-weight:400;color:var(--mute)" id="mkEndHint">(optional)</span><input type="date" id="mkEnd" min="${ymd(new Date(Date.now()+864e5))}" data-def="${end4}"></label>
@@ -1086,7 +1113,7 @@ function mkSheet(){MK.trk=null;MK.file='';const today=ymd(new Date()),end4=ymd(n
  </form>`;
  $('chd').hidden=false;document.body.style.overflow='hidden';mkType('route')}
 function mkType(t){MK.type=t;document.querySelectorAll('#mkType button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
- $('mkRoute').hidden=t!=='route';$('mkDist').hidden=t!=='dist';const e=$('mkEnd');$('mkEndHint').textContent=t==='open'?'(required)':'(optional)';e.required=t==='open';if(t==='open'&&!e.value)e.value=e.dataset.def;$('mkErr').textContent=''}
+ $('mkRoute').hidden=t!=='route';$('mkDist').hidden=t!=='dist';$('mkMap').hidden=t==='route';const e=$('mkEnd');$('mkEndHint').textContent=t==='open'?'(required)':'(optional)';e.required=t==='open';if(t==='open'&&!e.value)e.value=e.dataset.def;$('mkErr').textContent=''}
 document.addEventListener('click',e=>{if(e.target.closest('[data-mk]')){mkSheet();return}const t=e.target.closest('#mkType button');if(t)mkType(t.dataset.t)});
 document.addEventListener('change',async e=>{if(e.target.id!=='mkFile')return;const f=e.target.files[0];MK.trk=null;$('mkInfo').innerHTML='';$('mkErr').textContent='';if(!f)return;
  if(f.size>15e6){$('mkErr').textContent='That file is too big (15 MB max).';return}
@@ -1099,10 +1126,14 @@ document.addEventListener('submit',e=>{if(e.target.id!=='mkForm')return;e.preven
  let c;const base={id:'my'+Date.now().toString(36),name:name.slice(0,40),tag,sport,group:'custom',country:'Your own',mine:1};
  if(MK.type==='route'){if(!MK.trk)return err('Add a KML or GPX route file, or pick Set distance');const km=Math.round(MK.trk.km*100)/100;
   c={...base,metric:'dist',target:km,kind:'land',gain:MK.trk.gain,pts:mkPts(MK.trk,km)}}
- else if(MK.type==='dist'){const km=+$('mkKm').value;if(!(km>=1&&km<=100000))return err('Enter a distance between 1 and 100 000 km');
+ else if(MK.type==='dist'){const km=+$('mkKm').value||(MK.map?Math.round(MK.map.km):0);if(!(km>=1&&km<=100000))return err('Enter a distance between 1 and 100 000 km, or pick a map route');
   c={...base,metric:'dist',target:km,kind:'land',gain:0,pts:[[0,0,'Start'],[km/2,0,'Halfway'],[km,0,'Finish']]}}
  else{if(!end)return err('Pick the end date');c={...base,metric:'dist',target:1000,kind:'open',cat:'Open',gain:0,pts:[[0,0,'Start'],[1000,0,'Finish']]}}
- st.custom.push(c);st.rules[c.id]={...(st.rules[c.id]||{}),format:c.kind==='open'?'battle':(st.rules[c.id]||{}).format||'journey',...(start?{start}:{}),...(end?{end}:{}),...(sport!=='any'?{sport}:{})};save();chClose();
+ // With a map route: distance races use it (their km, or the route's if left blank); most-km races become a dated race along it.
+ if(MK.type!=='route'&&$('mkFrom').value){if(!MK.map)return err('The map route isn\u2019t ready yet. Pick From and To again.');
+  const km=MK.type==='dist'&&+$('mkKm').value?+$('mkKm').value:Math.round(MK.map.km);
+  c={...c,kind:'land',target:km,cat:undefined,pts:mkPtsCor(MK.map,km),mapOnly:1};if(MK.type==='open')c.mostKm=1}
+ st.custom.push(c);st.rules[c.id]={...(st.rules[c.id]||{}),format:c.kind==='open'||c.mostKm?'battle':(st.rules[c.id]||{}).format||'journey',...(start?{start}:{}),...(end?{end}:{}),...(sport!=='any'?{sport}:{})};save();chClose();
  if(LIVE_ON){if(RY.backend)RY.backend.newRace(c);return}
  st.cur=c.id;RY.noRace=false;all3();location.hash='home';toast(c.name+' is on. Invite your mates.')});
 
