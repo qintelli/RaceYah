@@ -385,33 +385,51 @@ exports.ingestWorkouts = onRequest({ cors: SYNC_ORIGINS }, async (req, res) => {
   res.json({ added, updatedDays });
 });
 
+// Takes one person out of one race: their entries and standing go, and if they organised it the next
+// racer takes over. A race left with nobody in it is deleted. Banter stays unless dropBanter is set.
+async function leaveRaceDoc(ref, race, uid, dropBanter) {
+  const others = (race.memberUids || []).filter((m) => m !== uid);
+  if (!others.length) {
+    if (race.inviteCode) await db.doc(`invites/${race.inviteCode}`).delete().catch(() => {});
+    await db.recursiveDelete(ref);
+    return { deleted: true };
+  }
+  const upd = { memberUids: FieldValue.arrayRemove(uid) };
+  if (race.ownerUid === uid) upd.ownerUid = others[0];
+  await ref.update(upd);
+  const [es, bs] = await Promise.all([
+    ref.collection('entries').where('uid', '==', uid).get(),
+    dropBanter ? ref.collection('banter').where('uid', '==', uid).get() : Promise.resolve({ docs: [] }),
+  ]);
+  const writer = db.bulkWriter();
+  es.docs.forEach((d) => writer.delete(d.ref));
+  bs.docs.forEach((d) => writer.delete(d.ref));
+  writer.delete(ref.collection('participants').doc(uid));
+  await writer.close();
+  await updateJerseys(ref);
+  return { deleted: false, newOwner: race.ownerUid === uid ? others[0] : null };
+}
+
+// ---------- Leave a race ----------
+exports.leaveRace = onCall(async (req) => {
+  const uid = needAuth(req);
+  const raceId = String((req.data || {}).raceId || '');
+  if (!raceId) throw new HttpsError('invalid-argument', 'Which race?');
+  const ref = db.doc(`races/${raceId}`);
+  const snap = await ref.get();
+  if (!snap.exists || !(snap.data().memberUids || []).includes(uid)) throw new HttpsError('not-found', 'You are not in that race');
+  const out = await leaveRaceDoc(ref, snap.data(), uid, false);
+  logger.info('Left race', { uid, raceId, ...out });
+  return { ok: true, ...out };
+});
+
 // ---------- Delete account (required by the App Store and Google Play) ----------
 // Takes the person out of every race (handing organiser to the next racer, or deleting a race they
 // were alone in), then deletes their workouts, phone links, profile and sign-in.
 exports.deleteAccount = onCall(async (req) => {
   const uid = needAuth(req);
   const races = await db.collection('races').where('memberUids', 'array-contains', uid).get();
-  for (const r of races.docs) {
-    const race = r.data(), others = (race.memberUids || []).filter((m) => m !== uid);
-    if (!others.length) {
-      if (race.inviteCode) await db.doc(`invites/${race.inviteCode}`).delete().catch(() => {});
-      await db.recursiveDelete(r.ref);
-      continue;
-    }
-    const upd = { memberUids: FieldValue.arrayRemove(uid) };
-    if (race.ownerUid === uid) upd.ownerUid = others[0];
-    await r.ref.update(upd);
-    const [es, bs] = await Promise.all([
-      r.ref.collection('entries').where('uid', '==', uid).get(),
-      r.ref.collection('banter').where('uid', '==', uid).get(),
-    ]);
-    const writer = db.bulkWriter();
-    es.docs.forEach((d) => writer.delete(d.ref));
-    bs.docs.forEach((d) => writer.delete(d.ref));
-    writer.delete(r.ref.collection('participants').doc(uid));
-    await writer.close();
-    await updateJerseys(r.ref);
-  }
+  for (const r of races.docs) await leaveRaceDoc(r.ref, r.data(), uid, true);
   const [ws, toks] = await Promise.all([
     db.collection('workouts').where('uid', '==', uid).get(),
     db.collection('syncTokens').where('uid', '==', uid).get(),

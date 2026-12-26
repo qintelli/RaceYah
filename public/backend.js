@@ -363,6 +363,19 @@ A.backend = {
     if (!t) return;
     await addDoc(collection(db, 'races', raceId, 'banter'), { uid, name: (A.getSt().user?.name || 'Racer').slice(0, 60), text: t, at: serverTimestamp() });
   },
+  async leaveRace() {
+    if (!uid || !raceId) return;
+    const id = raceId;
+    stopRace(); raceId = null;
+    try { localStorage.removeItem(RACE_KEY); } catch (_) {}
+    try {
+      const r = await call('leaveRace', { raceId: id });
+      A.toast(r.deleted ? 'You left, and the race was closed.' : 'You left the race.');
+      location.hash = 'home';
+      const next = races.find((x) => x.id !== id);
+      if (next) watchRace(next.id);
+    } catch (e) { A.toast('Could not leave: ' + friendly(e)); watchRace(id); }
+  },
   async deleteBanter(id) { await deleteDoc(doc(db, 'races', raceId, 'banter', id)); },
 
   async finish({ name, country, photo, pick, terms }) {
