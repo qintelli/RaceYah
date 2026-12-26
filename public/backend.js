@@ -370,11 +370,21 @@ A.backend = {
     try { localStorage.removeItem(RACE_KEY); } catch (_) {}
     try {
       const r = await call('leaveRace', { raceId: id });
-      A.toast(r.deleted ? 'You left, and the race was closed.' : 'You left the race.');
+      // Drop it from the lists straight away rather than waiting for the database to catch up.
+      races = races.filter((x) => x.id !== id);
+      if (mineUnsub[id]) { mineUnsub[id](); delete mineUnsub[id]; }
+      delete A.mine[id];
+      A.myRaces = races;
+      A.toast(r.deleted ? 'You left, and the challenge was closed.' : 'You left the challenge.');
       location.hash = 'home';
-      const next = races.find((x) => x.id !== id);
-      if (next) watchRace(next.id);
-    } catch (e) { A.toast('Could not leave: ' + friendly(e)); watchRace(id); }
+      if (races.length) watchRace(races[0].id);
+      else { A.noRace = true; A.live = null; A.liveCh = null; A.all3(); A.show && A.show(); }
+      A.homeUpd && A.homeUpd();
+    } catch (e) {
+      console.error('leaveRace', e);
+      alert('Could not leave the challenge: ' + friendly(e) + '\n\nPlease try again, and send this message to us if it keeps happening.');
+      watchRace(id);
+    }
   },
   async deleteBanter(id) { await deleteDoc(doc(db, 'races', raceId, 'banter', id)); },
 
