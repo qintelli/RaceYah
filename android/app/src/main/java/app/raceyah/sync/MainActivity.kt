@@ -24,8 +24,8 @@ import java.util.Date
 
 /** Phone sync settings: link the account, allow Health Connect, then syncing runs by itself. */
 class MainActivity : ComponentActivity() {
-    private val blue = Color.parseColor("#1C37E6")
-    private val orange = Color.parseColor("#FF5B2E")
+    private val blue = Color.parseColor("#101B2D")
+    private val orange = Color.parseColor("#C7F547")
     private lateinit var linkState: TextView
     private lateinit var hcState: TextView
     private lateinit var syncState: TextView
@@ -188,7 +188,7 @@ class MainActivity : ComponentActivity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         card.addView(state)
-        card.addView(button(action, orange, Color.WHITE, onClick), LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
+        card.addView(button(action, orange, Color.parseColor("#101B2D"), onClick), LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(16), 0, 0)

@@ -3,5 +3,5 @@
     <string name="app_name">Race Yah</string>
     <!-- Lets Race Yah open full screen (no browser bar): matches public/.well-known/assetlinks.json -->
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://raceyah.web.app\"}}]</string>
-    <color name="blue">#1C37E6</color>
+    <color name="blue">#101B2D</color>
 </resources>

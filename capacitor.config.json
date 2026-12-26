@@ -4,7 +4,7 @@
   "webDir": "public",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#0b1220",
+    "backgroundColor": "#101B2D",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
