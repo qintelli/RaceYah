@@ -61,6 +61,7 @@ body[data-scr=rules] [data-s~=rules]{display:block}
 body[data-scr=postcards] [data-s~=postcards]{display:block}
 body[data-scr=scoring] [data-s~=scoring]{display:block}
 body[data-scr=banter] [data-s~=banter]{display:block}
+body[data-scr=races] [data-s~=races]{display:block}
 body[data-scr=sources] [data-s~=sources]{display:block}
 #subBar{display:none;background:var(--bg);border-bottom:1px solid var(--line)}
 body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=rules] #subBar,body[data-scr=postcards] #subBar,body[data-scr=scoring] #subBar,body[data-scr=sources] #subBar{display:block}
@@ -100,7 +101,12 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 <div id="chd" hidden role="dialog" aria-modal="true" aria-label="Challenge"><div class="sh" id="chdBody"></div></div>
 <div id="subBar"><div class="w"><a href="#more">‹ Profile</a></div></div>
 <section id="home" data-s="home" class="dash">
- <div class="w dgrid">
+ <div class="w">
+  <div class="hb" id="hBanner"></div>
+  <div class="secth"><h3>Active challenges</h3><a href="#races">See all</a></div>
+  <div class="clist" id="hActive"></div>
+ </div>
+ <div class="w dgrid" style="display:none" aria-hidden="true">
   <div class="hi full" id="dHi"></div>
   <div class="dh" id="dHero"></div>
   <div style="display:flex;flex-direction:column;gap:12px">
@@ -120,6 +126,12 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
   </div>
  </div>
 </section>
+<section id="races" data-s="races" class="sec" style="padding-top:22px">
+ <div class="w">
+  <h2>Challenges</h2>
+  <div class="clist" id="rList" style="margin-top:14px"></div>
+ </div>
+</section>
 <section id="banter" data-s="banter" class="sec" style="padding-top:22px">
  <div class="w">
   <h2>Banter</h2>
@@ -135,7 +147,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
   <h2>Pick your race</h2>
   <p class="lead" style="margin-top:6px">Choose a challenge to start. You can invite mates once it's set up, and start more races later.</p>
   <div class="flt" id="sfltG"></div><div class="flt" id="sfltC"></div>
-  <div class="mkc"><div><b>Create your own</b><span>Your own route from a KML or GPX file, a set distance, or most km by a date. Give it a brief and invite your mates.</span></div><button class="btn" type="button" data-mk>Create</button></div>
+  <div class="mkc"><div><b>Create your own</b><span>Your route, a distance, or most km by a date</span></div><button class="btn" type="button" data-mk>Create</button></div>
   <div class="grid lib" id="startCards"></div>
  </div>
 </section>
@@ -189,12 +201,18 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 .seg button[aria-pressed=true]{background:#fff;color:var(--blue)}
 .hero .btn{margin-left:auto}
 </style>
-<section class="hero" id="race" data-s="race">
- <div class="w">
+<section class="hero rx" id="race" data-s="race">
+ <div class="rhead"><div class="w">
+  <a class="rback" href="#races">‹ Challenges</a>
   <h1 id="cName">Race up Everest</h1>
   <p class="tag" id="cTag"></p>
   <div class="stats" id="stats"></div>
-  <div id="mapBox"><div id="lmap" role="application" aria-label="Satellite map with the route and racer positions. Drag to move, pinch or scroll to zoom."></div>
+  <div class="rchips" id="rChips"></div>
+  <div class="rtabs" id="rTabs"><button type="button" data-rt="over" aria-pressed="true">Overview</button><button type="button" data-rt="lb" aria-pressed="false">Leaderboard</button><button type="button" data-rt="up" aria-pressed="false">Updates</button></div>
+ </div></div>
+ <div class="w rbody">
+  <div id="rOver"></div>
+  <div id="mapBox" style="margin-top:12px"><div id="lmap" role="application" aria-label="Satellite map with the route and racer positions. Drag to move, pinch or scroll to zoom."></div>
    <div class="mapctl"><button id="gFly">Route</button><button id="gMe">Follow me</button><button id="gWorld">World</button></div>
    <div class="maplbl" id="mapLbl">Loading the map…</div></div>
   <svg id="prof" hidden role="img" aria-label="Elevation profile with racer positions"></svg>
@@ -203,9 +221,9 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
    <div class="seg" id="modeSeg"><button data-m="race" aria-pressed="true">Race mates</button><button data-m="team">Team</button><button data-m="solo">Solo</button></div>
    <select id="sportSel" aria-label="Sport rule"></select>
    <select id="raceSel" aria-label="Your races" hidden></select>
-   <button class="btn" id="logJump">Log workout</button>
+   <button class="btn" id="logJump" hidden>Log workout</button>
   </div>
-  <p class="note" style="color:#fff;opacity:.8;margin-top:10px"><span id="syncNote"></span> <span id="demoNote">Sample mates and workouts for the demo.</span> Routes and heights are approximate.</p>
+  <p class="note" style="margin-top:10px"><span id="syncNote"></span> <span id="demoNote">Sample mates and workouts for the demo.</span> Routes and heights are approximate.</p>
  </div>
 </section>
 
@@ -327,7 +345,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 <section id="badges" data-s="badges">
  <div class="w">
   <h2>Badges</h2>
-  <p class="lead" style="margin-top:6px" id="jwLead">A badge changes hands the moment someone overtakes. Hold it until someone takes it. Lead in several and you hold them all.</p>
+  <p class="lead" style="margin-top:6px;display:none" id="jwLead">A badge changes hands the moment someone overtakes. Hold it until someone takes it. Lead in several and you hold them all.</p>
   <div class="pb" id="pbCard"></div>
   <div class="jg" id="jg"></div>
   <h3 style="font-size:24px;margin-top:22px">Badge feed</h3>
@@ -383,9 +401,8 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 </style>
 <section class="sec" id="challenges" data-s="challenges">
  <div class="w">
-  <h2>Challenges</h2>
-  <p class="lead">Famous races, trails and journeys on their real routes. Tap one to see it, then start it with your mates.</p>
-  <div class="mkc"><div><b>Create your own</b><span>Your own route from a KML or GPX file, a set distance, or most km by a date. Give it a brief and invite your mates.</span></div><button class="btn" type="button" data-mk>Create</button></div>
+  <h2>Start a challenge</h2>
+  <div class="mkc"><div><b>Create your own</b><span>Your route, a distance, or most km by a date</span></div><button class="btn" type="button" data-mk>Create</button></div>
   <div class="flt" id="fltG"></div><div class="flt" id="fltC"></div>
   <div class="grid lib" id="cards"></div>
  </div>
@@ -415,15 +432,10 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 </style>
 <section class="sec" id="log" data-s="log">
  <div class="w">
-  <h2>Log a workout</h2>
-  <p class="lead">Sync from your watch or app, or enter it by hand. The score updates as you type. Every source shows when it last synced, and reconnecting fills in any days it missed.</p>
-  <div class="phone" id="phoneCard" hidden>
-   <div><b>Auto-sync from your phone</b>
-   <span id="phoneState">Garmin, Samsung Health, Coros and others share workouts with Health Connect on Android. The Race Yah Android app sends them here every hour, no uploading.</span></div>
-   <div class="pbtn"><a class="pb" id="phoneGet" href="https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk">Get the Android app</a>
-   <button type="button" class="pb alt" id="phoneLink">Link this phone</button></div>
-  </div>
-  <div class="src" id="srcs"></div>
+  <h2>Activity</h2>
+  <div class="alist" id="recent"></div>
+  <button type="button" class="addbtn" id="addAct"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add activity</button>
+  <div id="addBox" hidden>
   <div class="logwrap">
    <form class="f" id="logForm">
     <label class="full">Sport<select id="lSport"></select></label>
@@ -436,7 +448,15 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
    </form>
    <div class="prev" id="prev"></div>
   </div>
-  <div class="recent" style="margin-top:22px"><h3 style="font-size:24px;margin-bottom:6px">My recent workouts</h3><div id="recent"></div></div>
+  </div>
+  <h3 class="sub3">Syncing</h3>
+  <div class="phone" id="phoneCard" hidden>
+   <div><b>Auto-sync from your phone</b>
+   <span id="phoneState">Garmin, Samsung Health, Coros and others share workouts with Health Connect on Android. The Race Yah Android app sends them here every hour, no uploading.</span></div>
+   <div class="pbtn"><a class="pb" id="phoneGet" href="https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk">Get the Android app</a>
+   <button type="button" class="pb alt" id="phoneLink">Link this phone</button></div>
+  </div>
+  <div class="src" id="srcs"></div>
  </div>
 </section>
 
@@ -497,7 +517,53 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 </section>
 
 <style>
-nav.bot{position:fixed;left:0;right:0;bottom:0;background:#101B2D;border-top:0;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+/*layout*/
+/* ---------- Design concept layout: Home, Challenges list, challenge detail, Activity ---------- */
+.hb{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(180deg,#1d3150 0%,#101B2D 70%);color:#fff;padding:22px 18px 18px;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end}
+.hb .art{position:absolute;inset:0 0 auto 0;width:100%;height:190px;opacity:.95}
+.hb h2{position:relative;font-size:clamp(34px,9vw,46px);margin-top:110px}.hb>p{position:relative;margin:2px 0 14px;opacity:.85}
+.hstat{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.hstat div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.hstat svg{width:24px;height:24px;color:#C7F547}.hstat b{font:800 24px "Barlow Condensed",sans-serif;line-height:1.1;margin-top:4px}.hstat b small{font:600 14px Inter,sans-serif;opacity:.8;margin-left:2px}.hstat span{font-size:12px;opacity:.75}
+.hb .btn{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;font-size:17px;font-weight:800;text-decoration:none}
+.secth{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 10px}.secth h3{font-size:24px}.secth a{color:var(--hotink);font-weight:700;text-decoration:none;font-size:14px}
+.clist{display:flex;flex-direction:column;gap:10px}
+.ccard{display:grid;grid-template-columns:64px minmax(0,1fr) 14px;gap:12px;align-items:center;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:10px;color:var(--ink);text-decoration:none;text-align:left;width:100%;font:inherit;border:0;cursor:pointer;min-height:84px}
+.cthumb{width:64px;height:64px;border-radius:14px;background:linear-gradient(160deg,#2a4670,#101B2D);display:grid;place-items:center;color:#C7F547;overflow:hidden}.cthumb svg{width:56px;height:56px}
+.cbody{display:flex;flex-direction:column;gap:2px;min-width:0}.cbody b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.csub{font-size:13px;color:var(--mute)}
+.cbar{display:block;height:8px;border-radius:5px;background:#e2e8f0;overflow:hidden;margin-top:4px}.cbar i{display:block;height:100%;background:#9bd21f;border-radius:5px}
+.crow{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.crow span:last-child{color:var(--mute)}
+.cchev{font-style:normal;font-size:22px;color:var(--mute)}
+.cnew{border:2px dashed #cbd5e1;box-shadow:none;background:transparent}.cnew .cthumb{background:#C7F547;color:#101B2D}
+.hero.rx{background:var(--bg);color:var(--ink);padding:0 0 20px}
+.rhead{background:var(--blue);color:#fff;padding:6px 0 0;border-radius:0 0 24px 24px;margin-bottom:14px}
+.rback{display:inline-flex;align-items:center;min-height:40px;color:#fff;opacity:.85;text-decoration:none;font-weight:700;font-size:14px}
+.rtabs{display:flex;gap:4px;margin-top:10px}.rtabs button{flex:1;background:transparent;color:#cbd5e1;border-radius:0;border-bottom:3px solid transparent;font-weight:700;min-height:46px}.rtabs button[aria-pressed=true]{color:#fff;border-bottom-color:#C7F547}
+.rbody .ctl select{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.rbody .seg{background:#e2e8f0}.rbody .seg button{color:var(--ink)}.rbody .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.rbody .note{color:var(--mute)}
+body[data-scr=race]:not([data-rt=lb]) #board{display:none}
+body[data-rt=lb] #race .rbody{display:none}
+#rOver{display:flex;flex-direction:column;gap:12px}
+#race #modeSeg{display:none}
+#race .stats{display:none}#race .tag{margin-bottom:8px}
+.rchips{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:700;font-size:15px}.rchips span{display:inline-flex;align-items:center;gap:6px}.rchips svg{width:18px;height:18px;color:#C7F547}
+.pcard{background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:14px 16px}
+.prow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.prow b{font-size:17px}.prow span{font-weight:600}
+.pbar{height:12px;border-radius:7px;background:#e2e8f0;overflow:hidden;margin:10px 0 4px}.pbar i{display:block;height:100%;background:#9bd21f;border-radius:7px}
+.ppct{text-align:right;font-size:13px;color:var(--mute);font-weight:600}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:12px 4px}
+.tri div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;border-right:1px solid var(--line)}.tri div:last-child{border-right:0}
+.tri svg{width:26px;height:26px;color:var(--ink)}.tri b{font-size:16px}.tri span{font-size:12px;color:var(--mute)}
+.wide{width:100%;min-height:54px;border-radius:14px;font-size:17px;font-weight:800}
+.alist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.act{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:12px 14px}
+.act .aic{width:44px;height:44px;border-radius:12px;background:#ecfccb;color:#3f6212;display:grid;place-items:center}.act .aic svg{width:24px;height:24px}
+.act b{display:block;font-size:16px}.act .am{font-size:14px;font-weight:600}.act .ad{font-size:12px;color:var(--mute)}.act .av2{font-size:13px;font-weight:700;color:var(--hotink);text-align:right;white-space:nowrap}
+.addbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:14px 0;min-height:50px;border-radius:99px;background:var(--card);border:2px solid var(--ink);color:var(--ink);font-weight:800}.addbtn svg{width:20px;height:20px}
+.sub3{font-size:22px;margin:22px 0 10px}
+
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:#101B2D;border-top:0;z-index:1000;padding-bottom:env(safe-area-inset-bottom)}
 nav.bot div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px;margin:0 auto}
 nav.bot a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-weight:700;font-size:12px;color:var(--mute);text-decoration:none}nav.bot svg{width:24px;height:24px}
 nav.bot a.on{color:#C7F547}
@@ -550,7 +616,7 @@ nav.bot a.plus span{width:46px;height:46px;border-radius:50%;background:#C7F547;
 </style>
 <div id="onb" hidden role="dialog" aria-modal="true" aria-label="Sign in to Race Yah"><div class="ob" id="obBody"></div></div>
 
-<nav class="bot"><div><a href="#home" data-n="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg>Home</a><a href="#race" data-n="race"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z"/></svg>Races</a><a href="#challenges" data-n="challenges" class="plus"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create</a><a href="#log" data-n="log"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</a><a href="#more" data-n="more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg>Profile</a></div></nav>
+<nav class="bot"><div><a href="#home" data-n="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg>Home</a><a href="#races" data-n="races"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z"/></svg>Races</a><a href="#challenges" data-n="challenges" class="plus"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create</a><a href="#log" data-n="log"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</a><a href="#more" data-n="more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg>Profile</a></div></nav>
 <div id="toast" role="status"></div>
 
 <script src="firebase-config.js"></script>
@@ -780,8 +846,9 @@ function preview(){const w0=form(),c=ch(),u=unit(c);let w=w0,used=0;
 function wDate(w){const t=w.at?new Date(w.at):new Date(Date.now()-(w.ago||0)*864e5),ago=w.at?Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5):(w.ago||0),
  tm=w.at&&w.sport!=='steps'?' '+t.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'}):'';
  return(ago===0?'Today':ago===1?'Yesterday':t.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'}))+tm}
-function recent(){const src=RY.live?RY.live.recent:myW(),D=dedupe(src),pairs=src.map((w,i)=>[w,D[i]]),r=RY.live?pairs:pairs.slice(MATES[0].w.length).reverse().slice(0,6);
- $('recent').innerHTML=r.length?r.map(([w,d])=>`<div class="row"><div><b>${esc(SP[w.sport].n)}</b> · ${w.sport==='steps'?fmt(w.steps)+' steps':kmOf(w).toFixed(1)+' km'}${w.up?(badClimb(w)?' · climb ignored ('+fmt(w.up)+' m looks like altitude)':' · '+fmt(w.up)+' m up'):''}<div class="note">${esc(wDate(w))} · ${esc(w.src)}${w.manual?'':' · verified'}${d.ded?' · '+fmt(d.ded)+' steps already counted in runs and walks':''}</div></div><div class="val">+${fv(ch(),score(d,ch()))} ${unit(ch())}</div></div>`).join(''):'<p class="note">Nothing logged yet. Add one above or sync a source.</p>'}
+function recent(){const src=RY.live?RY.live.recent:myW(),D=dedupe(src),pairs=src.map((w,i)=>[w,D[i]]),r=RY.live?pairs:pairs.slice().sort((a,b)=>(a[0].ago||0)-(b[0].ago||0)).slice(0,30),c=ch();
+ $('recent').innerHTML=r.length?r.map(([w,d])=>{const st2=w.sport==='steps',bits=st2?[fmt(w.steps)+' steps']:[kmOf(w).toFixed(1)+' km',w.min?durM(w.min):'',w.up&&!badClimb(w)?fmt(w.up)+' m':''].filter(Boolean);
+  return`<div class="act"><span class="aic">${spIcon(w.sport)}</span><div><b>${esc(SP[w.sport]?SP[w.sport].n:w.sport)}${w.src?' · '+esc(w.src):''}</b><div class="am">${bits.join(' · ')}</div><div class="ad">${esc(wDate(w))}${badClimb(w)?' · climb ignored':''}${d.ded?' · steps already counted':''}</div></div><div class="av2">+${fv(c,score(d,c))} ${unit(c)}</div></div>`}).join(''):'<p class="note">No activities yet. Sync your watch or add one below.</p>'}
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
 const FACTS={
@@ -978,7 +1045,7 @@ function dash(){const c=ch(),u=unit(c),t=totals(c),me=t[0],S=[...t].sort((a,b)=>
  $('tLog').innerHTML=`<span class="tl">Workouts</span><b>${last?esc(SP[last.sport].n):'None yet'}</b><span class="ts">${last?(last.ago?last.ago+' days ago':'Today')+' · '+esc(last.src||''):'Log one or link your phone'}</span>`;
  $('dHero').classList.add('tap');$('dHero').insertAdjacentHTML('beforeend','<span class="dgo">Open race ›</span>');bTile();
  $('dWa').href=$('waUp').href;$('dInv').href=$('waInv').href}
-function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw();dash()}
+function all3(){save();hero();rulesUI();board();cards();preview();recent();pcs();syncUI();jw();dash();raceOver();homeUpd()}
 
 $('lSport').innerHTML=Object.entries(SP).map(([k,s])=>`<option value="${k}">${s.n}</option>`).join('');
 $('spTbl').innerHTML=Object.values(SP).map(s=>`<tr><td>${s.n}</td><td>${s.Ft}</td><td>${s.E}</td><td>${s.c}</td><td>${s.d}</td><td>${s.f}</td></tr>`).join('');
@@ -1286,7 +1353,7 @@ $('mDel').addEventListener('click',()=>{$('meMenu').hidden=true;if(!LIVE_ON){toa
 $('mOut').addEventListener('click',()=>{$('meMenu').hidden=true;if(LIVE_ON){RY.backend?.signOut();return}st.user=null;OB.draft={name:'',country:'ZA',photo:'',watch:''};save();meUI();all3();obOpen('welcome')});
 
 // Screens: one at a time, picked from the bottom menu or a link. The address keeps the screen so Back works.
-const SCR=['home','race','badges','log','more','challenges','rules','postcards','scoring','sources','start','banter'],TAB={badges:'more',rules:'more',postcards:'more',scoring:'more',sources:'more',banter:'home'};
+const SCR=['home','race','races','badges','log','more','challenges','rules','postcards','scoring','sources','start','banter'],TAB={race:'races',badges:'more',rules:'more',postcards:'more',scoring:'more',sources:'more',banter:'home'};
 function scr(){const h=location.hash.slice(1);if(h==='link-device')return'log';if(h.startsWith('join-'))return'home';return SCR.includes(h)?h:'home'}
 function go(s){if(location.hash!=='#'+s)location.hash=s;else show()}
 function show(){const s=scr();{const sb=document.querySelector('#subBar a'),t=TAB[s]||(s==='challenges'?'home':'more');sb.href='#'+t;sb.textContent='‹ '+(t==='home'?'Home':'Profile')}document.body.dataset.scr=RY.noRace&&['home','race','badges','banter'].includes(s)?'start':s;document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.n===(TAB[s]||s);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});window.scrollTo(0,0);requestAnimationFrame(()=>{window.scrollTo(0,0);if(s==='race'){draw();mapShown()}if(s==='banter')btOpen()})}
@@ -1296,6 +1363,45 @@ const IN_APP=(()=>{try{if(document.referrer.startsWith('android-app://app.raceya
 if(IN_APP){const g=$('phoneGet');g.textContent='Sync settings';g.href='raceyah://sync';g.removeAttribute('target')}
 $('dLog').addEventListener('click',()=>go('log'));
 const ro=new ResizeObserver(draw);ro.observe($('prof'));
+
+// ---------- Design concept: Home, Challenges list, challenge Overview, Activity ----------
+const SV=(d,sw)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${sw||2.2}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SPI={run:'<circle cx="14" cy="4.5" r="2"/><path d="m6 21 3.5-6 3 2.5V21M9.5 15l1.5-6 4 3 3 1M7 9l4-1"/>',walk:'<circle cx="13" cy="4.5" r="2"/><path d="m9 21 2-6 3 2v4M11 15l1-6-3 2-1 3M12 9l3 3h3"/>',cycle:'<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-7h5l3 7M10 9 8 6H6M15 9l-3 7"/>',mtb:'<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-7h5l3 7M10 9 8 6H6M15 9l-3 7"/>',swim:'<circle cx="16" cy="6" r="2"/><path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M6 14l4-5 4 3 2-2"/>',row:'<path d="M3 17c3 2 15 2 18 0M5 14l14-8M15 4l4 2-1 3"/>',steps:'<path d="M7 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM17 9c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM5 17h4M15 21h4"/>'};
+const spIcon=k=>SV(SPI[k]||SPI.run);
+const MTN='<svg class="art" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 190 L70 110 L110 140 L190 40 L250 120 L290 90 L400 170 L400 190Z" fill="#2c4a74"/><path d="M0 190 L90 130 L140 160 L230 85 L300 150 L350 125 L400 160 L400 190Z" fill="#1c3354"/><path d="M190 40 L210 66 L198 72 L186 60 L174 72Z" fill="#e8eef7" opacity=".9"/><path d="M188 52 192 40l4 12" fill="none"/><circle cx="330" cy="40" r="16" fill="#C7F547" opacity=".85"/></svg>';
+const durM=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0'):m+' min'};
+function wkStats(){const src=RY.live?RY.live.recent||[]:myW(),wk=src.filter(w=>w.at?Date.now()-w.at<7*864e5:(w.ago||0)<7);
+ const mv=wk.filter(w=>w.sport!=='steps');return{km:mv.reduce((a,w)=>a+(+w.km||0),0),up:mv.reduce((a,w)=>a+(badClimb(w)?0:(+w.up||0)),0),n:mv.length}}
+// My races with my progress in each: every race I'm in when live, the current one in the demo.
+function myRaces(){if(RY.live&&RY.myRaces&&RY.myRaces.length){return RY.myRaces.map(r=>{const cur=r.id===RY.live.raceId,c=cur?ch():r.challenge||{},v=cur?totals(c)[0].v:(RY.mine||{})[r.id]||0;
+  return{id:r.id,name:r.name||c.name||'Race',c,n:(r.memberUids||[]).length,v,end:r.endAt&&r.endAt.toMillis?r.endAt.toMillis():0,cur}})}
+ const c=ch();return c?[{id:c.id,name:c.name,c,n:MATES.length,v:totals(c)[0].v,end:+endOf(c),cur:true}]:[]}
+function raceCard(r){const c=r.c||{},u=c.metric==='vert'?'m':'km',open=c.kind==='open',pct=open||!c.target?null:Math.min(100,r.v/c.target*100),others=Math.max(0,r.n-1);
+ const ic=open?'<path d="M5 20V10M10 20V6M15 20v-8M20 20V4"/>':c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':'<path d="M4 19c3-1 3-6 7-6s3 5 9 1M4 19a1.5 1.5 0 1 0 0 .1M20 14V5l-4 2 4 2"/>';
+ const days=r.end?Math.max(0,Math.ceil((r.end-Date.now())/864e5)):null;
+ return`<button type="button" class="ccard" data-race="${esc(r.id)}"><span class="cthumb">${SV(ic,2)}</span><span class="cbody"><b>${esc(r.name)}</b><span class="csub">${others?'You and '+others+' other'+(others>1?'s':''):'Just you so far'}</span>`+
+ (open?`<span class="crow"><span>${fmt(r.v)} km</span><span>${days!=null?days+' days left':''}</span></span>`:`<span class="cbar"><i style="width:${pct.toFixed(1)}%"></i></span><span class="crow"><span>${c.metric==='vert'?fmt(r.v):(+r.v).toFixed(r.v<100?1:0)} ${u} / ${fmt(c.target)} ${u}</span><span>${pct.toFixed(0)}%</span></span>`)+
+ `</span><i class="cchev">\u203a</i></button>`}
+const NEWCARD=`<a class="ccard cnew" href="#challenges"><span class="cthumb">${SV('<path d="M12 5v14M5 12h14"/>',2.8)}</span><span class="cbody"><b>Start a challenge</b><span class="csub">Pick a route or create your own</span></span><i class="cchev">\u203a</i></a>`;
+function homeUpd(){if(!$('hBanner'))return;const fn=(st.user?.name||'').trim().split(/\s+/)[0],w=wkStats();
+ $('hBanner').innerHTML=MTN+`<h2>${fn?'Hi '+esc(fn):'Hi there'}</h2><p>Ready for a new challenge?</p>
+ <div class="hstat"><div>${SV(SPI.run)}<b>${w.km<100?w.km.toFixed(1):fmt(w.km)}<small>km</small></b><span>This week</span></div><div>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}<b>${fmt(w.up)}<small>m</small></b><span>Elevation</span></div><div>${SV('<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>')}<b>${w.n}</b><span>Activities</span></div></div>
+ <a class="btn" href="#challenges">Find a challenge</a>`;
+ const R=RY.noRace?[]:myRaces();$('hActive').innerHTML=R.map(raceCard).join('')+NEWCARD;$('rList').innerHTML=R.map(raceCard).join('')+NEWCARD}
+RY.homeUpd=()=>{try{homeUpd()}catch(e){console.error(e)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(!b)return;const id=b.dataset.race;if(RY.live&&RY.switchRace)RY.switchRace(id);document.body.dataset.rt='over';rtSet('over');location.hash='race'});
+function rtSet(t){document.body.dataset.rt=t;document.querySelectorAll('#rTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rt===t))}
+$('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rt==='up'){go('banter');return}rtSet(b.dataset.rt);if(b.dataset.rt==='over'){draw();mapShown()}});
+rtSet('over');
+function raceOver(){const c=ch();if(!c||!$('rOver'))return;const u=unit(c),t=totals(c),me=t[0],R=rules(c),open=OPEN(c),pct=open?0:Math.min(100,me.v/c.target*100);
+ $('rOver').innerHTML=(open?`<div class="pcard"><div class="prow"><b>My total</b><span>${fv(c,me.v)} ${u}</span></div></div>`:`<div class="pcard"><div class="prow"><b>My progress</b><span>${fv(c,me.v)} ${u} / ${fmt(c.target)} ${u}</span></div><div class="pbar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ppct">${pct.toFixed(0)}%</div></div>`)+
+ `<div class="tri"><div>${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.5 5.5"/>')}<b>${t.length}</b><span>Participants</span></div><div>${SV('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>')}<b>${R.format==='battle'?'Battle':'Journey'}</b><span>Format</span></div><div>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${daysLeft(c)}</b><span>Days left</span></div></div>
+ <button type="button" class="btn wide" id="rLog">Log an activity</button>`;
+ $('rLog').onclick=()=>{go('log');openAdd()};
+ {const g=c.gain||0,sy=(RY.live&&RY.live.startYmd)||rules(c).start,st0=sy?new Date(sy+'T00:00'):null,e=endOf(c),dd=d=>d.toLocaleDateString('en-ZA',{day:'numeric',month:'short'});
+  $('rChips').innerHTML=(open?'':`<span>${SV(c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':SPI.run)}${fmt(c.target)} ${u}</span>`)+(c.metric!=='vert'&&g>0?`<span>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}\u2265 ${fmt(g)} m</span>`:'')+`<span>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}${st0?dd(st0)+' \u2013 ':'Ends '}${dd(e)}</span>`}}
+function openAdd(){$('addBox').hidden=false;$('addAct').hidden=true;setTimeout(()=>$('addBox').scrollIntoView({behavior:'smooth',block:'start'}),60)}
+$('addAct').addEventListener('click',openAdd);
 
 // ---------- Banter: the race's group chat, with badge changes dropped in ----------
 $('dHero').addEventListener('click',e=>{if(e.target.closest('a,button'))return;go('race')});

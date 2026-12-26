@@ -90,9 +90,26 @@ function rebuild() {
 }
 
 function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; banter = []; seenBanter = null; race = null; parts = []; entries = []; sugRaw = null; events = []; seenEvent = null; }
-function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
+function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; Object.values(mineUnsub).forEach((u) => u()); mineUnsub = {}; A.mine = {}; A.myRaces = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
 
 let banter = [], seenBanter = null;
+// My credited total in every race I'm in, for the Home and Races lists.
+let mineUnsub = {};
+A.mine = {};
+function watchMyTotals() {
+  const ids = new Set(races.map((r) => r.id));
+  for (const id of Object.keys(mineUnsub)) if (!ids.has(id)) { mineUnsub[id](); delete mineUnsub[id]; delete A.mine[id]; }
+  for (const r of races) {
+    if (mineUnsub[r.id]) continue;
+    mineUnsub[r.id] = onSnapshot(doc(db, 'races', r.id, 'participants', uid), (d) => {
+      A.mine[r.id] = d.exists() ? (d.data().total || 0) : 0;
+      A.homeUpd && A.homeUpd();
+    }, () => {});
+  }
+  A.myRaces = races;
+  A.homeUpd && A.homeUpd();
+}
+A.switchRace = (id) => { if (id && id !== raceId) watchRace(id); };
 function watchRace(id) {
   if (id === raceId && race) return;
   stopRace();
@@ -231,6 +248,7 @@ async function afterSignIn(opts = {}) {
     query(collection(db, 'races'), where('memberUids', 'array-contains', uid), orderBy('createdAt', 'desc')),
     async (s) => {
       races = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+      watchMyTotals();
       if (!races.length) {
         // No race yet: only start one for the challenge the person picked. Otherwise show the challenge picker.
         const base = opts.pick && A.all().find((c) => c.id === opts.pick && !c.live);
@@ -256,7 +274,7 @@ async function afterSignIn(opts = {}) {
     (e) => { console.error(e); A.toast('Could not load your races: ' + friendly(e)); },
   ));
   unsubUser.push(onSnapshot(
-    query(collection(db, 'workouts'), where('uid', '==', uid), orderBy('startAt', 'desc'), limit(6)),
+    query(collection(db, 'workouts'), where('uid', '==', uid), orderBy('startAt', 'desc'), limit(40)),
     (s) => {
       recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source, ago: w.startAt ? daysAgo(w.startAt) : 0, at: w.startAt ? w.startAt.toMillis() : 0 }; });
       if (A.live) { A.live.recent = recent; A.all3(); }
