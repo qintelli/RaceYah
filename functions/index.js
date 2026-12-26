@@ -411,7 +411,7 @@ async function leaveRaceDoc(ref, race, uid, dropBanter) {
 }
 
 // ---------- Leave a race ----------
-exports.leaveRace = onCall(async (req) => {
+exports.leaveRace = onCall({ invoker: 'public' }, async (req) => {
   const uid = needAuth(req);
   const raceId = String((req.data || {}).raceId || '');
   if (!raceId) throw new HttpsError('invalid-argument', 'Which race?');

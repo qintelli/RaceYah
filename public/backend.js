@@ -364,12 +364,16 @@ A.backend = {
     await addDoc(collection(db, 'races', raceId, 'banter'), { uid, name: (A.getSt().user?.name || 'Racer').slice(0, 60), text: t, at: serverTimestamp() });
   },
   async leaveRace() {
-    if (!uid || !raceId) return;
+    if (!uid || !raceId) { alert('Could not leave: no challenge is open. Open the challenge and try again.'); return; }
     const id = raceId;
     stopRace(); raceId = null;
     try { localStorage.removeItem(RACE_KEY); } catch (_) {}
+    A.toast('Leaving\u2026');
     try {
-      const r = await call('leaveRace', { raceId: id });
+      const r = await Promise.race([
+        call('leaveRace', { raceId: id }),
+        new Promise((_, no) => setTimeout(() => no(new Error('No reply from the server after 25 seconds')), 25000)),
+      ]);
       // Drop it from the lists straight away rather than waiting for the database to catch up.
       races = races.filter((x) => x.id !== id);
       if (mineUnsub[id]) { mineUnsub[id](); delete mineUnsub[id]; }
