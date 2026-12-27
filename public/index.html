@@ -575,6 +575,7 @@ nav.bot a.plus span{width:46px;height:46px;border-radius:50%;background:#C7F547;
 .btile{grid-column:1/-1;min-height:auto!important}.ntile{background:var(--hot)!important;color:var(--onhot)!important}.ntile .tl,.ntile .ts{color:#fff!important;opacity:.9}
 .mkc{display:flex;align-items:center;gap:14px;background:var(--blue);color:#fff;border-radius:18px;padding:16px 18px;margin:14px 0 6px}.mkc b{display:block;font:800 26px "Barlow Condensed",Impact,sans-serif;letter-spacing:.01em}.mkc span{display:block;font-size:14px;opacity:.88;margin-top:2px}.mkc .btn{flex:none;background:var(--hot);color:var(--onhot)}
 .mkt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.mkt button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 8px;text-align:left;font:600 14px Inter,sans-serif;cursor:pointer}.mkt button b{display:block;font-size:15px}.mkt button span{font-weight:400;font-size:12px;color:var(--mute)}.mkt button[aria-pressed=true]{border-color:var(--hotink);background:var(--ice)}
+#mkForm .acts{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--bg);margin:0 -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 16px rgba(0,0,0,.08);z-index:2}
 #mkForm .fld{display:block;margin:10px 0;font-weight:700;font-size:14px}#mkForm .fld input,#mkForm .fld textarea,#mkForm .fld select{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:16px Inter,sans-serif;background:var(--card);color:var(--ink);box-sizing:border-box}#mkForm textarea{min-height:76px;resize:vertical}
 .mk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mkok{background:var(--ice);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px}.mkok b{font:800 22px "Barlow Condensed",Impact,sans-serif}.mkerr{color:#d0262f;font-size:14px;margin:6px 0}.btile .ts{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btile .un{position:absolute;right:40px;top:12px;background:var(--hot);color:var(--onhot);border-radius:99px;font-size:12px;font-weight:800;padding:1px 8px}
 .btl{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px;min-height:40vh}
@@ -1447,7 +1448,7 @@ $('btList').addEventListener('click',e=>{const el=e.target.closest('.bm');if(!el
   if(a==='mute'){const mu=btMuted();mu.push(who);try{localStorage.setItem('ry_bt_mute',JSON.stringify(mu))}catch(_){}toast(m.n.split(' ')[0]+' muted on this phone');RY.btUpdate()}}});
 
 // ---------- Version ----------
-const APP_VERSION='1.0.0',APP_BUILD='2026-12-26';
+const APP_VERSION='1.0.0',APP_BUILD='2026-12-27';
 {const cl=$('contactLink');cl.href=cl.getAttribute('href')+'?subject='+encodeURIComponent('Race Yah '+APP_VERSION)+'&body='+encodeURIComponent('\n\n\n---\nRace Yah '+APP_VERSION+' ('+APP_BUILD+')\n'+navigator.userAgent)}
 $('appVer').textContent='Race Yah '+APP_VERSION+' \u00b7 '+APP_BUILD+(NAT?' \u00b7 iPhone':/Android/.test(navigator.userAgent)?' \u00b7 Android':' \u00b7 Web');
 
