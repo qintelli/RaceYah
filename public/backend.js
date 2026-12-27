@@ -453,8 +453,9 @@ A.backend = {
       const r = await call('createRace', { challenge: toServer(c), rules: A.getSt().rules[c.id] || {} });
       A.noRace = false;
       watchRace(r.raceId);
-      location.hash = 'home';
-      A.toast('New race ready. Invite your mates to race you.');
+      A.rtSet && A.rtSet('over');
+      location.hash = 'race';
+      A.toast('Challenge ready. Tap Invite mates to send the link.');
     } catch (e) { A.toast('Could not create the race: ' + friendly(e)); }
   },
 

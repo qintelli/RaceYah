@@ -557,6 +557,7 @@ body[data-rt=lb] #race{padding-bottom:0}body[data-rt=lb] #board{padding-top:0}bo
 .tri div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;border-right:1px solid var(--line)}.tri div:last-child{border-right:0}
 .tri svg{width:26px;height:26px;color:var(--ink)}.tri b{font-size:16px}.tri span{font-size:12px;color:var(--mute)}
 .wide{width:100%;min-height:54px;border-radius:14px;font-size:17px;font-weight:800}
+.ra2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}.ra2 .wide{margin:0;min-height:56px;height:auto}.inv{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--card);color:var(--ink);border:2px solid var(--ink)}.inv svg{width:22px;height:22px}
 .leave{background:none;color:#d0262f;font-weight:700;min-height:44px;align-self:center}
 .alist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .act{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:12px 14px}
@@ -1399,13 +1400,20 @@ rtSet('over');
 function raceOver(){const c=ch();if(!c||!$('rOver'))return;const u=unit(c),t=totals(c),me=t[0],R=rules(c),open=OPEN(c),pct=open?0:Math.min(100,me.v/c.target*100);
  $('rOver').innerHTML=(open?`<div class="pcard"><div class="prow"><b>My total</b><span>${fv(c,me.v)} ${u}</span></div></div>`:`<div class="pcard"><div class="prow"><b>My progress</b><span>${fv(c,me.v)} ${u} / ${fmt(c.target)} ${u}</span></div><div class="pbar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ppct">${pct.toFixed(0)}%</div></div>`)+
  `<div class="tri"><div>${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.5 5.5"/>')}<b>${t.length}</b><span>Participants</span></div><div>${SV('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>')}<b>${R.format==='battle'?'Battle':'Journey'}</b><span>Format</span></div><div>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${daysLeft(c)}</b><span>Days left</span></div></div>
- <button type="button" class="btn wide" id="rLog">Log an activity</button><button type="button" class="leave" id="rLeave">Leave this challenge</button>`;
+ <div class="ra2"><button type="button" class="btn wide" id="rLog">Log an activity</button><button type="button" class="inv wide" id="rInv">${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/>')}Invite mates</button></div><button type="button" class="leave" id="rLeave">Leave this challenge</button>`;
  $('rLog').onclick=()=>{go('log');openAdd()};
+ $('rInv').onclick=()=>inviteShare(c);
  $('rLeave').onclick=()=>{const L=RY.live,n=t.length;if(!L){toast('Demo: sign in to leave a real race');return}
   const msg=n<2?'You are the only racer, so leaving deletes this challenge. Leave?':L.owner?'You organise this challenge. If you leave, '+(MATES[1]?MATES[1].n:'the next racer')+' takes over and your progress is removed. Leave?':'Leave '+c.name+'? Your progress in it is removed. You can rejoin with the invite link.';
   if(confirm(msg))RY.backend&&RY.backend.leaveRace()};
  {const g=c.gain||0,sy=(RY.live&&RY.live.startYmd)||rules(c).start,st0=sy?new Date(sy+'T00:00'):null,e=endOf(c),dd=d=>d.toLocaleDateString('en-ZA',{day:'numeric',month:'short'});
   $('rChips').innerHTML=(open?'':`<span>${SV(c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':SPI.run)}${fmt(c.target)} ${u}</span>`)+(c.metric!=='vert'&&g>0?`<span>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}\u2265 ${fmt(g)} m</span>`:'')+`<span>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}${st0?dd(st0)+' \u2013 ':'Ends '}${dd(e)}</span>`}}
+// Shares the race's invite link through the phone's share sheet, or WhatsApp where that isn't available.
+async function inviteShare(c){if(!RY.live){toast('Invite links work once you sign in.');return}
+ const url=location.origin+location.pathname+'#join-'+RY.live.code,text=`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish.`;
+ if(navigator.share){try{await navigator.share({title:'Race Yah: '+c.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+ location.href='https://wa.me/?text='+encodeURIComponent(text+' '+url)}
+RY.rtSet=t=>rtSet(t);
 function openAdd(){$('addBox').hidden=false;$('addAct').hidden=true;setTimeout(()=>$('addBox').scrollIntoView({behavior:'smooth',block:'start'}),60)}
 $('addAct').addEventListener('click',openAdd);
 
