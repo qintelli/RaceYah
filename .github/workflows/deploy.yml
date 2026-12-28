@@ -20,6 +20,14 @@ jobs:
       - name: Scoring tests
         run: npm test
         working-directory: functions
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Database rules tests (Firestore emulator)
+        run: |
+          cd tests && npm install --no-audit --no-fund --legacy-peer-deps
+          cd .. && npx --yes firebase-tools@latest emulators:exec --only firestore --project raceyah-test "node tests/rules.test.mjs"
 
   deploy:
     # Deploys to Firebase on every push to main. GitHub signs in to Google with Workload Identity

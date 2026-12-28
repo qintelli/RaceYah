@@ -77,6 +77,9 @@ service cloud.firestore {
         && num(request.resource.data.up, 0, 10000)
         && num(request.resource.data.dn, 0, 10000)
         && num(request.resource.data.min, 0, 1440)
+        // Humanly possible: a distance needs a time, and the speed must fit the sport (same limits as the app).
+        && (request.resource.data.km == 0 || (request.resource.data.min > 0
+            && request.resource.data.km * 60 <= request.resource.data.min * {'run': 25, 'walk': 12, 'cycle': 70, 'mtb': 50, 'swim': 8, 'row': 25, 'steps': 0}[request.resource.data.sport]))
         && request.resource.data.startAt is timestamp
         && request.resource.data.startAt <= request.time
         && request.resource.data.startAt > request.time - duration.value(14, 'd');

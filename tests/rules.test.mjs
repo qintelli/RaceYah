@@ -1,0 +1,20 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'fs';
+import { addDoc, collection, Timestamp, serverTimestamp } from 'firebase/firestore';
+const env = await initializeTestEnvironment({ projectId: 'raceyah-test', firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url),'utf8'), host:'127.0.0.1', port:8080 } });
+const db = env.authenticatedContext('u1').firestore();
+const w = (o) => ({ uid:'u1', sport:'run', km:10, steps:0, up:50, dn:50, min:55, startAt: Timestamp.fromMillis(Date.now()-60000), source:'Manual', manual:true, createdAt: serverTimestamp(), ...o });
+let pass=0, fail=0;
+async function t(name, p, good){ try{ await (good?assertSucceeds(p):assertFails(p)); pass++; console.log('PASS',name);}catch(e){fail++;console.log('FAIL',name,String(e).slice(0,200));} }
+const C = collection(db,'workouts');
+await t('10 km run in 55 min allowed', addDoc(C,w()), true);
+await t('100 km ride in 4 h allowed', addDoc(C,w({sport:'cycle',km:100,min:240})), true);
+await t('2 km swim in 40 min allowed', addDoc(C,w({sport:'swim',km:2,min:40,up:0,dn:0})), true);
+await t('Steps only (no km) allowed', addDoc(C,w({sport:'steps',km:0,steps:12000,min:0,up:0,dn:0})), true);
+await t('Climb only, no km, allowed', addDoc(C,w({km:0,min:0,up:300})), true);
+await t('300 km run in 30 min refused', addDoc(C,w({km:300,min:30})), false);
+await t('Distance with no time refused', addDoc(C,w({min:0})), false);
+await t('Walk at 15 km/h refused', addDoc(C,w({sport:'walk',km:15,min:60})), false);
+await t('Someone else\'s workout refused', addDoc(C,w({uid:'u2'})), false);
+await t('Synced source from phone refused', addDoc(C,w({source:'Garmin'})), false);
+console.log(`\n${pass} pass ${fail} fail`); await env.cleanup(); process.exit(fail?1:0);

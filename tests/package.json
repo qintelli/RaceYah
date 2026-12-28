@@ -1,0 +1,10 @@
+{
+  "name": "raceyah-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Firestore security rules tests, run in the emulator by the deploy workflow before every deploy.",
+  "dependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.2"
+  }
+}
