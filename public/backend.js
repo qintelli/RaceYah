@@ -150,6 +150,11 @@ function watchRace(id) {
 // ---------- Phone sync (Race Yah Sync Android app) ----------
 const $id = (i) => document.getElementById(i);
 let linking = false;
+// Makes a one-time link that opens the Race Yah Android app's sync screen, signed in as this user.
+async function syncDeepLink() {
+  const { token } = await call('createSyncToken', { label: 'Android phone' });
+  return 'raceyah://link?t=' + encodeURIComponent(token);
+}
 async function linkPhone() {
   if (!uid) { A.toast('Sign in first'); A.obOpen('welcome'); return; }
   if (linking) return;
@@ -196,7 +201,7 @@ async function hkSync(manual) {
     if (res.status === 401) { delete st.token; hkSet(st); hkSay('Sync link expired. Tap Sync now to link again.'); return; }
     if (!res.ok) { hkSay('Sync failed (' + res.status + '). It will try again next time you open Race Yah.'); return; }
     const out = await res.json();
-    st.last = now; hkSet(st);
+    st.last = now; hkSet(st); setSync(now);
     if (manual) A.toast('Synced: ' + (out.added || 0) + ' new workout' + (out.added === 1 ? '' : 's'));
   } catch (e) {
     hkSay('Apple Health sync failed: ' + friendly(e));
@@ -204,6 +209,12 @@ async function hkSync(manual) {
 }
 if (NATIVE) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hkSync(false); });
 
+// Sync status: 'none' (never synced), 'stale' (nothing for 2+ days) or 'ok'. Drives the red bar.
+function setSync(last) {
+  const age = last ? Date.now() - last : Infinity;
+  A.sync = { state: !last ? 'none' : age > 2 * 864e5 ? 'stale' : 'ok', last };
+  A.syncBar && A.syncBar();
+}
 function watchPhone() {
   const card = $id('phoneCard');
   if (!card) return;
@@ -218,7 +229,10 @@ function watchPhone() {
     hkSync(false);
   }
   unsubUser.push(onSnapshot(doc(db, 'users', uid, 'private', 'sync'), (s) => {
-    const ph = s.exists() && s.data().phone;
+    const dd = s.exists() ? s.data() : {};
+    const last = Math.max(dd.phone && dd.phone.lastSync ? dd.phone.lastSync.toMillis() : 0, dd.garmin && dd.garmin.lastSync ? dd.garmin.lastSync.toMillis() : 0, NATIVE ? (hkGet().last || 0) : 0);
+    setSync(last);
+    const ph = dd.phone;
     if (!ph || !ph.lastSync || linking) return;
     const mins = Math.round((Date.now() - ph.lastSync.toMillis()) / 60000);
     const ago = mins < 2 ? 'just now' : mins < 90 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago';
@@ -309,7 +323,6 @@ const methodOf = (u) => (u && u.providerData.some((p) => p.providerId === 'apple
 const cancelled = (e) => /cancel|1001|12501/i.test(String((e && (e.code || e.message)) || ''));
 
 A.backend = {
-  native: NATIVE,
   async google() {
     if (NATIVE) {
       try {
@@ -356,6 +369,12 @@ A.backend = {
   },
 
   syncHealth: (manual) => hkSync(manual),
+  native: NATIVE,
+  async connectSync() {
+    if (NATIVE) { await hkSync(true); return 'ios'; }
+    try { const url = await syncDeepLink(); location.href = url; return 'android'; }
+    catch (e) { A.toast('Could not start sync: ' + friendly(e)); return ''; }
+  },
 
   async sendBanter(text) {
     if (!uid || !raceId) throw new Error('Not in a race');

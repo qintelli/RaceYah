@@ -48,6 +48,7 @@ header{background:var(--blue);color:#fff}
   <div class="menu" id="meMenu" hidden><div id="meInfo"></div><div id="meBadges"></div><button type="button" id="mEdit">Edit profile</button><button type="button" id="mOut">Sign out</button><button type="button" id="mDel" style="color:#c0262d">Delete account</button></div>
  </div>
 </header>
+<button type="button" class="syncbar" id="syncBar" hidden><b id="syncBarT">Sync isn’t set up</b><span id="syncBarS">Your workouts won’t count until it is.</span><i>Set up ›</i></button>
 
 <style>
 body[data-scr] [data-s]{display:none}
@@ -566,6 +567,7 @@ body[data-rt=lb] #race{padding-bottom:0}body[data-rt=lb] #board{padding-top:0}bo
 .addbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:14px 0;min-height:50px;border-radius:99px;background:var(--card);border:2px solid var(--ink);color:var(--ink);font-weight:800}.addbtn svg{width:20px;height:20px}
 .sub3{font-size:22px;margin:22px 0 10px}
 
+.syncbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;width:100%;border:0;border-radius:0;background:#d0262f;color:#fff;text-align:left;padding:10px 18px;min-height:52px;font:inherit;cursor:pointer;position:sticky;top:0;z-index:45}.syncbar[hidden]{display:none}.syncbar b{font-size:15px}.syncbar span{font-size:13px;opacity:.92;flex:1 1 180px}.syncbar i{margin-left:auto;font-style:normal;font-weight:800;background:#fff;color:#d0262f;border-radius:99px;padding:6px 12px;font-size:14px}
 nav.bot{position:fixed;left:0;right:0;bottom:0;background:#101B2D;border-top:0;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
 nav.bot div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px;margin:0 auto}
 nav.bot a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-weight:700;font-size:12px;color:var(--mute);text-decoration:none}nav.bot svg{width:24px;height:24px}
@@ -591,6 +593,7 @@ nav.bot a.plus span{width:46px;height:46px;border-radius:50%;background:#C7F547;
 <style>
 #onb{position:fixed;inset:0;z-index:80;background:var(--blue);color:#fff;overflow:auto;display:flex;flex-direction:column}
 #onb[hidden]{display:none}
+.syncsteps ol{margin:8px 0 0;padding-left:22px;text-align:left}.syncsteps li{margin:8px 0}.syncsteps p{text-align:left}.syncok{color:#4d7c0f;font-weight:800;text-align:left}
 .ob{flex:1;display:flex;flex-direction:column;max-width:480px;width:100%;margin:0 auto;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
 .ob h2{font-size:clamp(38px,10vw,54px);margin:14px 0 6px}
 .ob p{margin:0 0 14px;opacity:.9}
@@ -1302,10 +1305,16 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <label class="ck"><input type="checkbox" id="tData"> I consent to Race Yah processing my workout and step data to score my races, as set out in the privacy section.</label>
   <div class="err" id="obErr"></div>
   <div class="stack"><button class="btn" data-act="terms" type="button">I agree</button>${OB.gate?'<button type="button" class="sso line" data-act="decline">Not now, sign me out</button>':''}</div>`;
- else if(OB.step==='watch')h=`${top('terms')}<h2>Connect your watch</h2><p>Workouts then sync on their own. You can connect more later.</p>
-  <div class="wl">${[['Garmin','Garmin Connect'],['Apple Health','Apple Health'],['Health Connect','Samsung Health / Health Connect']].map(x=>`<button type="button" data-w="${x[0]}" aria-pressed="${d.watch===x[0]}"><span>${x[1]}</span><span>${d.watch===x[0]?'Selected':'Connect'}</span></button>`).join('')}</div>
-  <p class="fine" style="text-align:left">Strava can be added for your own history, but it can't feed race leaderboards.</p>
-  <div class="stack"><button class="btn" data-act="watch" type="button">${d.watch?'Next':'Skip for now'}</button></div>`;
+ else if(OB.step==='watch'){const P=platform(),ok=RY.sync&&RY.sync.state==='ok';
+  h=`${OB.edit?'<div class="obtop"><button type="button" data-go="" aria-label="Close">‹</button></div>':top('terms')}<h2>Set up sync</h2><p>Race Yah scores the workouts your watch already records. Set this up once and every run, ride and walk comes in by itself.</p>
+  <div class="syncsteps">${P==='ios-app'?`<ol><li>Tap <b>Connect Apple Health</b>.</li><li>Allow Workouts, Distance and Steps.</li><li>Garmin, Strava and others: turn on their Apple Health sharing in their own app.</li></ol>`
+   :P==='android-app'?`<ol><li>Tap <b>Connect</b>. The sync screen opens.</li><li>Allow Health Connect access for workouts and steps.</li><li>Garmin, Samsung Health, Strava and others: turn on Health Connect in their own app.</li><li>Come back here and tap Next.</li></ol>`
+   :P==='android-web'?`<ol><li>Install the Race Yah app for Android.</li><li>Open it and sign in. This step comes up again there.</li></ol>`
+   :`<p>Automatic sync needs the Race Yah app on your phone. The iPhone app is coming to the App Store; on Android, install the app from raceyah.web.app on the phone.</p>`}</div>
+  ${ok?'<p class="syncok">✓ Sync is working</p>':''}
+  <div class="stack">${P==='ios-app'?`<button class="btn" data-act="syncgo" type="button">Connect Apple Health</button>`:P==='android-app'?`<button class="btn" data-act="syncgo" type="button">Connect</button>`:P==='android-web'?`<a class="btn" href="https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Get the Android app</a>`:''}
+  <button class="${ok?'btn':'ghost'}" data-act="watch" type="button">${ok?'Next':OB.edit?'Close':'Skip for now'}</button></div>
+  ${ok?'':'<p class="fine">You can set it up later from the red bar at the top.</p>'}`}
  else if(OB.step==='race')h=invite()?`${top('watch')}<h2>You\u2019re in</h2>
   <div class="inv">${LIVE_ON?'Your mates are waiting at the start line.':`<b>${esc(c.name)}</b><br>${esc(c.tag)}`}</div>
   <div class="stack"><button class="btn" data-act="done" type="button">Join the race</button></div>`
@@ -1336,7 +1345,8 @@ $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[dat
  if(a==='terms'){if(!$('tAge').checked||!$('tRisk').checked||!$('tData').checked){err('Tick all three boxes to carry on.');return}d.terms=TERMS_V;
   if(OB.gate){OB.gate=false;if(LIVE_ON)RY.backend.acceptTerms(TERMS_V);else{st.user={...st.user,termsV:TERMS_V};save();obClose()}return}OB.step='watch';obRender();return}
  if(a==='decline'){OB.gate=false;if(LIVE_ON)RY.backend.signOut();else obClose();return}
- if(a==='watch'){OB.step='race';obRender();return}
+ if(a==='watch'){if(OB.edit){obClose();return}OB.step='race';obRender();return}
+ if(a==='syncgo'){RY.backend&&RY.backend.connectSync().then(()=>setTimeout(obRender,800));return}
  if(a==='done'&&LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,terms:d.terms});return}
  if(a==='done'||a==='create'){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};
   if(d.watch)st.sync[d.watch]=st.sync[d.watch]||{t:Date.now(),n:0};
@@ -1454,6 +1464,15 @@ $('btList').addEventListener('click',e=>{const el=e.target.closest('.bm');if(!el
   if(a==='del'){if(RY.live)RY.backend.deleteBanter(m.id).catch(err=>toast('Could not delete: '+(err.message||err)));else{st.banter=st.banter.filter(x=>x.id!==m.id);save();RY.btUpdate()}}
   if(a==='rep'){location.href='mailto:gordonza@gmail.com?subject='+encodeURIComponent('Race Yah: reported message')+'&body='+encodeURIComponent('Race: '+(ch().name)+'\nFrom: '+m.n+'\nMessage id: '+m.id+'\n\n"'+m.text+'"\n\nWhy I\u2019m reporting it:\n');toast('Thanks. The organiser can delete it too.')}
   if(a==='mute'){const mu=btMuted();mu.push(who);try{localStorage.setItem('ry_bt_mute',JSON.stringify(mu))}catch(_){}toast(m.n.split(' ')[0]+' muted on this phone');RY.btUpdate()}}});
+
+// ---------- Sync: which kind of phone, and the red bar when sync isn't running ----------
+function platform(){if(NAT)return'ios-app';const and=/Android/i.test(navigator.userAgent);if(and&&typeof IN_APP!=='undefined'&&IN_APP)return'android-app';return and?'android-web':'other'}
+RY.syncBar=()=>{const b=$('syncBar');if(!b)return;if(!$('onb').hidden&&OB.step==='watch')obRender();const S=RY.sync;if(!LIVE_ON||!RY.live&&!RY.noRace||!S||S.state==='ok'){b.hidden=true;return}
+ b.hidden=false;if(S.state==='none'){$('syncBarT').textContent='Sync isn\u2019t set up';$('syncBarS').textContent='Your workouts won\u2019t count until it is.'}
+ else{const d=Math.floor((Date.now()-S.last)/864e5);$('syncBarT').textContent='Sync has stopped';$('syncBarS').textContent='Nothing has come in for '+d+' days. Open sync to restart it.'}};
+$('syncBar').addEventListener('click',()=>obOpen('watch',true));
+RY.obOpen=RY.obOpen||obOpen;
+if(RY.sync)RY.syncBar();
 
 // ---------- Version ----------
 const APP_VERSION='1.0.0',APP_BUILD='2026-12-27';
