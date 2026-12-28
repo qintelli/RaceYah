@@ -1393,10 +1393,10 @@ const SPI={run:'<circle cx="14" cy="4.5" r="2"/><path d="m6 21 3.5-6 3 2.5V21M9.
 const spIcon=k=>SV(SPI[k]||SPI.run);
 const MTN='<svg class="art" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 190 L70 110 L110 140 L190 40 L250 120 L290 90 L400 170 L400 190Z" fill="#2c4a74"/><path d="M0 190 L90 130 L140 160 L230 85 L300 150 L350 125 L400 160 L400 190Z" fill="#1c3354"/><path d="M190 40 L210 66 L198 72 L186 60 L174 72Z" fill="#e8eef7" opacity=".9"/><path d="M188 52 192 40l4 12" fill="none"/><circle cx="330" cy="40" r="16" fill="#C7F547" opacity=".85"/></svg>';
 const durM=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0'):m+' min'};
-function wkStats(){const src=RY.live?RY.live.recent||[]:myW(),wk=src.filter(w=>w.at?Date.now()-w.at<7*864e5:(w.ago||0)<7);
- const mv=wk.filter(w=>w.sport!=='steps');return{km:mv.reduce((a,w)=>a+(+w.km||0),0),up:mv.reduce((a,w)=>a+(badClimb(w)?0:(+w.up||0)),0),n:mv.length}}
+function wkStats(days=7){const src=LIVE_ON?(RY.recent||(RY.live&&RY.live.recent)||[]):myW(),wk=src.filter(w=>w.at?Date.now()-w.at<days*864e5:(w.ago||0)<days);
+ const mv=wk.filter(w=>w.sport!=='steps');return{days,km:mv.reduce((a,w)=>a+(+w.km||0),0),up:mv.reduce((a,w)=>a+(badClimb(w)?0:(+w.up||0)),0),n:mv.length}}
 // My races with my progress in each: every race I'm in when live, the current one in the demo.
-function myRaces(){if(RY.live&&RY.myRaces&&RY.myRaces.length){return RY.myRaces.map(r=>{const cur=r.id===RY.live.raceId,c=cur?ch():r.challenge||{},v=cur?totals(c)[0].v:(RY.mine||{})[r.id]||0;
+function myRaces(){if(LIVE_ON&&RY.myRaces&&RY.myRaces.length){return RY.myRaces.map(r=>{const cur=!!RY.live&&r.id===RY.live.raceId,c=cur?ch():r.challenge||{},mv=(RY.mine||{})[r.id],v=mv!=null?mv:cur?totals(c)[0].v:0;
   return{id:r.id,name:r.name||c.name||'Race',c,n:(r.memberUids||[]).length,v,end:r.endAt&&r.endAt.toMillis?r.endAt.toMillis():0,cur}})}
  const c=ch();return c?[{id:c.id,name:c.name,c,n:MATES.length,v:totals(c)[0].v,end:+endOf(c),cur:true}]:[]}
 function raceCard(r){const c=r.c||{},u=c.metric==='vert'?'m':'km',open=c.kind==='open',pct=open||!c.target?null:Math.min(100,r.v/c.target*100),others=Math.max(0,r.n-1);
@@ -1406,9 +1406,9 @@ function raceCard(r){const c=r.c||{},u=c.metric==='vert'?'m':'km',open=c.kind===
  (open?`<span class="crow"><span>${fmt(r.v)} km</span><span>${days!=null?days+' days left':''}</span></span>`:`<span class="cbar"><i style="width:${pct.toFixed(1)}%"></i></span><span class="crow"><span>${c.metric==='vert'?fmt(r.v):(+r.v).toFixed(r.v<100?1:0)} ${u} / ${fmt(c.target)} ${u}</span><span>${pct.toFixed(0)}%</span></span>`)+
  `</span><i class="cchev">\u203a</i></button>`}
 const NEWCARD=`<a class="ccard cnew" href="#challenges"><span class="cthumb">${SV('<path d="M12 5v14M5 12h14"/>',2.8)}</span><span class="cbody"><b>Start a challenge</b><span class="csub">Pick a route or create your own</span></span><i class="cchev">\u203a</i></a>`;
-function homeUpd(){if(!$('hBanner'))return;const fn=(st.user?.name||'').trim().split(/\s+/)[0],w=wkStats();
+function homeUpd(){if(!$('hBanner'))return;const fn=(st.user?.name||'').trim().split(/\s+/)[0];let w=wkStats();if(!w.n){const m=wkStats(30);if(m.n)w=m}
  $('hBanner').innerHTML=MTN+`<h2>${fn?'Hi '+esc(fn):'Hi there'}</h2><p>Ready for a new challenge?</p>
- <div class="hstat"><div>${SV(SPI.run)}<b>${w.km<100?w.km.toFixed(1):fmt(w.km)}<small>km</small></b><span>This week</span></div><div>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}<b>${fmt(w.up)}<small>m</small></b><span>Elevation</span></div><div>${SV('<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>')}<b>${w.n}</b><span>Activities</span></div></div>
+ <div class="hstat"><div>${SV(SPI.run)}<b>${w.km<100?w.km.toFixed(1):fmt(w.km)}<small>km</small></b><span>${w.days===7?'Last 7 days':'Last 30 days'}</span></div><div>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}<b>${fmt(w.up)}<small>m</small></b><span>Elevation</span></div><div>${SV('<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>')}<b>${w.n}</b><span>Activities</span></div></div>
  <a class="btn" href="#challenges">Find a challenge</a>`;
  const R=RY.noRace?[]:myRaces();$('hActive').innerHTML=R.map(raceCard).join('')+NEWCARD;$('rList').innerHTML=R.map(raceCard).join('')+NEWCARD}
 RY.homeUpd=()=>{try{homeUpd()}catch(e){console.error(e)}};

@@ -291,8 +291,10 @@ async function afterSignIn(opts = {}) {
     query(collection(db, 'workouts'), where('uid', '==', uid), orderBy('startAt', 'desc'), limit(40)),
     (s) => {
       recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source, ago: w.startAt ? daysAgo(w.startAt) : 0, at: w.startAt ? w.startAt.toMillis() : 0 }; });
-      if (A.live) { A.live.recent = recent; A.all3(); }
+      A.recent = recent;
+      if (A.live) { A.live.recent = recent; A.all3(); } else A.homeUpd && A.homeUpd();
     },
+    (e) => { console.error(e); A.toast('Could not load your workouts: ' + friendly(e)); },
   ));
 }
 
