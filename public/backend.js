@@ -304,7 +304,7 @@ onAuthStateChanged(auth, async (u) => {
   if (!u) { uid = null; stopAll(); A.setUser(null); $('grpName').textContent = 'Race Yah'; A.obOpen('welcome'); return; }
   uid = u.uid;
   let snap;
-  try { snap = await getDoc(doc(db, 'users', uid)); } catch (e) { A.toast('Could not load your profile: ' + friendly(e)); return; }
+  try { snap = await getDoc(doc(db, 'users', uid)); } catch (e) { A.bootDone && A.bootDone(); A.toast('Could not load your profile: ' + friendly(e)); return; }
   if (!snap.exists()) {
     A.OB.method = 'google';
     A.OB.draft = { ...A.OB.draft, name: u.displayName || '', photo: u.photoURL || '' };

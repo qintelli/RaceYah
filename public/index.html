@@ -591,6 +591,7 @@ nav.bot a.plus span{width:46px;height:46px;border-radius:50%;background:#C7F547;
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--hot);color:var(--onhot);font-weight:700;padding:12px 18px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:90;max-width:90vw}
 </style>
 <style>
+#boot{position:fixed;inset:0;z-index:85;background:#101B2D;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}#boot[hidden]{display:none}#boot b{font:800 40px/1 "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase}#boot b i{color:#C7F547}#boot span{opacity:.75;font-size:15px}
 #onb{position:fixed;inset:0;z-index:80;background:var(--blue);color:#fff;overflow:auto;display:flex;flex-direction:column}
 #onb[hidden]{display:none}
 .syncsteps ol{margin:8px 0 0;padding-left:22px;text-align:left}.syncsteps li{margin:8px 0}.syncsteps p{text-align:left}.syncok{color:#4d7c0f;font-weight:800;text-align:left}
@@ -621,6 +622,7 @@ nav.bot a.plus span{width:46px;height:46px;border-radius:50%;background:#C7F547;
 .ob .btn{min-height:54px;font-size:17px}
 .ob .err{color:#ffd2c4;font-size:14px;min-height:1.2em;margin:-6px 0 8px}
 </style>
+<div id="boot" hidden aria-live="polite"><svg viewBox="0 0 64 40" width="88" aria-hidden="true"><path d="M4 36 24 8l10 14 8-10 18 24" fill="none" stroke="#C7F547" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Race <i>Yah</i></b><span>Signing you in…</span></div>
 <div id="onb" hidden role="dialog" aria-modal="true" aria-label="Sign in to Race Yah"><div class="ob" id="obBody"></div></div>
 
 <nav class="bot"><div><a href="#home" data-n="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg>Home</a><a href="#races" data-n="races"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l3.4 5.3 2.6-3.6 6.5 9.3z"/></svg>Races</a><a href="#challenges" data-n="challenges" class="plus"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>Create</a><a href="#log" data-n="log"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</a><a href="#more" data-n="more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg>Profile</a></div></nav>
@@ -1322,8 +1324,9 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="wl">${['everest','comrades','africa','tdf','twooceans','stack'].map(i=>BASE.find(b=>b.id===i)).filter(Boolean).map(x=>`<button type="button" data-pick="${x.id}"><span><b>${esc(x.name)}</b><br><span style="font-size:13px;opacity:.85">${OPEN(x)?'Most km by the end date':fmt(x.target)+' '+(x.metric==='vert'?'vertical m':'km')} · ${esc(x.tag)}</span></span><span>Start ›</span></button>`).join('')}<button type="button" data-pick="*"><span><b>See all ${BASE.length} challenges</b><br><span style="font-size:13px;opacity:.85">Marathons, trails, cycling classics and journeys</span></span><span>›</span></button></div>`;
  b.innerHTML=h;if(LIVE_ON)b.querySelectorAll(NAT?'[data-m=phone]':'[data-m=apple],[data-m=phone]').forEach(x=>x.remove());const f=b.querySelector('input:not([type=file]),.btn,.sso');f&&f.focus({preventScroll:true})}
 const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase()||'?';
-function obOpen(step,edit){OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
-function obClose(){if(OB.gate)return;$('onb').hidden=true;document.body.style.overflow=''}
+function bootDone(){$('boot').hidden=true}
+function obOpen(step,edit){bootDone();OB.step=step;OB.edit=!!edit;if(edit&&st.user)OB.draft={...OB.draft,...st.user};$('onb').hidden=false;document.body.style.overflow='hidden';obRender()}
+function obClose(){bootDone();if(OB.gate)return;$('onb').hidden=true;document.body.style.overflow=''}
 function meUI(){const u=st.user;MATES[0].n=u?.name||'You';if(u?.photo)MATES[0].photo=u.photo;
  $('meAv').outerHTML=u?.photo?`<img id="meAv" src="${esc(u.photo)}" alt="">`:`<span id="meAv" style="background:#367BF5">${esc(ini(u?.name||'You'))}</span>`;
  $('meInfo').innerHTML=u?`<b>${esc(u.name)}</b><br><span class="note">${esc({google:'Signed in with Google',apple:'Signed in with Apple',phone:'Signed in with '+(u.phone||'phone')}[u.method]||'Signed in')}</span>`:'Not signed in'}
@@ -1479,11 +1482,11 @@ const APP_VERSION='1.0.0',APP_BUILD='2026-12-27';
 {const cl=$('contactLink');cl.href=cl.getAttribute('href')+'?subject='+encodeURIComponent('Race Yah '+APP_VERSION)+'&body='+encodeURIComponent('\n\n\n---\nRace Yah '+APP_VERSION+' ('+APP_BUILD+')\n'+navigator.userAgent)}
 $('appVer').textContent='Race Yah '+APP_VERSION+' \u00b7 '+APP_BUILD+(NAT?' \u00b7 iPhone':/Android/.test(navigator.userAgent)?' \u00b7 Android':' \u00b7 Web');
 
-Object.assign(RY,{LIVE_ON,TERMS_V,APP_VERSION,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
-function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').toggleAttribute('hidden',v!=='profile');document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
+Object.assign(RY,{bootDone,LIVE_ON,TERMS_V,APP_VERSION,MATES,BASE,OB,all3,meUI,obOpen,obClose,toast,save,ch,all,rules,getSt:()=>st,setUser:u=>{st.user=u;save();meUI()}});
+function start(d){if(d&&d.cur)st={...st,...d};if(LIVE_ON){st.user=null;st.logs=[];st.sync={};MATES.length=1;MATES[0].w=[];$('grpName').textContent='Signing in\u2026'}if(LIVE_ON)$('demoNote').hidden=true;meUI();if(LIVE_ON){$('boot').hidden=false;setTimeout(()=>{if(!$('boot').hidden){bootDone();if(!RY.live&&!RY.noRace&&!(st.user&&st.user.name))obOpen('welcome')}},12000)}else if(!st.user)obOpen('welcome');const v=st.view||'map';G.view=v;$('mapBox').hidden=v!=='map';$('prof').toggleAttribute('hidden',v!=='profile');document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));all3();gInit()}
 H?.ready?H.ready(start):start(H?.data);
 }
 </script>
-<script type="module">if(window.RY_FIREBASE&&window.RY_FIREBASE.apiKey)import('./backend.js').catch(e=>{console.error(e);window.RYapp?.toast('Could not reach the Race Yah servers')})</script>
+<script type="module">if(window.RY_FIREBASE&&window.RY_FIREBASE.apiKey)import('./backend.js').catch(e=>{console.error(e);window.RYapp?.toast('Could not reach the Race Yah servers');window.RYapp?.obOpen('welcome')})</script>
 </body>
 </html>
