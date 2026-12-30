@@ -246,16 +246,18 @@ exports.onWorkoutCreated = onDocumentCreated('workouts/{wid}', async (event) => 
   const w = snap.data();
   if (!S.SP[w.sport] || !w.uid || !w.startAt) return;
   const races = await db.collection('races').where('memberUids', 'array-contains', w.uid).where('status', 'in', ['open', 'live']).get();
-  const batch = db.batch(), touched = [];
-  races.forEach((r) => {
-    const race = r.data();
-    if (!counts(race, w)) return;
-    const e = entryFrom(w.uid, w, race);
-    batch.set(r.ref.collection('entries').doc(event.params.wid), e);
-    batch.set(r.ref.collection('participants').doc(w.uid), { total: FieldValue.increment(e.credit), lastActivityAt: w.startAt }, { merge: true });
-    touched.push([r.ref, race]);
+  const touched = races.docs.filter((r) => counts(r.data(), w)).map((r) => [r.ref, r.data()]);
+  // A step total can be replaced before this runs. Checking inside a transaction stops a deleted workout being added back.
+  const live = await db.runTransaction(async (tx) => {
+    if (!(await tx.get(snap.ref)).exists) return false;
+    for (const [ref, race] of touched) {
+      const e = entryFrom(w.uid, w, race);
+      tx.set(ref.collection('entries').doc(event.params.wid), e);
+      tx.set(ref.collection('participants').doc(w.uid), { total: FieldValue.increment(e.credit), lastActivityAt: w.startAt }, { merge: true });
+    }
+    return true;
   });
-  await batch.commit();
+  if (!live) return;
   for (const [ref, race] of touched) { await rescoreDay(ref, race, w.uid, w.startAt); await updateJerseys(ref); }
 });
 
@@ -273,7 +275,10 @@ exports.onWorkoutDeleted = onDocumentDeleted('workouts/{wid}', async (event) => 
     touched.push([r.ref, r.data()]);
   }
   await batch.commit();
-  for (const [ref, race] of touched) { await rescoreDay(ref, race, w.uid, w.startAt); await updateJerseys(ref); }
+  for (const [ref, race] of touched) {
+    await rescoreDay(ref, race, w.uid, w.startAt);
+    if (!(await replacementPending(ref, event.params.wid))) await updateJerseys(ref);
+  }
 });
 
 // Keep racers' names and photos on every race up to date when they edit their profile.
@@ -289,23 +294,38 @@ exports.onProfileUpdated = onDocumentUpdated('users/{uid}', async (event) => {
 
 // ---------- Live badges: change hands the moment someone overtakes ----------
 
+// A phone sync swaps a day's step total for a new document. Between the delete and the add that day is missing,
+// so badges wait for the new total (its own trigger updates them) instead of changing hands for a moment.
+async function replacementPending(raceRef, wid) {
+  const key = S.stepKey(wid);
+  if (!key) return false;
+  const id = admin.firestore.FieldPath.documentId();
+  const ws = await db.collection('workouts').where(id, '>=', key + '_').where(id, '<', key + '_~').get();
+  if (ws.empty) return false;
+  const es = await db.getAll(...ws.docs.map((d) => raceRef.collection('entries').doc(d.id)));
+  return es.some((e) => !e.exists);
+}
+
+// Runs in a transaction: two workouts landing together must not overwrite each other's badge changes.
 async function updateJerseys(raceRef) {
-  const snap = await raceRef.get();
-  const race = snap.data();
-  if (!race) return;
-  const [ps, es] = await Promise.all([raceRef.collection('participants').get(), raceRef.collection('entries').get()]);
+  const changes = await db.runTransaction((tx) => awardBadges(tx, raceRef), { maxAttempts: 10 });
+  if (changes.length) logger.info('Badges changed hands', { race: raceRef.id, changes });
+}
+
+async function awardBadges(tx, raceRef) {
+  const race = (await tx.get(raceRef)).data();
+  if (!race) return [];
+  const ps = await tx.get(raceRef.collection('participants')), es = await tx.get(raceRef.collection('entries'));
   const members = ps.docs.map((d) => ({ uid: d.id, name: d.data().name }));
-  const entries = es.docs.filter((d) => d.data().startAt).map((d) => ({ ...d.data(), startAt: d.data().startAt.toDate() }));
+  const entries = S.newestSteps(es.docs).filter((d) => d.data().startAt).map((d) => ({ ...d.data(), startAt: d.data().startAt.toDate() }));
   const rows = S.raceRows({ entries, members, challenge: race.challenge, rules: race.rules, hc: race.hc, now: new Date() });
   const { next, changes } = S.liveAward(rows, race.jerseys || {}, Date.now());
-  const batch = db.batch();
-  batch.update(raceRef, { jerseys: next });
+  tx.update(raceRef, { jerseys: next });
   for (const c of changes) {
-    batch.set(raceRef.collection('events').doc(), { type: 'badge', k: c.k, from: c.from, to: c.to, at: Timestamp.fromMillis(c.at) });
-    batch.set(raceRef.collection('participants').doc(c.to), { jerseys: { [c.k]: FieldValue.increment(1) } }, { merge: true });
+    tx.set(raceRef.collection('events').doc(), { type: 'badge', k: c.k, from: c.from, to: c.to, at: Timestamp.fromMillis(c.at) });
+    tx.set(raceRef.collection('participants').doc(c.to), { jerseys: { [c.k]: FieldValue.increment(1) } }, { merge: true });
   }
-  await batch.commit();
-  if (changes.length) logger.info('Badges changed hands', { race: raceRef.id, changes });
+  return changes;
 }
 
 // ---------- Phone sync (Race Yah Sync app reading Health Connect) ----------

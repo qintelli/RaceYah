@@ -76,7 +76,16 @@ function rebuild() {
     f: Object.fromEntries(A.MATES.map((m) => [m.id, sugRaw.f[m.uid] || 1])),
   };
   const jerseys = Object.fromEntries(Object.entries(race.jerseys || {}).map(([k, h]) => [k, { id: idOf(h.id), since: h.since, val: h.val }]));
-  const evs = events.map((e) => ({ k: e.k, from: e.from ? idOf(e.from) : null, to: idOf(e.to), at: e.at ? e.at.toMillis() : Date.now() }));
+  // Skip badge messages that never stuck: ones the current holder contradicts, and repeats of the same hand-over.
+  const newer = {};
+  const real = events.filter((e, i) => {
+    const h = (race.jerseys || {})[e.k];
+    if (!newer[e.k] && h && h.id !== e.to) return false;
+    newer[e.k] = true;
+    const older = events.slice(i + 1).find((o) => o.k === e.k);
+    return !(older && older.to === e.to && older.from === e.from);
+  });
+  const evs = real.map((e) => ({ k: e.k, from: e.from ? idOf(e.from) : null, to: idOf(e.to), at: e.at ? e.at.toMillis() : Date.now() }));
   A.live = { raceId, code: race.inviteCode, owner: race.ownerUid === uid, ownerUid: race.ownerUid, me: uid, startYmd: race.startAt ? new Date(race.startAt.toMillis() + 2 * 36e5).toISOString().slice(0, 10) : '', races, recent, sug, jerseys, events: evs, banter };
 
   $('grpName').textContent = `${race.name} · ${parts.length} ${parts.length === 1 ? 'racer' : 'racers'}`;

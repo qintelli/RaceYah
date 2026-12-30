@@ -148,3 +148,9 @@ test('altitude reported as climb is ignored', () => {
   const vk = { sport: 'walk', km: 3, up: 1000, dn: 0 }; // a vertical kilometre race
   assert.ok(!S.implausibleClimb(vk));
 });
+
+test('A re-synced step day counts once, using the newest total', () => {
+  const ids = (l) => S.newestSteps(l.map((id) => ({ id }))).map((d) => d.id);
+  assert.deepStrictEqual(ids(['hcs_ab12_mj1a0', 'hc_99', 'hcs_ab12_mj1b0', 'hcs_cd34_mj1a0', 'manual1']), ['hc_99', 'hcs_ab12_mj1b0', 'hcs_cd34_mj1a0', 'manual1']);
+  assert.strictEqual(S.stepKey('hc_99'), null);
+});

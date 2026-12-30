@@ -1452,7 +1452,7 @@ function bTile(){const M=btMsgs(),last=M[M.length-1],u=btUnread();
 function hm(t){return new Date(t).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})}
 function dlab(t){const d=new Date(t),n=new Date(),y=new Date(n-864e5);return d.toDateString()===n.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})}
 function btRender(){const box=$('btList');if(!box)return;const mu=btMuted(),nm=id=>{const m=MATES.find(x=>x.id===id);return m?(m.id==='me'?'You':m.n.split(' ')[0]):'Someone'};
- const ev=(RY.live?RY.live.events||[]:[]).map(e=>({sys:1,at:e.at,k:e.k,text:nm(e.to)+' took the '+JN(e.k)+' badge'+(e.from?' from '+nm(e.from):'')}));
+ const ev=(RY.live?RY.live.events||[]:[]).map(e=>({sys:1,at:e.at,k:e.k,text:nm(e.to)+' took the '+JN(e.k)+' badge'+(e.from?' from '+(e.from==='me'?'you':nm(e.from)):'')}));
  const all=[...btMsgs().filter(m=>!mu.includes(m.uid||m.who)),...ev].sort((a,b)=>a.at-b.at);let day='',h='';
  for(const m of all){const d=dlab(m.at);if(d!==day){day=d;h+=`<div class="bday">${d}</div>`}
   h+=m.sys?`<div class="bsys">${jsvg(m.k)}<span>${esc(m.text)}</span></div>`:`<div class="bm${m.mine?' me':''}" data-id="${esc(m.id)}">${m.mine?'':`<b>${esc(m.n)}</b>`}<p>${esc(m.text)}</p><time>${hm(m.at)}</time></div>`}

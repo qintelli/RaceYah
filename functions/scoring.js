@@ -225,6 +225,15 @@ function liveAward(rows, prev, now) {
   return { next, changes };
 }
 
+// Synced step totals are saved as hcs_<person and day>_<time>. The same key means the same day, re-synced.
+const stepKey = (id) => (/^(hcs_[0-9a-f]+)_/.exec(id) || [])[1] || null;
+// While a day's total is being replaced both copies can exist: keep only the newest. docs: [{id}]
+function newestSteps(docs) {
+  const top = {};
+  for (const d of docs) { const k = stepKey(d.id); if (k && (!top[k] || d.id > top[k])) top[k] = d.id; }
+  return docs.filter((d) => { const k = stepKey(d.id); return !k || top[k] === d.id; });
+}
+
 const SPORTS = Object.keys(SP);
 module.exports = {
-  implausibleClimb, SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds, raceRows, liveAward, JORDER };
+  implausibleClimb, SP, DEF, SPORTS, kmOf, parts, score, cleanRules, weekRows, award, suggestHandicaps, cleanChallenge, weekBounds, dedupeSteps, workoutSteps, dayKey, dayBounds, raceRows, liveAward, stepKey, newestSteps, JORDER };
