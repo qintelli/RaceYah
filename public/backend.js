@@ -90,23 +90,39 @@ function rebuild() {
 }
 
 function stopRace() { unsubRace.forEach((u) => u()); unsubRace = []; banter = []; seenBanter = null; race = null; parts = []; entries = []; sugRaw = null; events = []; seenEvent = null; }
-function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; Object.values(mineUnsub).forEach((u) => u()); mineUnsub = {}; A.mine = {}; A.myRaces = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
+function stopAll() { stopRace(); unsubUser.forEach((u) => u()); unsubUser = []; Object.values(mineUnsub).forEach((u) => u()); mineUnsub = {}; A.mine = {}; A.place = {}; A.myRaces = []; races = []; raceId = null; A.live = null; A.liveCh = null; }
 
 let banter = [], seenBanter = null;
-// My credited total in every race I'm in, for the Home and Races lists.
-let mineUnsub = {};
+// My credited total, position and badges in every race I'm in, for the Home and Races lists.
+let mineUnsub = {}, racers = {};
 A.mine = {};
+A.place = {};
+// Position uses the same handicapped totals as the leaderboard. No position until someone has scored.
+function placeIn(r) {
+  const list = racers[r.id] || [], f = r.hc && r.hc.on && r.hc.f ? r.hc.f : {};
+  const val = (p) => (f[p.uid] || 1) * p.total, me = list.find((p) => p.uid === uid);
+  const scored = me && list.some((p) => p.total > 0);
+  return {
+    pos: scored ? 1 + list.filter((p) => val(p) - val(me) > 1e-6).length : 0,
+    n: list.length || (r.memberUids || []).length,
+    badges: Object.entries(r.jerseys || {}).filter(([, h]) => h && h.id === uid).map(([k]) => k),
+  };
+}
+function setPlaces() { A.place = Object.fromEntries(races.map((r) => [r.id, placeIn(r)])); }
 function watchMyTotals() {
   const ids = new Set(races.map((r) => r.id));
-  for (const id of Object.keys(mineUnsub)) if (!ids.has(id)) { mineUnsub[id](); delete mineUnsub[id]; delete A.mine[id]; }
+  for (const id of Object.keys(mineUnsub)) if (!ids.has(id)) { mineUnsub[id](); delete mineUnsub[id]; delete A.mine[id]; delete racers[id]; }
   for (const r of races) {
     if (mineUnsub[r.id]) continue;
-    mineUnsub[r.id] = onSnapshot(doc(db, 'races', r.id, 'participants', uid), (d) => {
-      A.mine[r.id] = d.exists() ? (d.data().total || 0) : 0;
+    mineUnsub[r.id] = onSnapshot(collection(db, 'races', r.id, 'participants'), (s) => {
+      racers[r.id] = s.docs.map((d) => ({ uid: d.id, total: d.data().total || 0 }));
+      A.mine[r.id] = (racers[r.id].find((p) => p.uid === uid) || { total: 0 }).total;
+      setPlaces();
       A.homeUpd && A.homeUpd();
     }, () => {});
   }
   A.myRaces = races;
+  setPlaces();
   A.homeUpd && A.homeUpd();
 }
 A.switchRace = (id) => { if (id && id !== raceId) watchRace(id); };

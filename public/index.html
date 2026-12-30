@@ -532,6 +532,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 .ccard{display:grid;grid-template-columns:64px minmax(0,1fr) 14px;gap:12px;align-items:center;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:10px;color:var(--ink);text-decoration:none;text-align:left;width:100%;font:inherit;border:0;cursor:pointer;min-height:84px}
 .cthumb{width:64px;height:64px;border-radius:14px;background:linear-gradient(160deg,#2a4670,#101B2D);display:grid;place-items:center;color:#C7F547;overflow:hidden}.cthumb svg{width:56px;height:56px}
 .cbody{display:flex;flex-direction:column;gap:2px;min-width:0}.cbody b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.csub{font-size:13px;color:var(--mute)}
+.cpos{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;white-space:nowrap}.cpos strong{font-size:15px;color:var(--ink)}.cbdg{display:flex;gap:2px;flex:none}.cbdg .bdg{width:18px;height:18px}
 .cbar{display:block;height:8px;border-radius:5px;background:#e2e8f0;overflow:hidden;margin-top:4px}.cbar i{display:block;height:100%;background:#9bd21f;border-radius:5px}
 .crow{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.crow span:last-child{color:var(--mute)}
 .cchev{font-style:normal;font-size:22px;color:var(--mute)}
@@ -1397,12 +1398,12 @@ function wkStats(days=7){const src=LIVE_ON?(RY.recent||(RY.live&&RY.live.recent)
  const mv=wk.filter(w=>w.sport!=='steps');return{days,km:mv.reduce((a,w)=>a+(+w.km||0),0),up:mv.reduce((a,w)=>a+(badClimb(w)?0:(+w.up||0)),0),n:mv.length}}
 // My races with my progress in each: every race I'm in when live, the current one in the demo.
 function myRaces(){if(LIVE_ON&&RY.myRaces&&RY.myRaces.length){return RY.myRaces.map(r=>{const cur=!!RY.live&&r.id===RY.live.raceId,c=cur?ch():r.challenge||{},mv=(RY.mine||{})[r.id],v=mv!=null?mv:cur?totals(c)[0].v:0;
-  return{id:r.id,name:r.name||c.name||'Race',c,n:(r.memberUids||[]).length,v,end:r.endAt&&r.endAt.toMillis?r.endAt.toMillis():0,cur}})}
- const c=ch();return c?[{id:c.id,name:c.name,c,n:MATES.length,v:totals(c)[0].v,end:+endOf(c),cur:true}]:[]}
+  return{id:r.id,name:r.name||c.name||'Race',c,n:(r.memberUids||[]).length,v,end:r.endAt&&r.endAt.toMillis?r.endAt.toMillis():0,cur,...((RY.place||{})[r.id]||{})}})}
+ const c=ch();if(!c)return[];const t=totals(c),H=holders(c);return[{id:c.id,name:c.name,c,n:MATES.length,v:t[0].v,end:+endOf(c),cur:true,pos:t.some(x=>x.v>0)?1+t.filter(x=>x.v>t[0].v).length:0,badges:JORDER.filter(k=>H[k]==='me')}]}
 function raceCard(r){const c=r.c||{},u=c.metric==='vert'?'m':'km',open=c.kind==='open',pct=open||!c.target?null:Math.min(100,r.v/c.target*100),others=Math.max(0,r.n-1);
  const ic=open?'<path d="M5 20V10M10 20V6M15 20v-8M20 20V4"/>':c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':'<path d="M4 19c3-1 3-6 7-6s3 5 9 1M4 19a1.5 1.5 0 1 0 0 .1M20 14V5l-4 2 4 2"/>';
  const days=r.end?Math.max(0,Math.ceil((r.end-Date.now())/864e5)):null;
- return`<button type="button" class="ccard" data-race="${esc(r.id)}"><span class="cthumb">${SV(ic,2)}</span><span class="cbody"><b>${esc(r.name)}</b><span class="csub">${others?'You and '+others+' other'+(others>1?'s':''):'Just you so far'}</span>`+
+ return`<button type="button" class="ccard" data-race="${esc(r.id)}"><span class="cthumb">${SV(ic,2)}</span><span class="cbody"><b>${esc(r.name)}</b><span class="csub cpos"><span>${others&&r.pos?`Position <strong>${r.pos}/${r.n}</strong>`:others?'You and '+others+' other'+(others>1?'s':''):'Just you so far'}</span>${(r.badges||[]).length?`<span class="cbdg">${JER.filter(j=>r.badges.includes(j.k)).map(j=>jsvg(j.k)).join('')}</span>`:''}</span>`+
  (open?`<span class="crow"><span>${fmt(r.v)} km</span><span>${days!=null?days+' days left':''}</span></span>`:`<span class="cbar"><i style="width:${pct.toFixed(1)}%"></i></span><span class="crow"><span>${c.metric==='vert'?fmt(r.v):(+r.v).toFixed(r.v<100?1:0)} ${u} / ${fmt(c.target)} ${u}</span><span>${pct.toFixed(0)}%</span></span>`)+
  `</span><i class="cchev">\u203a</i></button>`}
 const NEWCARD=`<a class="ccard cnew" href="#challenges"><span class="cthumb">${SV('<path d="M12 5v14M5 12h14"/>',2.8)}</span><span class="cbody"><b>Start a challenge</b><span class="csub">Pick a route or create your own</span></span><i class="cchev">\u203a</i></a>`;
