@@ -144,7 +144,8 @@ function watchRace(id) {
   const fail = (e) => { console.error(e); A.toast('Lost connection to the race: ' + friendly(e)); };
   unsubRace.push(onSnapshot(ref, (s) => { race = s.exists() ? s.data() : null; rebuild(); }, fail));
   unsubRace.push(onSnapshot(collection(ref, 'participants'), (s) => { parts = s.docs.map((d) => ({ uid: d.id, ...d.data() })); rebuild(); }, fail));
-  unsubRace.push(onSnapshot(query(collection(ref, 'entries'), where('startAt', '>=', Timestamp.fromMillis(Date.now() - 60 * DAY))),
+  // Every entry, not a recent window: totals on the race page add these up, and journeys run for months.
+  unsubRace.push(onSnapshot(collection(ref, 'entries'),
     (s) => { entries = s.docs.map((d) => d.data()); rebuild(); }, fail));
   unsubRace.push(onSnapshot(query(collection(ref, 'banter'), orderBy('at', 'desc'), limit(100)), (s) => {
     banter = s.docs.map((d) => {
