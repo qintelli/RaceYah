@@ -535,6 +535,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
 .cpos{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;white-space:nowrap}.cpos strong{font-size:15px;color:var(--ink)}.cbdg{display:flex;gap:2px;flex:none}.cbdg .bdg{width:18px;height:18px}
 .cbar{display:block;height:8px;border-radius:5px;background:#e2e8f0;overflow:hidden;margin-top:4px}.cbar i{display:block;height:100%;background:#9bd21f;border-radius:5px}
 .crow{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.crow span:last-child{color:var(--mute)}
+.cwrap{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}.cset{background:var(--card);color:var(--mute);border:0;border-radius:18px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;cursor:pointer}.cset svg{width:22px;height:22px}.rset,.rset:visited{color:var(--ink);font-weight:700}.rset{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;text-decoration:none;border-radius:12px}.rset svg{width:20px;height:20px}
 .cchev{font-style:normal;font-size:22px;color:var(--mute)}
 .cnew{border:2px dashed #cbd5e1;box-shadow:none;background:transparent}.cnew .cthumb{background:#C7F547;color:#101B2D}
 .hero.rx{background:var(--bg);color:var(--ink);padding:0 0 20px}
@@ -689,7 +690,7 @@ const VIA={
 const _rc=new Map();
 function hav(a,b){const R=Math.PI/180,dl=(b[1]-a[1])*R,dn=(b[0]-a[0])*R,s=Math.sin(dl/2)**2+Math.cos(a[1]*R)*Math.cos(b[1]*R)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(s)))}
 function route(c){const B=BASE.find(b=>b.id===(c.baseId||c.id)),pts=B&&B.pts.length===c.pts.length?B.pts:c.pts,V=B?(B.via||VIA[B.id]):null,key=(B?B.id:c.id)+':'+pts.length+':'+c.metric;
- if(_rc.has(key))return _rc.get(key);const X=p=>c.metric==='vert'?p[0]:p[0]/c.target,out=[];
+ if(_rc.has(key))return _rc.get(key);const X=p=>c.metric==='vert'?p[0]:p[0]/(c.base0||c.target),out=[];
  pts.forEach((b,i)=>{if(i&&V&&V[i]&&b[3]&&pts[i-1][3]){const a=pts[i-1],ch=[a[3],...V[i],b[3]],d=[0];for(let j=1;j<ch.length;j++)d.push(d[j-1]+hav(ch[j-1],ch[j]));
   for(let j=1;j<ch.length-1;j++){const t=d[j]/(d[d.length-1]||1);out.push([X(a)+t*(X(b)-X(a)),ch[j][2]!=null&&c.metric!=='vert'?ch[j][2]:a[1]+t*(b[1]-a[1]),'',[ch[j][0],ch[j][1]]])}}
   out.push([X(b),b[1],b[2],b[3]])});_rc.set(key,out);return out}
@@ -732,6 +733,7 @@ function kmOf(w){return w.sport==='steps'?w.steps/1300:w.km}
 function rules(c){const r={...DEF,...(st.rules[c.id]||{})};if(OPEN(c))r.format='battle';return r}
 // End date for a battle or open race: the organiser's pick, else six weeks out (four for an open race).
 function endOf(c){const r=rules(c);if(r.end&&/^\d{4}-\d{2}-\d{2}$/.test(r.end))return new Date(r.end+'T23:59:59');const d=new Date();d.setDate(d.getDate()+(OPEN(c)?28:42));return d}
+const hasEnd=c=>/^\d{4}-\d{2}-\d{2}$/.test(rules(c).end||'');
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 // Whole calendar days from today to the end date: 20 Dec to 31 Jan is 42.
 const daysLeft=c=>{const e=endOf(c),t=new Date();return Math.max(0,Math.round((Date.UTC(e.getFullYear(),e.getMonth(),e.getDate())-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5))};
@@ -753,7 +755,9 @@ const H=window.claude?.hot;
 function save(){try{localStorage.setItem('peakrace1',JSON.stringify(st))}catch(e){}}
 H?.snapshot?.(()=>st);
 const all=()=>BASE.concat(st.custom,RY.liveCh?[{...(BASE.find(b=>b.id===RY.liveCh.baseId)||{}),...RY.liveCh,kind:(BASE.find(b=>b.id===RY.liveCh.baseId)||RY.liveCh).kind}]:[]);
-const ch=()=>{const c=all().find(c=>c.id===st.cur)||BASE[0];return!RY.live&&st.rnames&&st.rnames[c.id]?{...c,name:st.rnames[c.id]}:c};
+// The organiser can change a race's target. base0 keeps the route's own length, so checkpoints stay in proportion.
+const withTarget=(c,r)=>r&&+r.target>0&&c.kind!=='open'?{...c,base0:c.target,target:+r.target}:c;
+const ch=()=>{const c=withTarget(all().find(c=>c.id===st.cur)||BASE[0],st.rules[(all().find(c=>c.id===st.cur)||BASE[0]).id]);return!RY.live&&st.rnames&&st.rnames[c.id]?{...c,name:st.rnames[c.id]}:c};
 const unit=c=>c.metric==='vert'?'m':'km';
 function myW(){return MATES[0].w.concat(RY.live?[]:st.logs)}
 function hcOn(c){const h=st.hc[c.id];return!!(h&&h.on)}
@@ -766,16 +770,18 @@ function dedupe(W){const used={};W.forEach(w=>{if(w.sport!=='steps')used[w.ago]=
 function baselines(c){return MATES.map((m,i)=>{const W=dedupe(i?m.w:myW());return{id:m.id,n:m.n,col:m.col,b:W.filter(w=>w.ago<21).reduce((a,w)=>a+score(w,c),0)/3}})}
 function suggest(c){if(c.live&&RY.live&&RY.live.sug)return RY.live.sug;const B=baselines(c),pos=B.map(x=>x.b).filter(x=>x>0).sort((a,b)=>a-b),med=pos.length?pos[Math.floor(pos.length/2)]:0,f={};
  B.forEach(x=>f[x.id]=x.b>0&&med>0?Math.round(Math.min(1.8,Math.max(.6,med/x.b))*20)/20:1);return{B,f}}
+// Pace covers the last 14 days, or the days since the start while the race is younger than that.
+function paceDays(c){const s=c.live&&RY.live&&RY.live.startYmd;if(!s)return 14;const d=Math.round((new Date().setHours(0,0,0,0)-new Date(s+'T00:00'))/864e5)+1;return Math.min(14,Math.max(1,d))}
 function totals(c,raw){const h=!raw&&hcOn(c)?st.hc[c.id].f:null;return MATES.map((m,i)=>{const W=dedupe(i?m.w:myW()),k=h?(h[m.id]||1):1;
- return{...m,k,v:k*W.reduce((a,w)=>a+score(w,c),0),rate:k*W.filter(w=>w.ago<14).reduce((a,w)=>a+score(w,c),0)/14}})}
-function eta(m,c){if(OPEN(c))return daysLeft(c)+' days left';if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No recent activity';const d=new Date();d.setDate(d.getDate()+Math.ceil((c.target-m.v)/m.rate));return'Est. finish '+d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}
+ return{...m,k,v:k*W.reduce((a,w)=>a+score(w,c),0),rate:k*W.filter(w=>w.ago<14).reduce((a,w)=>a+score(w,c),0)/paceDays(c)}})}
+function eta(m,c){if(OPEN(c))return daysLeft(c)+' days left';if(m.v>=c.target)return'Finished';if(!(m.rate>0))return'No recent activity';const d=new Date();d.setDate(d.getDate()+Math.ceil((c.target-m.v)/m.rate));const late=hasEnd(c)?Math.round((d.setHours(0,0,0,0)-endOf(c).setHours(0,0,0,0))/864e5):0;return'Est. finish '+d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})+(late>0?' · '+fmt(late)+(late===1?' day':' days')+' late':'')}
 const fv=(c,v)=>c.metric==='vert'?fmt(v):(v<1000?v.toFixed(1):fmt(v));
 
 // profile geometry: normalised x 0..1
 function norm(c){return route(c)}
 function elevAt(P,x){for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+t*(b[1]-a[1])}return P[P.length-1][1]}
 function xOf(c,P,v){if(c.metric==='dist')return Math.min(v/c.target,1);
- if(v>=c.target)return 1;for(let i=1;i<P.length;i++)if(v<=P[i][1]){const a=P[i-1],b=P[i],t=(v-a[1])/((b[1]-a[1])||1);return a[0]+t*(b[0]-a[0])}return 1}
+ if(v>=c.target)return 1;v*=(c.base0||c.target)/c.target;for(let i=1;i<P.length;i++)if(v<=P[i][1]){const a=P[i-1],b=P[i],t=(v-a[1])/((b[1]-a[1])||1);return a[0]+t*(b[0]-a[0])}return 1}
 
 function draw(){const svg=$('prof'),W=svg.clientWidth||600,Ht=svg.clientHeight||300,c=ch(),P=norm(c),oc=c.kind==='ocean';
  const L=14,Rr=14,T=58,B=26;let lo=Math.min(0,...P.map(p=>p[1])),hi=Math.max(...P.map(p=>p[1]));if(oc)hi=900;if(hi-lo<200)hi=lo+400;
@@ -820,10 +826,11 @@ function board(){const c=ch(),u=unit(c);let rows;
 
 function rulesUI(){const c=ch(),R=rules(c),u=unit(c),vert=c.metric==='vert',end=endOf(c),lock=RY.live&&!RY.live.owner?'disabled':'';adminUI(c,lock);
  const t=(k,l)=>`<label class="tg"><input type="checkbox" data-r="${k}" ${R[k]?'checked':''} ${RY.live&&!RY.live.owner?'disabled':''}>${l}</label>`;
- $('ruleVer').textContent='Rules v1 · freeze when the race starts. Changing them after that means a new race.';
- $('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Sports <select data-sp="1" ${lock}>${[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${spOf(c)===k?'selected':''}>${n}</option>`).join('')}</select></label>`+(OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${lock}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`)+
+ $('ruleVer').textContent='You can change these at any time. Every workout is re-scored for everyone.';
+ const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.tg&&ae.dataset.c===c.id))$('ruleBox').innerHTML=`<label class="tg" style="flex-wrap:wrap">Sports <select data-sp="1" ${lock}>${[['any','Any sport (scaled)'],...Object.entries(SP).filter(([k])=>k!=='steps').map(([k,s])=>[k,s.n+' only'])].map(([k,n])=>`<option value="${k}" ${spOf(c)===k?'selected':''}>${n}</option>`).join('')}</select></label>`+(OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Format <select data-f="1" ${lock}><option value="journey" ${R.format==='journey'?'selected':''}>Journey race: first to ${fmt(c.target)} ${u}</option><option value="battle" ${R.format==='battle'?'selected':''}>Battle: most ${u} by ${end.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</option></select></label>`)+
+  (OPEN(c)?'':`<label class="tg" style="flex-wrap:wrap">Target <input type="number" inputmode="decimal" data-tg="1" data-c="${esc(c.id)}" min="1" max="1000000" step="any" value="${c.target}" ${lock} style="min-height:44px;width:8em;height:auto;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit"> ${u}</label>${c.base0&&c.base0!==c.target?`<p class="note" style="margin:0 0 6px">The route is ${fmt(c.base0)} ${u}. Checkpoints are spread over your target. ${lock?'':'<button type="button" class="ghost" data-tgr="1" style="min-height:40px">Use route length</button>'}</p>`:''}`)+
   `<label class="tg" style="flex-wrap:wrap">Starts <input type="date" data-st="1" value="${R.start||(RY.live&&RY.live.startYmd)||ymd(new Date())}" ${lock} style="min-height:44px"></label>`+
-  (R.format==='battle'?`<label class="tg" style="flex-wrap:wrap">${OPEN(c)?'Most km wins. Ends':'Ends'} <input type="date" data-e="1" value="${ymd(end)}" min="${ymd(new Date())}" ${lock} style="min-height:44px"></label>`:'')+
+  `<label class="tg" style="flex-wrap:wrap">${OPEN(c)?'Most km wins. Ends':R.format==='battle'?'Ends':'Ends (optional)'} <input type="date" data-e="1" value="${R.format==='battle'||hasEnd(c)?ymd(end):''}" min="${R.start||(RY.live&&RY.live.startYmd)||ymd(new Date())}" ${lock} style="min-height:44px"></label><p class="note" style="margin:0 0 6px">${R.format==='battle'?'':'Leave empty to race until everyone finishes. '}Workouts after the end date don\u2019t count.</p>`+
   (vert?t('down','Count descents at a lower rate')+t('flat','Count flat kilometres at a lower rate'):t('climb','Climb bonus: 1 km for every 100 m climbed')+t('cap','Cap the climb bonus at 50% of the distance'))+
   `<div class="tg" style="justify-content:space-between;flex-wrap:wrap"><span>Handicap: ${st.hc[c.id]?(hcOn(c)?'on':'off'):'not chosen yet'}</span><button type="button" class="ghost" data-hc="1" style="min-height:40px">${st.hc[c.id]?'Review':'See suggestion'}</button></div>`+
   `<p class="note">${spOf(c)==='any'?'Mixed sports, scaled by the preset in Scoring.':'Single sport: every km counts 1:1.'} Ends in the event's time zone, with a 48-hour late-upload window.</p>`;
@@ -890,7 +897,7 @@ function pcs(){const{c,got,next,fx}=pcList(),u=unit(c);
  const card=(o,k)=>{const f=fx[o.p[2]]||c.tag,msg=`Postcard from ${o.p[2]} | ${c.name}\n${f}\nRacing my mates on Race Yah.`;
   return `<div class="pc">${pcSVG(c,o.p,k)}<div class="bd"><p>${esc(f)}</p><div class="acts"><button class="wa" type="button" data-share="${o.i}">Send to WhatsApp</button><button class="ghost" type="button" data-save="${o.i}">Save image</button></div></div></div>`};
  let h=got.map((o,k)=>card(o,k)).join('');
- if(next){const P=norm(c),need=c.metric==='vert'?next[1]-totals(c)[0].v:(next[0]*c.target-totals(c)[0].v);h+=`<div class="pc lock">${pcSVG(c,next,99)}<div class="bd"><p><b>Next postcard:</b> ${esc(next[2])}, ${fv(c,Math.max(0,need))} ${u} to go.</p></div></div>`}
+ if(next){const P=norm(c),need=c.metric==='vert'?next[1]*c.target/(c.base0||c.target)-totals(c)[0].v:(next[0]*c.target-totals(c)[0].v);h+=`<div class="pc lock">${pcSVG(c,next,99)}<div class="bd"><p><b>Next postcard:</b> ${esc(next[2])}, ${fv(c,Math.max(0,need))} ${u} to go.</p></div></div>`}
  $('pcs').innerHTML=h||'<p class="note">Log your first workout to earn a postcard.</p>'}
 // ---------- Sharing pictures: the phone's share menu sends the image straight to WhatsApp ----------
 // Falls back to saving the image and opening WhatsApp with the text, where sharing files isn't supported.
@@ -1109,7 +1116,14 @@ $('admMem').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');i
  if(!confirm('Remove '+m.n+' from this race? Their workouts stay theirs, but they leave the standings.'))return;
  if(RY.live){RY.backend.removeMember(m.id);return}const i=MATES.indexOf(m);if(i>0)MATES.splice(i,1);all3();toast(m.n.split(' ')[0]+' removed')});
 $('cpyInv').addEventListener('click',()=>{const t=RY.live?location.origin+location.pathname+'#join-'+RY.live.code:'Invite links work once you sign in.';navigator.clipboard?.writeText(t).then(()=>toast('Invite link copied'),()=>toast(t))});
-$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})};if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.f)r.format=el.value;if(el.dataset.e&&el.value)r.end=el.value;if(el.dataset.sp)r.sport=el.value;if(el.dataset.st&&el.value)r.start=el.value;setRule(r)});
+$('ruleBox').addEventListener('change',e=>{const el=e.target,c=ch(),r={...(st.rules[c.id]||{})},no=m=>{el.blur();toast(m);rulesUI()};
+ if(el.dataset.r)r[el.dataset.r]=el.checked;if(el.dataset.sp)r.sport=el.value;if(el.dataset.st&&el.value)r.start=el.value;
+ if(el.dataset.f){r.format=el.value;if(el.value==='battle'&&!hasEnd(c))r.end=ymd(endOf(c))}
+ if(el.dataset.e){if(!el.value&&rules(c).format==='battle')return no('This race needs an end date');r.end=el.value}
+ if(el.dataset.tg){const v=Math.round(+el.value*10)/10;if(!(v>=1&&v<=1e6))return no('Enter a target of 1 or more');r.target=v===(c.base0||c.target)?0:v}
+ const s0=r.start||(RY.live&&RY.live.startYmd);if(r.end&&s0&&r.end<s0)return no('The end date must be after the start date');
+ el.blur();setRule(r)});
+$('ruleBox').addEventListener('click',e=>{if(e.target.closest('[data-tgr]'))setRule({target:0})});
 $('cpy').addEventListener('click',()=>{navigator.clipboard?.writeText($('msg').textContent).then(()=>toast('Update copied'),()=>toast('Copy blocked here: select the text instead'))});
 $('logJump').addEventListener('click',()=>go('log'));
 $('logForm').addEventListener('input',preview);
@@ -1397,15 +1411,16 @@ const durM=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+'h '+String(m%60
 function wkStats(days=7){const src=LIVE_ON?(RY.recent||(RY.live&&RY.live.recent)||[]):myW(),wk=src.filter(w=>w.at?Date.now()-w.at<days*864e5:(w.ago||0)<days);
  const mv=wk.filter(w=>w.sport!=='steps');return{days,km:mv.reduce((a,w)=>a+(+w.km||0),0),up:mv.reduce((a,w)=>a+(badClimb(w)?0:(+w.up||0)),0),n:mv.length}}
 // My races with my progress in each: every race I'm in when live, the current one in the demo.
-function myRaces(){if(LIVE_ON&&RY.myRaces&&RY.myRaces.length){return RY.myRaces.map(r=>{const cur=!!RY.live&&r.id===RY.live.raceId,c=cur?ch():r.challenge||{},mv=(RY.mine||{})[r.id],v=mv!=null?mv:cur?totals(c)[0].v:0;
+function myRaces(){if(LIVE_ON&&RY.myRaces&&RY.myRaces.length){return RY.myRaces.map(r=>{const cur=!!RY.live&&r.id===RY.live.raceId,c=cur?ch():withTarget(r.challenge||{},r.rules),mv=(RY.mine||{})[r.id],v=mv!=null?mv:cur?totals(c)[0].v:0;
   return{id:r.id,name:r.name||c.name||'Race',c,n:(r.memberUids||[]).length,v,end:r.endAt&&r.endAt.toMillis?r.endAt.toMillis():0,cur,...((RY.place||{})[r.id]||{})}})}
  const c=ch();if(!c)return[];const t=totals(c),H=holders(c);return[{id:c.id,name:c.name,c,n:MATES.length,v:t[0].v,end:+endOf(c),cur:true,pos:t.some(x=>x.v>0)?1+t.filter(x=>x.v>t[0].v).length:0,badges:JORDER.filter(k=>H[k]==='me')}]}
+const GEAR=SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>');
 function raceCard(r){const c=r.c||{},u=c.metric==='vert'?'m':'km',open=c.kind==='open',pct=open||!c.target?null:Math.min(100,r.v/c.target*100),others=Math.max(0,r.n-1);
  const ic=open?'<path d="M5 20V10M10 20V6M15 20v-8M20 20V4"/>':c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':'<path d="M4 19c3-1 3-6 7-6s3 5 9 1M4 19a1.5 1.5 0 1 0 0 .1M20 14V5l-4 2 4 2"/>';
  const days=r.end?Math.max(0,Math.ceil((r.end-Date.now())/864e5)):null;
- return`<button type="button" class="ccard" data-race="${esc(r.id)}"><span class="cthumb">${SV(ic,2)}</span><span class="cbody"><b>${esc(r.name)}</b><span class="csub cpos"><span>${others&&r.pos?`Position <strong>${r.pos}/${r.n}</strong>`:others?'You and '+others+' other'+(others>1?'s':''):'Just you so far'}</span>${(r.badges||[]).length?`<span class="cbdg">${JER.filter(j=>r.badges.includes(j.k)).map(j=>jsvg(j.k)).join('')}</span>`:''}</span>`+
+ return`<div class="cwrap"><button type="button" class="ccard" data-race="${esc(r.id)}"><span class="cthumb">${SV(ic,2)}</span><span class="cbody"><b>${esc(r.name)}</b><span class="csub cpos"><span>${others&&r.pos?`Position <strong>${r.pos}/${r.n}</strong>`:others?'You and '+others+' other'+(others>1?'s':''):'Just you so far'}</span>${(r.badges||[]).length?`<span class="cbdg">${JER.filter(j=>r.badges.includes(j.k)).map(j=>jsvg(j.k)).join('')}</span>`:''}</span>`+
  (open?`<span class="crow"><span>${fmt(r.v)} km</span><span>${days!=null?days+' days left':''}</span></span>`:`<span class="cbar"><i style="width:${pct.toFixed(1)}%"></i></span><span class="crow"><span>${c.metric==='vert'?fmt(r.v):(+r.v).toFixed(r.v<100?1:0)} ${u} / ${fmt(c.target)} ${u}</span><span>${pct.toFixed(0)}%</span></span>`)+
- `</span><i class="cchev">\u203a</i></button>`}
+ `</span><i class="cchev">\u203a</i></button><button type="button" class="cset" data-rset="${esc(r.id)}" aria-label="Settings for ${esc(r.name)}">${GEAR}</button></div>`}
 const NEWCARD=`<a class="ccard cnew" href="#challenges"><span class="cthumb">${SV('<path d="M12 5v14M5 12h14"/>',2.8)}</span><span class="cbody"><b>Start a challenge</b><span class="csub">Pick a route or create your own</span></span><i class="cchev">\u203a</i></a>`;
 function homeUpd(){if(!$('hBanner'))return;const fn=(st.user?.name||'').trim().split(/\s+/)[0];let w=wkStats();if(!w.n){const m=wkStats(30);if(m.n)w=m}
  $('hBanner').innerHTML=MTN+`<h2>${fn?'Hi '+esc(fn):'Hi there'}</h2><p>Ready for a new challenge?</p>
@@ -1414,20 +1429,21 @@ function homeUpd(){if(!$('hBanner'))return;const fn=(st.user?.name||'').trim().s
  const R=RY.noRace?[]:myRaces();$('hActive').innerHTML=R.map(raceCard).join('')+NEWCARD;$('rList').innerHTML=R.map(raceCard).join('')+NEWCARD}
 RY.homeUpd=()=>{try{homeUpd()}catch(e){console.error(e)}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(!b)return;const id=b.dataset.race;if(RY.live&&RY.switchRace)RY.switchRace(id);document.body.dataset.rt='over';rtSet('over');location.hash='race'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rset]');if(!b)return;if(RY.live&&RY.switchRace)RY.switchRace(b.dataset.rset);go('rules')});
 function rtSet(t){document.body.dataset.rt=t;document.querySelectorAll('#rTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rt===t))}
 $('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rt==='up'){go('banter');return}rtSet(b.dataset.rt);if(b.dataset.rt==='over'){draw();mapShown()}});
 rtSet('over');
 function raceOver(){const c=ch();if(!c||!$('rOver'))return;const u=unit(c),t=totals(c),me=t[0],R=rules(c),open=OPEN(c),pct=open?0:Math.min(100,me.v/c.target*100);
  $('rOver').innerHTML=(open?`<div class="pcard"><div class="prow"><b>My total</b><span>${fv(c,me.v)} ${u}</span></div></div>`:`<div class="pcard"><div class="prow"><b>My progress</b><span>${fv(c,me.v)} ${u} / ${fmt(c.target)} ${u}</span></div><div class="pbar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ppct">${pct.toFixed(0)}%</div></div>`)+
- `<div class="tri"><div>${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.5 5.5"/>')}<b>${t.length}</b><span>Participants</span></div><div>${SV('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>')}<b>${R.format==='battle'?'Battle':'Journey'}</b><span>Format</span></div><div>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${daysLeft(c)}</b><span>Days left</span></div></div>
- <div class="ra2"><button type="button" class="btn wide" id="rLog">Log an activity</button><button type="button" class="inv wide" id="rInv">${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/>')}Invite mates</button></div><button type="button" class="leave" id="rLeave">Leave this challenge</button>`;
+ `<div class="tri"><div>${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.5 5.5"/>')}<b>${t.length}</b><span>Participants</span></div><div>${SV('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>')}<b>${R.format==='battle'?'Battle':'Journey'}</b><span>Format</span></div><div>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${hasEnd(c)||open?daysLeft(c):'None'}</b><span>${hasEnd(c)||open?'Days left':'End date'}</span></div></div>
+ <div class="ra2"><button type="button" class="btn wide" id="rLog">Log an activity</button><button type="button" class="inv wide" id="rInv">${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/>')}Invite mates</button></div><a class="ghost rset" href="#rules">${GEAR}Race settings</a><button type="button" class="leave" id="rLeave">Leave this challenge</button>`;
  $('rLog').onclick=()=>{go('log');openAdd()};
  $('rInv').onclick=()=>inviteShare(c);
  $('rLeave').onclick=()=>{const L=RY.live,n=t.length;if(!L){toast('Demo: sign in to leave a real race');return}
   const msg=n<2?'You are the only racer, so leaving deletes this challenge. Leave?':L.owner?'You organise this challenge. If you leave, '+(MATES[1]?MATES[1].n:'the next racer')+' takes over and your progress is removed. Leave?':'Leave '+c.name+'? Your progress in it is removed. You can rejoin with the invite link.';
   if(confirm(msg))RY.backend&&RY.backend.leaveRace()};
  {const g=c.gain||0,sy=(RY.live&&RY.live.startYmd)||rules(c).start,st0=sy?new Date(sy+'T00:00'):null,e=endOf(c),dd=d=>d.toLocaleDateString('en-ZA',{day:'numeric',month:'short'});
-  $('rChips').innerHTML=(open?'':`<span>${SV(c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':SPI.run)}${fmt(c.target)} ${u}</span>`)+(c.metric!=='vert'&&g>0?`<span>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}\u2265 ${fmt(g)} m</span>`:'')+`<span>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}${st0?dd(st0)+' \u2013 ':'Ends '}${dd(e)}</span>`}}
+  $('rChips').innerHTML=(open?'':`<span>${SV(c.metric==='vert'?'<path d="M2 20 9 8l4 6 3-4 6 10z"/>':SPI.run)}${fmt(c.target)} ${u}</span>`)+(c.metric!=='vert'&&g>0?`<span>${SV('<path d="M2 20 9 8l4 6 3-4 6 10z"/>')}\u2265 ${fmt(g)} m</span>`:'')+`<span>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}${hasEnd(c)||open?(st0?dd(st0)+' \u2013 ':'Ends ')+dd(e):st0?'From '+dd(st0):'No end date'}</span>`}}
 // Shares the race's invite link through the phone's share sheet, or WhatsApp where that isn't available.
 async function inviteShare(c){if(!RY.live){toast('Invite links work once you sign in.');return}
  const url=location.origin+location.pathname+'#join-'+RY.live.code,text=`Race you! Join my "${c.name}" challenge on Race Yah. Log any run, ride, walk or swim and race me to the finish.`;

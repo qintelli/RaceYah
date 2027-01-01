@@ -49,6 +49,8 @@ function cleanRules(r) {
     format: r.format === 'battle' ? 'battle' : 'journey',
     ...(typeof r.end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.end) ? { end: r.end } : {}),
     ...(typeof r.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.start) ? { start: r.start } : {}),
+    // The organiser's own target, in the challenge's unit (km, or vertical metres). Without it the route's length applies.
+    ...(+r.target >= 1 && +r.target <= 1e6 ? { target: Math.round(+r.target * 10) / 10 } : {}),
     ...(r.sport === 'any' || (SP[r.sport] && r.sport !== 'steps') ? { sport: r.sport } : {}),
   };
 }

@@ -137,6 +137,12 @@ test('organiser can set the sports in the race rules', () => {
   assert.strictEqual(S.cleanRules({ sport: 'steps' }).sport, undefined);
 });
 
+test('organiser can change the target in the race rules', () => {
+  assert.strictEqual(S.cleanRules({ target: 500 }).target, 500);
+  assert.strictEqual(S.cleanRules({ target: '42.25' }).target, 42.3);
+  for (const target of [0, -5, 'far', 2e6, undefined]) assert.ok(!('target' in S.cleanRules({ target })));
+});
+
 test('altitude reported as climb is ignored', () => {
   const c = { metric: 'dist', target: 100, sport: 'any' };
   const bogus = { sport: 'run', km: 1.5, up: 1887, dn: 1887 };

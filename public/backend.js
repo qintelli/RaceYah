@@ -481,6 +481,8 @@ A.backend = {
 
   async updateRace(patch) {
     if (!raceId) return;
+    // Just switched races: the page still shows the previous one, so its rules must not land on this one.
+    if (!A.live || A.live.raceId !== raceId) { A.toast('Still loading this race. Try again in a moment.'); return; }
     const p = { ...patch, updatedAt: serverTimestamp() };
     if (p.hc) p.hc = { on: !!p.hc.on, f: Object.fromEntries(Object.entries(p.hc.f || {}).map(([id, k]) => [uidOf(id), k])) };
     try { await updateDoc(doc(db, 'races', raceId), p); A.toast(patch.hc ? (patch.hc.on ? 'Handicaps on' : 'Straight race') : patch.name ? 'Race renamed' : 'Rules updated. Standings are being recalculated.'); }
