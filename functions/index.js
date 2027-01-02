@@ -344,6 +344,50 @@ exports.createSyncToken = onCall(async (req) => {
   return { token };
 });
 
+// Daily steps: a day's total grows through the day, so replace that day's document when it changes.
+// Done in a transaction so two syncs arriving together can't both save the same day.
+// A phone and Garmin can both report the same day: the higher total counts, never both.
+async function saveDays(uid, days, source) {
+  if (!days.length) return 0;
+  const stateRef = db.doc(`users/${uid}/private/hcsteps`);
+  return db.runTransaction(async (tx) => {
+    const state = (await tx.get(stateRef)).data() || {};
+    let changed = 0;
+    for (const d of days) {
+      const prev = state[d.day];
+      if (prev && Math.abs(prev.steps - d.steps) < 100) continue;
+      if (prev && prev.src && prev.src !== source && d.steps < prev.steps) continue;
+      if (prev && prev.doc) tx.delete(db.doc(`workouts/${prev.doc}`));
+      const docId = `hcs_${sha(uid + ':' + d.day).slice(0, 24)}_${Date.now().toString(36)}${changed}`;
+      tx.set(db.doc(`workouts/${docId}`), {
+        uid, sport: 'steps', km: 0, steps: d.steps, up: 0, dn: 0, min: 0,
+        startAt: Timestamp.fromMillis(d.startAt), source, manual: false, createdAt: Timestamp.now(),
+      });
+      state[d.day] = { steps: d.steps, doc: docId, src: source };
+      changed++;
+    }
+    const keep = Object.keys(state).sort().slice(-45);
+    tx.set(stateRef, Object.fromEntries(keep.map((k) => [k, state[k]])));
+    return changed;
+  });
+}
+
+// The same run can arrive straight from Garmin and through the phone (Garmin or Strava writing to Health Connect
+// or Apple Health). A start within 3 minutes means it is the same one, and Garmin's own copy stays.
+const SAME_START = 3 * 60e3;
+async function around(uid, times) {
+  const snap = await db.collection('workouts').where('uid', '==', uid)
+    .where('startAt', '>=', Timestamp.fromMillis(Math.min(...times) - SAME_START))
+    .where('startAt', '<=', Timestamp.fromMillis(Math.max(...times) + SAME_START)).get();
+  const of = (p) => snap.docs.filter((d) => d.id.startsWith(p));
+  return { phone: of('hc_'), garmin: of('garmin_').map((d) => d.data().startAt.toMillis()) };
+}
+async function dropPhoneCopies(uid, times) {
+  if (!times.length) return;
+  const { phone, garmin: direct } = await around(uid, times);
+  await Promise.all(phone.filter((d) => direct.some((t) => Math.abs(t - d.data().startAt.toMillis()) <= SAME_START)).map((d) => d.ref.delete()));
+}
+
 exports.ingestWorkouts = onRequest({ cors: SYNC_ORIGINS }, async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
   const token = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -361,10 +405,13 @@ exports.ingestWorkouts = onRequest({ cors: SYNC_ORIGINS }, async (req, res) => {
     w && typeof w.id === 'string' && w.id.length <= 200 && S.SP[w.sport] && w.sport !== 'steps' && okTime(+w.startAt));
   const refs = list.map((w) => db.doc(`workouts/hc_${sha(uid + ':' + w.id).slice(0, 32)}`));
   const existing = refs.length ? await db.getAll(...refs) : [];
+  const direct = list.length ? (await around(uid, list.map((w) => +w.startAt))).garmin : [];
+  const fresh = [];
   let added = 0;
   const batch = db.batch();
   list.forEach((w, i) => {
-    if (existing[i].exists) return;
+    if (existing[i].exists || direct.some((t) => Math.abs(t - w.startAt) <= SAME_START)) return;
+    fresh.push(+w.startAt);
     batch.set(refs[i], {
       uid, sport: w.sport,
       km: num(w.km, 400), steps: Math.round(num(w.steps, 150000)),
@@ -381,30 +428,10 @@ exports.ingestWorkouts = onRequest({ cors: SYNC_ORIGINS }, async (req, res) => {
   } }, { merge: true });
   await batch.commit();
 
-  // Daily steps: a day's total grows through the day, so replace that day's document when it changes.
-  // Done in a transaction so two syncs arriving together can't both save the same day.
-  const stateRef = db.doc(`users/${uid}/private/hcsteps`);
-  const days = (Array.isArray(body.days) ? body.days : []).slice(0, 40)
-    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.day) && okTime(+d.startAt) && num(d.steps, 150000) > 0);
-  const updatedDays = await db.runTransaction(async (tx) => {
-    const state = (await tx.get(stateRef)).data() || {};
-    let changed = 0;
-    for (const d of days) {
-      const steps = Math.round(num(d.steps, 150000)), prev = state[d.day];
-      if (prev && Math.abs(prev.steps - steps) < 100) continue;
-      if (prev && prev.doc) tx.delete(db.doc(`workouts/${prev.doc}`));
-      const docId = `hcs_${sha(uid + ':' + d.day).slice(0, 24)}_${Date.now().toString(36)}${changed}`;
-      tx.set(db.doc(`workouts/${docId}`), {
-        uid, sport: 'steps', km: 0, steps, up: 0, dn: 0, min: 0,
-        startAt: Timestamp.fromMillis(+d.startAt), source: fallback, manual: false, createdAt: Timestamp.now(),
-      });
-      state[d.day] = { steps, doc: docId };
-      changed++;
-    }
-    const keep = Object.keys(state).sort().slice(-45);
-    tx.set(stateRef, Object.fromEntries(keep.map((k) => [k, state[k]])));
-    return changed;
-  });
+  if (added) await dropPhoneCopies(uid, fresh);
+  const updatedDays = await saveDays(uid, (Array.isArray(body.days) ? body.days : []).slice(0, 40)
+    .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.day) && okTime(+d.startAt) && num(d.steps, 150000) > 0)
+    .map((d) => ({ day: d.day, startAt: +d.startAt, steps: Math.round(num(d.steps, 150000)) })), fallback);
   res.json({ added, updatedDays });
 });
 
@@ -451,6 +478,7 @@ exports.leaveRace = onCall({ invoker: 'public' }, async (req) => {
 // were alone in), then deletes their workouts, phone links, profile and sign-in.
 exports.deleteAccount = onCall(async (req) => {
   const uid = needAuth(req);
+  await garmin.disconnect(uid);
   const races = await db.collection('races').where('memberUids', 'array-contains', uid).get();
   for (const r of races.docs) await leaveRaceDoc(r.ref, r.data(), uid, true);
   const [ws, toks] = await Promise.all([
@@ -467,43 +495,25 @@ exports.deleteAccount = onCall(async (req) => {
   return { ok: true };
 });
 
-// ---------- Garmin push webhook (stub) ----------
-// Needs approval for the Garmin Connect Developer Program, then an OAuth link that stores
-// garminLinks/{garminUserId} = { uid }. Set GARMIN_WEBHOOK_SECRET in functions/.env and in Garmin's
-// endpoint settings. Check the field names against Garmin's current Activity API docs before going live.
-const GARMIN_SPORT = {
-  RUNNING: 'run', TRAIL_RUNNING: 'run', TREADMILL_RUNNING: 'run', WALKING: 'walk', HIKING: 'walk',
-  CYCLING: 'cycle', ROAD_BIKING: 'cycle', INDOOR_CYCLING: 'cycle', MOUNTAIN_BIKING: 'mtb', GRAVEL_CYCLING: 'mtb',
-  LAP_SWIMMING: 'swim', OPEN_WATER_SWIMMING: 'swim', ROWING: 'row', INDOOR_ROWING: 'row', KAYAKING: 'row', STAND_UP_PADDLEBOARDING: 'row',
-};
-
-exports.garminWebhook = onRequest(async (req, res) => {
-  const secret = process.env.GARMIN_WEBHOOK_SECRET;
-  if (!secret) { res.status(503).send('Garmin sync is not configured'); return; }
-  const given = String(req.get('x-race-yah-secret') || '');
-  if (given.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret))) {
-    res.status(401).send('Unauthorised'); return;
-  }
-  if (req.method !== 'POST') { res.status(405).send('POST only'); return; }
-  const list = (req.body && (req.body.activities || req.body.activityDetails)) || [];
-  let added = 0;
-  for (const a of list.slice(0, 200)) {
-    const sport = GARMIN_SPORT[a.activityType];
-    if (!sport || !a.userId || !a.summaryId) continue;
-    const link = await db.doc(`garminLinks/${String(a.userId)}`).get();
-    if (!link.exists) continue;
-    const ref = db.doc(`workouts/garmin_${String(a.summaryId)}`); // the id de-duplicates repeat pushes
-    await ref.set({
-      uid: link.data().uid, sport,
-      km: (+a.distanceInMeters || 0) / 1000, steps: +a.steps || 0,
-      up: +a.totalElevationGainInMeters || 0, dn: +a.totalElevationLossInMeters || 0,
-      min: (+a.durationInSeconds || 0) / 60,
-      startAt: Timestamp.fromMillis((+a.startTimeInSeconds || 0) * 1000),
-      source: 'Garmin', manual: false, createdAt: Timestamp.now(),
-    }, { merge: false });
-    await db.doc(`users/${link.data().uid}/private/sync`).set({ garmin: { lastSync: Timestamp.now() } }, { merge: true });
-    added++;
-  }
-  res.status(200).json({ added });
+// ---------- Garmin Connect (functions/garmin.js) ----------
+// The client ID and secret come from functions/.env, which the deploy writes from GitHub secrets.
+const garmin = require('./garmin').make({
+  db, FieldValue, Timestamp, logger, saveDays, dropPhoneCopies,
+  clientId: process.env.GARMIN_CLIENT_ID, clientSecret: process.env.GARMIN_CLIENT_SECRET,
+  redirectUri: `https://${REGION}-raceyah.cloudfunctions.net/garminCallback`, appUrl: 'https://raceyah.web.app',
 });
-
+exports.garminStart = onCall({ invoker: 'public' }, async (req) => {
+  const uid = needAuth(req);
+  if (!garmin.ready()) throw new HttpsError('failed-precondition', 'Garmin sync is not switched on yet.');
+  return { url: await garmin.start(uid) };
+});
+exports.garminDisconnect = onCall({ invoker: 'public' }, async (req) => { await garmin.disconnect(needAuth(req)); return { ok: true }; });
+exports.garminCallback = onRequest({ invoker: 'public' }, (req, res) => garmin.callback(req, res));
+// Garmin does not sign its pushes. What protects this is the Garmin user id: a random id that only Garmin and
+// this server know. Anything for an id that isn't linked is ignored.
+exports.garminWebhook = onRequest({ invoker: 'public', timeoutSeconds: 120 }, async (req, res) => {
+  if (!garmin.ready()) { res.status(503).send('Garmin sync is not configured'); return; }
+  if (req.method !== 'POST') { res.status(405).send('POST only'); return; }
+  try { res.status(200).json({ added: await garmin.receive(req.body) }); }
+  catch (e) { logger.error('Garmin push failed', { error: e.message }); res.status(500).send('Try again'); } // Garmin retries
+});

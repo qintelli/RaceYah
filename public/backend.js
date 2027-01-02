@@ -245,6 +245,35 @@ function setSync(last) {
   A.sync = { state: !last ? 'none' : age > 2 * 864e5 ? 'stale' : 'ok', last };
   A.syncBar && A.syncBar();
 }
+// ---------- Garmin Connect ----------
+// Sign-in happens on Garmin's own page; the server (functions/garmin.js) finishes the link and Garmin pushes from there.
+async function garminConnect() {
+  const b = $id('garminGo');
+  if (b) b.disabled = true;
+  try { location.href = (await call('garminStart', {})).url; }
+  catch (e) { A.toast('Could not connect Garmin: ' + friendly(e)); }
+  finally { if (b) b.disabled = false; }
+}
+async function garminDisconnect() {
+  if (!confirm('Disconnect Garmin? New activities stop coming in directly. Workouts already in your races stay.')) return;
+  try { await call('garminDisconnect', {}); A.toast('Garmin disconnected'); }
+  catch (e) { A.toast('Could not disconnect: ' + friendly(e)); }
+}
+function garminUI(g) {
+  const on = !!(g && g.linked), b = $id('garminGo'), t = $id('garminState');
+  A.garmin = on;
+  if (!b || !t) return;
+  $id('garminCard').hidden = false;
+  b.textContent = on ? 'Disconnect' : 'Connect Garmin';
+  b.classList.toggle('alt', on);
+  b.onclick = on ? garminDisconnect : garminConnect;
+  if (!on) { t.textContent = 'Have a Garmin watch? Connect it once and every activity arrives by itself, without your phone doing anything.'; return; }
+  const off = g.activity === false ? ' Activities are switched OFF in Garmin Connect: open Connected Apps there, choose Race Yah and turn them on.' : '';
+  const ms = g.lastSync ? Date.now() - g.lastSync.toMillis() : 0, mins = Math.round(ms / 60000);
+  t.textContent = '\u2713 Connected. ' + (g.lastSync ? 'Last heard from Garmin ' + (mins < 2 ? 'just now' : mins < 90 ? mins + ' min ago' : mins < 2880 ? Math.round(mins / 60) + ' h ago' : Math.round(mins / 1440) + ' days ago') + '.'
+    : 'Your next activity arrives after your watch syncs.') + off;
+}
+
 function watchPhone() {
   const card = $id('phoneCard');
   if (!card) return;
@@ -260,7 +289,8 @@ function watchPhone() {
   }
   unsubUser.push(onSnapshot(doc(db, 'users', uid, 'private', 'sync'), (s) => {
     const dd = s.exists() ? s.data() : {};
-    const last = Math.max(dd.phone && dd.phone.lastSync ? dd.phone.lastSync.toMillis() : 0, dd.garmin && dd.garmin.lastSync ? dd.garmin.lastSync.toMillis() : 0, NATIVE ? (hkGet().last || 0) : 0);
+    garminUI(dd.garmin);
+    const last = Math.max(dd.garmin && dd.garmin.linkedAt ? dd.garmin.linkedAt.toMillis() : 0, dd.phone && dd.phone.lastSync ? dd.phone.lastSync.toMillis() : 0, dd.garmin && dd.garmin.lastSync ? dd.garmin.lastSync.toMillis() : 0, NATIVE ? (hkGet().last || 0) : 0);
     setSync(last);
     const ph = dd.phone;
     if (!ph || !ph.lastSync || linking) return;
@@ -514,6 +544,7 @@ A.backend = {
     } catch (e) { A.toast('Could not create the race: ' + friendly(e)); }
   },
 
+  garminConnect,
   signOut() { try { localStorage.removeItem(RACE_KEY); } catch (_) {} hkStop(); if (NATIVE) FA.signOut().catch(() => {}); signOut(auth); },
 };
 

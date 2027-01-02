@@ -451,6 +451,11 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
   </div>
   </div>
   <h3 class="sub3">Syncing</h3>
+  <div class="phone" id="garminCard" hidden>
+   <div><b>Garmin Connect</b>
+   <span id="garminState" aria-live="polite">Have a Garmin watch? Connect it once and every activity arrives by itself, without your phone doing anything.</span></div>
+   <div class="pbtn"><button type="button" class="pb" id="garminGo">Connect Garmin</button></div>
+  </div>
   <div class="phone" id="phoneCard" hidden>
    <div><b>Auto-sync from your phone</b>
    <span id="phoneState">Garmin, Samsung Health, Coros and others share workouts with Health Connect on Android. The Race Yah Android app sends them here every hour, no uploading.</span></div>
@@ -1075,7 +1080,7 @@ $('spTbl').innerHTML=Object.values(SP).map(s=>`<tr><td>${s.n}</td><td>${s.Ft}</t
 {const X={id:'_ex',metric:'dist',target:1,sport:'any'},EX=[['Walk',{sport:'walk',km:8,up:250},'8 km, 250 m',10.5],['Run',{sport:'run',km:10,up:200},'10 km, 200 m',14.4],['Road ride',{sport:'cycle',km:30,up:400},'30 km, 400 m',11.33],['MTB',{sport:'mtb',km:20,up:600},'20 km, 600 m',13],['Swim',{sport:'swim',km:2},'2 km',8],['Paddle',{sport:'row',km:6},'6 km',9],['Steps',{sport:'steps',steps:13000},'13,000 steps',10],['Steep hike',{sport:'walk',km:4,up:500},'4 km, 500 m',6]];
  $('exTbl').innerHTML=EX.map(e=>{const v=score(e[1],X);return`<tr><td>${e[0]}</td><td>${e[2]}</td><td>${v.toFixed(2)}${Math.abs(v-e[3])<.006?'':' (check)'}</td></tr>`}).join('')}
 
-const SRC=[['Garmin','Garmin Connect','ok','Live','Activity API via the Garmin Connect Developer Program (approval needed). Pushes each finished activity to our server with distance, ascent, descent and steps.'],
+const SRC=[['Garmin','Garmin Connect','ok','Live','Connect once from Phone sync. Garmin then sends each finished activity with distance, ascent, descent and steps, plus your daily step total.'],
  ['Apple Health','Apple Health','ok','Needs iOS app','HealthKit lives on the phone, so it needs the native app (or a Capacitor/React Native wrapper). Reads workouts, steps and flights climbed.'],
  ['Health Connect','Samsung Health / Health Connect','ok','Needs Android app','Samsung Health and Google Fit write to Android Health Connect; the Android app reads it with the user\u2019s permission.'],
  ['Strava','Strava','warn','Own view only','Strava\u2019s API terms only let an athlete\u2019s data be shown to that same athlete, so it can\u2019t feed mates or global boards. Prompt people to sync from the watch source instead.']];
@@ -1130,7 +1135,7 @@ $('logForm').addEventListener('input',preview);
 $('lSport').addEventListener('change',()=>{const st2=$('lSport').value==='steps';if(st2&&+$('lUp').value>60)$('lUp').value=10;if(!st2&&+$('lUp').value<=60&&$('lUp').value!=='0')$('lUp').value=250;preview()});
 $('logForm').addEventListener('submit',e=>{e.preventDefault();const w=form();if(!(kmOf(w)||w.up)){toast('Add a distance or climb first');return}const bad=badManual(w);if(bad){toast(bad);return}if(RY.live){RY.backend.addWorkout(w);return}st.logs.push(w);all3();toast('Logged · +'+fmt(score(w,ch()))+' '+unit(ch()))});
 $('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset.s,x=st.sync[s];
- if(LIVE_ON){toast(s==='Garmin'?'Garmin sync switches on once Garmin approves our developer access':s==='Strava'?'Strava can only ever feed your own log':'Needs the Race Yah phone app, coming soon');return}
+ if(LIVE_ON){toast(s==='Garmin'?'Connect Garmin from Phone sync':s==='Strava'?'Strava can only ever feed your own log':'Needs the Race Yah phone app, coming soon');return}
  const k=x?1:1+Math.floor(Math.random()*3),ws=gen({mix:['run','walk','cycle']},Date.now()%100000).slice(0,k);
  ws.forEach((w,i)=>{w.ago=x?0:i*4;w.src=s+(x?' (demo sync)':' (demo backfill)');if(s!=='Strava')st.logs.push(w)});
  st.sync[s]={t:Date.now(),n:(x?x.n:0)+k};all3();
@@ -1336,6 +1341,7 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
    :`<p>Automatic sync needs the Race Yah app on your phone. The iPhone app is coming to the App Store; on Android, install the app from raceyah.web.app on the phone.</p>`}</div>
   ${ok?'<p class="syncok">✓ Sync is working</p>':''}
   <div class="stack">${P==='ios-app'?`<button class="btn" data-act="syncgo" type="button">Connect Apple Health</button>`:P==='android-app'?`<button class="btn" data-act="syncgo" type="button">Connect</button>`:P==='android-web'?`<a class="btn" href="https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Get the Android app</a>`:''}
+  ${LIVE_ON?(RY.garmin?'<p class="syncok">\u2713 Garmin connected</p>':'<button class="ghost" data-act="garmin" type="button">Connect Garmin directly</button>'):''}
   <button class="${ok?'btn':'ghost'}" data-act="watch" type="button">${ok?'Next':OB.edit?'Close':'Skip for now'}</button></div>
   ${ok?'':'<p class="fine">You can set it up later from the red bar at the top.</p>'}`}
  else if(OB.step==='race')h=invite()?`${top('watch')}<h2>You\u2019re in</h2>
@@ -1370,6 +1376,7 @@ $('obBody').addEventListener('click',e=>{const t=e.target.closest('[data-m],[dat
   if(OB.gate){OB.gate=false;if(LIVE_ON)RY.backend.acceptTerms(TERMS_V);else{st.user={...st.user,termsV:TERMS_V};save();obClose()}return}OB.step='watch';obRender();return}
  if(a==='decline'){OB.gate=false;if(LIVE_ON)RY.backend.signOut();else obClose();return}
  if(a==='watch'){if(OB.edit){obClose();return}OB.step='race';obRender();return}
+ if(a==='garmin'){RY.backend&&RY.backend.garminConnect();return}
  if(a==='syncgo'){RY.backend&&RY.backend.connectSync().then(()=>setTimeout(obRender,800));return}
  if(a==='done'&&LIVE_ON){RY.backend.finish({name:d.name,country:d.country,photo:d.photo,watch:d.watch,terms:d.terms});return}
  if(a==='done'||a==='create'){st.user={name:d.name,country:d.country,photo:d.photo,method:OB.method,phone:OB.method==='phone'?OB.phone:''};

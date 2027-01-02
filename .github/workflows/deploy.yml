@@ -2,7 +2,7 @@ name: Test and deploy
 
 on:
   push:
-    branches: [main]
+    branches: ['**'] # tests everywhere; the deploy job itself only runs on main
   pull_request:
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ jobs:
       - name: Database rules tests (Firestore emulator)
         run: |
           cd tests && npm install --no-audit --no-fund --legacy-peer-deps
-          cd .. && npx --yes firebase-tools@latest emulators:exec --only firestore --project raceyah-test "node tests/rules.test.mjs"
+          cd .. && npx --yes firebase-tools@latest emulators:exec --only firestore --project raceyah-test "node tests/rules.test.mjs && node tests/garmin.test.cjs"
 
   deploy:
     # Deploys to Firebase on every push to main. GitHub signs in to Google with Workload Identity
@@ -50,5 +50,13 @@ jobs:
         with:
           workload_identity_provider: projects/898198027918/locations/global/workloadIdentityPools/github/providers/raceyah-repo
           service_account: github-deployer@raceyah.iam.gserviceaccount.com
+      - name: Garmin keys, if they have been added to GitHub secrets
+        env:
+          GARMIN_CLIENT_ID: ${{ secrets.GARMIN_CLIENT_ID }}
+          GARMIN_CLIENT_SECRET: ${{ secrets.GARMIN_CLIENT_SECRET }}
+        run: |
+          if [ -n "$GARMIN_CLIENT_ID" ] && [ -n "$GARMIN_CLIENT_SECRET" ]; then
+            printf 'GARMIN_CLIENT_ID=%s\nGARMIN_CLIENT_SECRET=%s\n' "$(printf %s "$GARMIN_CLIENT_ID" | tr -d '[:space:]')" "$(printf %s "$GARMIN_CLIENT_SECRET" | tr -d '[:space:]')" > functions/.env
+          else echo "::warning::Garmin keys are not set, so Garmin sync stays off"; fi
       - name: Deploy hosting, Firestore rules and indexes, and functions
         run: npx --yes firebase-tools@latest deploy --project raceyah --non-interactive --force
