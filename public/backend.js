@@ -259,11 +259,14 @@ async function garminDisconnect() {
   try { await call('garminDisconnect', {}); A.toast('Garmin disconnected'); }
   catch (e) { A.toast('Could not disconnect: ' + friendly(e)); }
 }
+// Same list as GARMIN_TRIAL in functions/index.js, which is the one that enforces it.
+const GARMIN_TRIAL = ['gordonza@gmail.com'];
 function garminUI(g) {
+  A.garminOk = !GARMIN_TRIAL || GARMIN_TRIAL.includes(String(auth.currentUser?.email || '').toLowerCase());
   const on = !!(g && g.linked), b = $id('garminGo'), t = $id('garminState');
   A.garmin = on;
   if (!b || !t) return;
-  $id('garminCard').hidden = false;
+  $id('garminCard').hidden = !(on || A.garminOk);
   b.textContent = on ? 'Disconnect' : 'Connect Garmin';
   b.classList.toggle('alt', on);
   b.onclick = on ? garminDisconnect : garminConnect;

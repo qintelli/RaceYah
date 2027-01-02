@@ -503,8 +503,12 @@ const garmin = require('./garmin').make({
   clientId: process.env.GARMIN_CLIENT_ID, clientSecret: process.env.GARMIN_CLIENT_SECRET,
   redirectUri: `https://${REGION}-raceyah.cloudfunctions.net/garminCallback`, appUrl: 'https://raceyah.web.app',
 });
+// Trial: only these sign-in emails can connect Garmin. Set to null (and GARMIN_TRIAL in public/backend.js) to open it to everyone.
+const GARMIN_TRIAL = ['gordonza@gmail.com'];
+const inTrial = (req) => !GARMIN_TRIAL || (req.auth.token && req.auth.token.email_verified === true && GARMIN_TRIAL.includes(String(req.auth.token.email).toLowerCase()));
 exports.garminStart = onCall({ invoker: 'public' }, async (req) => {
   const uid = needAuth(req);
+  if (!inTrial(req)) throw new HttpsError('permission-denied', 'Garmin sync is still being tested.');
   if (!garmin.ready()) throw new HttpsError('failed-precondition', 'Garmin sync is not switched on yet.');
   return { url: await garmin.start(uid) };
 });

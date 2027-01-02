@@ -1352,7 +1352,7 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
    :`<p>Automatic sync needs the Race Yah app on your phone. The iPhone app is coming to the App Store; on Android, install the app from raceyah.web.app on the phone.</p>`}</div>
   ${ok?'<p class="syncok">✓ Sync is working</p>':''}
   <div class="stack">${P==='ios-app'?`<button class="btn" data-act="syncgo" type="button">Connect Apple Health</button>`:P==='android-app'?`<button class="btn" data-act="syncgo" type="button">Connect</button>`:P==='android-web'?`<a class="btn" href="https://github.com/qintelli/RaceYah/releases/latest/download/RaceYah.apk" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Get the Android app</a>`:''}
-  ${LIVE_ON?(RY.garmin?'<p class="syncok">\u2713 Garmin connected</p>':'<button class="ghost" data-act="garmin" type="button">Connect Garmin directly</button>'):''}
+  ${LIVE_ON?(RY.garmin?'<p class="syncok">\u2713 Garmin connected</p>':!RY.garminOk?'':'<button class="ghost" data-act="garmin" type="button">Connect Garmin directly</button>'):''}
   <button class="${ok?'btn':'ghost'}" data-act="watch" type="button">${ok?'Next':OB.edit?'Close':'Skip for now'}</button></div>
   ${ok?'':'<p class="fine">You can set it up later from the red bar at the top.</p>'}`}
  else if(OB.step==='race')h=invite()?`${top('watch')}<h2>You\u2019re in</h2>

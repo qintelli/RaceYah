@@ -26,13 +26,15 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const post = (f) => real(base + 'garminCallback', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(f).toString() });
   const workouts = async (uid) => (await db.collection('workouts').where('uid', '==', uid).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
   const link = async (uid) => {
-    const url = new URL((await fns.garminStart.run({ auth: { uid }, data: {} })).url), state = url.searchParams.get('state');
+    const url = new URL((await fns.garminStart.run({ auth: { uid, token: { email: 'gordonza@gmail.com', email_verified: true } }, data: {} })).url), state = url.searchParams.get('state');
     return { url, state };
   };
   await db.doc('users/gar1').set({ name: 'Bob <b>' });
 
   // Not signed in, expired and unknown links
   await assert.rejects(async () => fns.garminStart.run({ data: {} }));
+  for (const token of [{ email: 'someone@else.com', email_verified: true }, { email: 'gordonza@gmail.com', email_verified: false }, undefined])
+    await assert.rejects(async () => fns.garminStart.run({ auth: { uid: 'x', token }, data: {} }), /still being tested/);
   assert.strictEqual((await real(base + 'garminCallback?state=nope&code=x')).status, 400);
 
   // Link: GET only asks, POST links, and a second POST can't reuse it
