@@ -1,6 +1,9 @@
 import Foundation
 import Capacitor
 import HealthKit
+import BackgroundTasks
+import Security
+import UIKit
 
 /// Reads workouts and daily step totals from Apple Health for the Race Yah web app.
 /// The page posts what this returns to the ingestWorkouts function, the same as the Android app does.
@@ -12,16 +15,10 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authorize", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "background", returnType: CAPPluginReturnPromise),
     ]
 
-    private let store = HKHealthStore()
-
-    private var readTypes: Set<HKObjectType> {
-        var s: Set<HKObjectType> = [HKObjectType.workoutType()]
-        let ids: [HKQuantityTypeIdentifier] = [.stepCount, .distanceWalkingRunning, .distanceCycling, .distanceSwimming, .flightsClimbed]
-        for id in ids { if let t = HKObjectType.quantityType(forIdentifier: id) { s.insert(t) } }
-        return s
-    }
+    private let reader = HealthReader()
 
     @objc func available(_ call: CAPPluginCall) {
         call.resolve(["available": HKHealthStore.isHealthDataAvailable()])
@@ -32,9 +29,18 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Apple Health is not available on this device")
             return
         }
-        store.requestAuthorization(toShare: nil, read: readTypes) { ok, error in
+        reader.store.requestAuthorization(toShare: nil, read: reader.readTypes) { ok, error in
             if let error = error { call.reject(error.localizedDescription); return }
             call.resolve(["ok": ok])
+        }
+    }
+
+    /// token: this phone's sync token, or empty to stop syncing (signed out).
+    @objc func background(_ call: CAPPluginCall) {
+        let token = call.getString("token") ?? ""
+        DispatchQueue.main.async {
+            if token.isEmpty { HealthSync.shared.stop() } else { HealthSync.shared.use(token: token) }
+            call.resolve()
         }
     }
 
@@ -48,9 +54,33 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         let sinceMs = call.getDouble("since") ?? (now.timeIntervalSince1970 - 30 * 86400) * 1000
         let since = Date(timeIntervalSince1970: sinceMs / 1000)
 
-        readWorkouts(since: since, until: now) { workouts in
-            self.readDays(since: since, until: now) { days in
-                call.resolve(["workouts": workouts, "days": days])
+        reader.read(since: since, until: now) { data in
+            guard let data = data else { call.reject("Apple Health could not be read"); return }
+            call.resolve(["workouts": data.workouts, "days": data.days])
+        }
+    }
+}
+
+/// Reads Apple Health. Gives nil when it can't be read, for example while the iPhone is locked.
+final class HealthReader {
+    let store = HKHealthStore()
+
+    var readTypes: Set<HKObjectType> {
+        var s: Set<HKObjectType> = [HKObjectType.workoutType()]
+        let ids: [HKQuantityTypeIdentifier] = [.stepCount, .distanceWalkingRunning, .distanceCycling, .distanceSwimming, .flightsClimbed]
+        for id in ids { if let t = HKObjectType.quantityType(forIdentifier: id) { s.insert(t) } }
+        return s
+    }
+
+    /// Health data is encrypted while the iPhone is locked. Other errors, such as no data yet, just mean nothing to send.
+    private func locked(_ error: Error?) -> Bool { (error as? HKError)?.code == .errorDatabaseInaccessible }
+
+    func read(since: Date, until: Date, done: @escaping ((workouts: [[String: Any]], days: [[String: Any]])?) -> Void) {
+        readWorkouts(since: since, until: until) { workouts in
+            guard let workouts = workouts else { done(nil); return }
+            self.readDays(since: since, until: until) { days in
+                guard let days = days else { done(nil); return }
+                done((workouts, days))
             }
         }
     }
@@ -93,10 +123,11 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         return q.doubleValue(for: .meter())
     }
 
-    private func readWorkouts(since: Date, until: Date, done: @escaping ([[String: Any]]) -> Void) {
+    private func readWorkouts(since: Date, until: Date, done: @escaping ([[String: Any]]?) -> Void) {
         let pred = HKQuery.predicateForSamples(withStart: since, end: until, options: [])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
-        let q = HKSampleQuery(sampleType: .workoutType(), predicate: pred, limit: 300, sortDescriptors: [sort]) { _, samples, _ in
+        let q = HKSampleQuery(sampleType: .workoutType(), predicate: pred, limit: 300, sortDescriptors: [sort]) { _, samples, error in
+            if self.locked(error) { done(nil); return }
             let list = (samples as? [HKWorkout]) ?? []
             var out: [[String: Any]] = []
             let lock = NSLock()
@@ -141,7 +172,7 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - Daily steps (Apple Health merges iPhone and Watch so steps are not counted twice)
 
-    private func readDays(since: Date, until: Date, done: @escaping ([[String: Any]]) -> Void) {
+    private func readDays(since: Date, until: Date, done: @escaping ([[String: Any]]?) -> Void) {
         guard let type = HKQuantityType.quantityType(forIdentifier: .stepCount) else { done([]); return }
         let cal = Calendar.current
         let first = cal.startOfDay(for: since)
@@ -152,7 +183,8 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             anchorDate: first,
             intervalComponents: DateComponents(day: 1)
         )
-        q.initialResultsHandler = { _, results, _ in
+        q.initialResultsHandler = { _, results, error in
+            if self.locked(error) { done(nil); return }
             var out: [[String: Any]] = []
             let fmt = DateFormatter()
             fmt.calendar = Calendar(identifier: .gregorian)
@@ -171,6 +203,166 @@ public class RaceYahHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             done(out)
         }
         store.execute(q)
+    }
+}
+
+/// Syncs while the app is closed. Apple Health wakes the app when a workout is saved and up to hourly
+/// for steps; a background refresh every few hours is the safety net. iOS decides the exact times.
+/// Everything here runs on the main queue, except the reading and the upload themselves.
+final class HealthSync {
+    static let shared = HealthSync()
+    private static let taskId = "app.raceyah.sync"
+    private static let url = URL(string: "https://africa-south1-raceyah.cloudfunctions.net/ingestWorkouts")!
+    private static let lastKey = "raceyah.bg.last"
+
+    private let reader = HealthReader()
+    private var observers: [HKObserverQuery] = []
+    private var running = false
+    private var again = false
+    private var waiting: [(Bool) -> Void] = []
+
+    /// Call while the app launches, also when iOS launches it in the background.
+    func launch() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.taskId, using: .main) { task in
+            self.scheduleRefresh()
+            var finished = false
+            let finish: (Bool) -> Void = { ok in
+                if finished { return }
+                finished = true
+                task.setTaskCompleted(success: ok)
+            }
+            task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
+            self.sync(done: finish)
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            self.scheduleRefresh()
+        }
+        if Token.get() != nil { observe() }
+    }
+
+    func use(token: String) {
+        if Token.get() != token {
+            Token.set(token)
+            UserDefaults.standard.removeObject(forKey: Self.lastKey)
+        }
+        observe()
+    }
+
+    func stop() {
+        Token.set(nil)
+        UserDefaults.standard.removeObject(forKey: Self.lastKey)
+        observers.forEach { reader.store.stop($0) }
+        observers = []
+        reader.store.disableAllBackgroundDelivery { _, _ in }
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.taskId)
+    }
+
+    private func observe() {
+        guard HKHealthStore.isHealthDataAvailable(), observers.isEmpty else { return }
+        var types: [(HKSampleType, HKUpdateFrequency, TimeInterval)] = [(HKObjectType.workoutType(), .immediate, 0)]
+        // Steps change all day: send them at most about once an hour.
+        if let steps = HKObjectType.quantityType(forIdentifier: .stepCount) { types.append((steps, .hourly, 50 * 60)) }
+        for (type, frequency, gap) in types {
+            let q = HKObserverQuery(sampleType: type, predicate: nil) { _, completed, error in
+                // completed() must always be called, or iOS stops waking the app.
+                if error != nil { completed(); return }
+                DispatchQueue.main.async {
+                    let last = UserDefaults.standard.double(forKey: Self.lastKey)
+                    if gap > 0, Date().timeIntervalSince1970 - last < gap { completed(); return }
+                    self.sync { _ in completed() }
+                }
+            }
+            reader.store.execute(q)
+            observers.append(q)
+            reader.store.enableBackgroundDelivery(for: type, frequency: frequency) { _, _ in }
+        }
+    }
+
+    private func scheduleRefresh() {
+        guard Token.get() != nil else { return }
+        let r = BGAppRefreshTaskRequest(identifier: Self.taskId)
+        r.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 3600)
+        try? BGTaskScheduler.shared.submit(r)
+    }
+
+    private func sync(done: @escaping (Bool) -> Void) {
+        guard let token = Token.get() else { done(true); return }
+        waiting.append(done)
+        if running { again = true; return }
+        running = true
+        var bg = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            if bg != .invalid { UIApplication.shared.endBackgroundTask(bg); bg = .invalid }
+        }
+        bg = UIApplication.shared.beginBackgroundTask(withName: "raceyah-sync") { end() }
+        upload(token) { ok in
+            DispatchQueue.main.async {
+                self.running = false
+                let all = self.waiting
+                self.waiting = []
+                if self.again && ok {
+                    // Something new arrived during the upload: go once more before telling iOS we're done.
+                    self.again = false
+                    self.sync { ok2 in all.forEach { $0(ok2) } }
+                } else {
+                    self.again = false
+                    all.forEach { $0(ok) }
+                }
+                end()
+            }
+        }
+    }
+
+    private func upload(_ token: String, done: @escaping (Bool) -> Void) {
+        let now = Date(), last = UserDefaults.standard.double(forKey: Self.lastKey)
+        // Overlap by 2 days so workouts that reach Apple Health late are caught; the server skips repeats.
+        let since = last > 0 ? Date(timeIntervalSince1970: last - 2 * 86400) : now.addingTimeInterval(-7 * 86400)
+        reader.read(since: since, until: now) { data in
+            guard let data = data,
+                  let body = try? JSONSerialization.data(withJSONObject: [
+                      "platform": "ios", "background": true, "workouts": data.workouts, "days": data.days,
+                  ] as [String: Any]) else { done(false); return }
+            var req = URLRequest(url: Self.url, timeoutInterval: 20)
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            req.httpBody = body
+            URLSession.shared.dataTask(with: req) { _, resp, _ in
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                DispatchQueue.main.async {
+                    // Signed out or switched account while this was uploading: leave the new state alone.
+                    if Token.get() == token {
+                        if code == 401 { self.stop() }
+                        if code == 200 { UserDefaults.standard.set(now.timeIntervalSince1970, forKey: Self.lastKey) }
+                    }
+                    done(code == 200)
+                }
+            }.resume()
+        }
+    }
+
+    /// The sync token, in the keychain. Readable while locked, after the first unlock since a restart.
+    private enum Token {
+        private static let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.raceyah.sync",
+            kSecAttrAccount as String: "token",
+        ]
+        static func get() -> String? {
+            var q = base
+            q[kSecReturnData as String] = true
+            var out: AnyObject?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+            return String(data: d, encoding: .utf8)
+        }
+        static func set(_ token: String?) {
+            SecItemDelete(base as CFDictionary)
+            guard let token = token else { return }
+            var q = base
+            q[kSecValueData as String] = Data(token.utf8)
+            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(q as CFDictionary, nil)
+        }
     }
 }
 

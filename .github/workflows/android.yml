@@ -2,7 +2,7 @@ name: Android app (Race Yah)
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
@@ -33,6 +33,7 @@ jobs:
           name: RaceYah
           path: android/RaceYah.apk
       - name: Publish as the latest release
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ github.run_number }}

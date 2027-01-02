@@ -375,7 +375,10 @@ exports.ingestWorkouts = onRequest({ cors: SYNC_ORIGINS }, async (req, res) => {
     added++;
   });
 
-  batch.set(db.doc(`users/${uid}/private/sync`), { phone: { lastSync: Timestamp.now(), added: FieldValue.increment(added), label: tok.data().label } }, { merge: true });
+  batch.set(db.doc(`users/${uid}/private/sync`), { phone: {
+    lastSync: Timestamp.now(), added: FieldValue.increment(added), label: tok.data().label,
+    ...(typeof body.background === 'boolean' ? { background: body.background } : {}), // can this phone sync while the app is closed?
+  } }, { merge: true });
   await batch.commit();
 
   // Daily steps: a day's total grows through the day, so replace that day's document when it changes.

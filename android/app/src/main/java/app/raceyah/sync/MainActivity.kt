@@ -6,6 +6,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -15,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
@@ -29,16 +32,21 @@ class MainActivity : ComponentActivity() {
     private lateinit var linkState: TextView
     private lateinit var hcState: TextView
     private lateinit var syncState: TextView
+    private lateinit var batteryState: TextView
+    private lateinit var batteryLauncher: ActivityResultLauncher<Intent>
     private lateinit var permLauncher: ActivityResultLauncher<Set<String>>
     private var fromLink = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        batteryLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (fromLink) openRaceYah() else refresh()
+        }
         permLauncher = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
             if (granted.containsAll(Syncer.REQUIRED)) {
                 SyncWorker.schedule(this)
                 SyncWorker.now(this)
-                if (fromLink) { openRaceYah(); return@registerForActivityResult }
+                if (fromLink) { finishLink(); return@registerForActivityResult }
                 syncNow()
             }
             refresh()
@@ -74,12 +82,27 @@ class MainActivity : ComponentActivity() {
                 // Straight on to Health Connect, then back to the race.
                 lifecycleScope.launch {
                     val ok = HealthConnectClient.getSdkStatus(this@MainActivity) == HealthConnectClient.SDK_AVAILABLE &&
-                        HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions().containsAll(Syncer.REQUIRED)
-                    if (ok) { SyncWorker.schedule(this@MainActivity); SyncWorker.now(this@MainActivity); openRaceYah() } else allowHealthConnect()
+                        HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions().containsAll(Syncer.REQUIRED + Syncer.BACKGROUND)
+                    if (ok) { SyncWorker.schedule(this@MainActivity); SyncWorker.now(this@MainActivity); finishLink() } else allowHealthConnect()
                 }
             }
         }
     }
+
+    private fun batteryOk() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+    /** Asks the phone not to stop background syncing to save battery. */
+    private fun askBattery() {
+        try {
+            batteryLauncher.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+            try { batteryLauncher.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            catch (e2: Exception) { if (fromLink) openRaceYah() }
+        }
+    }
+
+    /** Last step of linking: the battery question if needed, then back to the race. */
+    private fun finishLink() { if (batteryOk()) openRaceYah() else askBattery() }
 
     private fun syncNow() {
         syncState.text = "Syncing…"
@@ -102,10 +125,11 @@ class MainActivity : ComponentActivity() {
                 hcState.text = when {
                     !g.containsAll(Syncer.REQUIRED) -> "Health Connect access not allowed yet"
                     g.contains(Syncer.BACKGROUND) -> "✓ Health Connect allowed, syncing in the background every hour"
-                    else -> "✓ Health Connect allowed. Background access is off, so it syncs whenever you open this app."
+                    else -> "✓ Health Connect allowed. Background access is OFF, so it only syncs when you open the app. Tap Allow access and turn it on."
                 }
             }
         }
+        batteryState.text = if (batteryOk()) "✓ Allowed to run in the background" else "Your phone may stop syncing to save battery"
         val p = Syncer.prefs(this)
         val last = p.getLong("lastSync", 0L)
         val status = p.getString("status", null)
@@ -159,8 +183,10 @@ class MainActivity : ComponentActivity() {
         })
         hcState = note("", 16f, 1f)
         col.addView(step("2", "Allow Health Connect", hcState, "Allow access") { allowHealthConnect() })
+        batteryState = note("", 16f, 1f)
+        col.addView(step("3", "Keep syncing when closed", batteryState, "Allow background") { askBattery() })
         syncState = note("", 16f, 1f)
-        col.addView(step("3", "Sync", syncState, "Sync now") { syncNow() })
+        col.addView(step("4", "Sync", syncState, "Sync now") { syncNow() })
 
         col.addView(button("Back to Race Yah", Color.WHITE, blue) { openRaceYah() }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(18) })
         col.addView(note("Privacy: Race Yah reads exercise sessions, distance, steps and elevation from Health Connect, only to score your races. It sends them to your Race Yah account and nowhere else, and never writes to Health Connect. Unlink by clearing this app's data.", 13f, 0.75f))

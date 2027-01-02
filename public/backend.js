@@ -204,6 +204,8 @@ let hkBusy = false;
 const hkGet = () => { try { return JSON.parse(localStorage.getItem(HK_KEY) || '{}'); } catch (_) { return {}; } };
 const hkSet = (v) => { try { localStorage.setItem(HK_KEY, JSON.stringify(v)); } catch (_) {} };
 const hkSay = (t) => { const e = $id('phoneState'); if (e) e.textContent = t; };
+// Signed out: this phone must stop sending workouts to the old account.
+function hkStop() { if (HK) HK.background({ token: '' }).catch(() => {}); }
 async function hkSync(manual) {
   if (!HK || !uid || hkBusy) return;
   let st = hkGet();
@@ -228,6 +230,8 @@ async function hkSync(manual) {
     if (!res.ok) { hkSay('Sync failed (' + res.status + '). It will try again next time you open Race Yah.'); return; }
     const out = await res.json();
     st.last = now; hkSet(st); setSync(now);
+    // From here the app keeps syncing by itself while it's closed (HealthSync in RaceYahHealth.swift).
+    HK.background({ token: st.token }).catch(() => {});
     if (manual) A.toast('Synced: ' + (out.added || 0) + ' new workout' + (out.added === 1 ? '' : 's'));
   } catch (e) {
     hkSay('Apple Health sync failed: ' + friendly(e));
@@ -249,7 +253,7 @@ function watchPhone() {
   if (NATIVE) {
     $id('phoneGet').hidden = true;
     card.querySelector('b').textContent = 'Apple Health sync';
-    hkSay('Workouts from your Apple Watch, Garmin, Strava and other apps that save to Apple Health come in each time you open Race Yah.');
+    hkSay('Workouts from your Apple Watch, Garmin, Strava and other apps that save to Apple Health come in by themselves through the day, and each time you open Race Yah.');
     $id('phoneLink').textContent = 'Sync now';
     $id('phoneLink').onclick = () => hkSync(true);
     hkSync(false);
@@ -262,7 +266,8 @@ function watchPhone() {
     if (!ph || !ph.lastSync || linking) return;
     const mins = Math.round((Date.now() - ph.lastSync.toMillis()) / 60000);
     const ago = mins < 2 ? 'just now' : mins < 90 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago';
-    $id('phoneState').textContent = '\u2713 Phone linked. Last sync ' + ago + ' \u00b7 ' + (ph.added || 0) + ' workouts sent so far.';
+    $id('phoneState').textContent = '\u2713 Phone linked. Last sync ' + ago + ' \u00b7 ' + (ph.added || 0) + ' workouts sent so far.'
+      + (ph.background === false ? ' Background sync is OFF, so it only syncs when you open the app. Tap Link this phone and allow background access.' : '');
   }, () => {}));
   if (location.hash === '#link-device') linkPhone();
 }
@@ -389,6 +394,7 @@ A.backend = {
     try {
       await call('deleteAccount', {});
       try { localStorage.removeItem(RACE_KEY); localStorage.removeItem(HK_KEY); } catch (_) {}
+      hkStop();
       if (NATIVE) FA.signOut().catch(() => {});
       await signOut(auth).catch(() => {});
       A.toast('Your account and workouts are deleted.');
@@ -508,7 +514,7 @@ A.backend = {
     } catch (e) { A.toast('Could not create the race: ' + friendly(e)); }
   },
 
-  signOut() { try { localStorage.removeItem(RACE_KEY); } catch (_) {} if (NATIVE) FA.signOut().catch(() => {}); signOut(auth); },
+  signOut() { try { localStorage.removeItem(RACE_KEY); } catch (_) {} hkStop(); if (NATIVE) FA.signOut().catch(() => {}); signOut(auth); },
 };
 
 $('raceSel').addEventListener('change', (e) => watchRace(e.target.value));

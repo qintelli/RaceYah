@@ -9,7 +9,7 @@ name: iPhone app (Race Yah)
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
     paths: ['public/**', 'ios/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/ios.yml']
   workflow_dispatch:
 
@@ -54,7 +54,7 @@ jobs:
           sed -i '' "s/REVERSED_CLIENT_ID_PLACEHOLDER/$R/" ios/App/App/Info.plist
 
       - name: Compile check (no signing)
-        if: env.ASC_KEY_P8 == '' || env.TEAM == '' || env.NO_FIREBASE == '1'
+        if: env.ASC_KEY_P8 == '' || env.TEAM == '' || env.NO_FIREBASE == '1' || !(github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -93,7 +93,7 @@ jobs:
           PY
           [ $ok = 1 ]
       - name: Archive, sign and upload to TestFlight
-        if: env.ASC_KEY_P8 != '' && env.TEAM != '' && env.NO_FIREBASE != '1'
+        if: env.ASC_KEY_P8 != '' && env.TEAM != '' && env.NO_FIREBASE != '1' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         run: |
           KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           printf '%s' "$ASC_KEY_P8" > "$KEY"

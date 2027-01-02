@@ -112,7 +112,7 @@ Open http://localhost:5000. Without a Firebase config the page runs in demo mode
 
 ## Not live yet
 
-- **Garmin:** needs approval for the Garmin Connect Developer Program, then an OAuth link flow that writes `garminLinks/{garminUserId}`. The webhook in `functions/index.js` already maps activities to workouts; set `GARMIN_WEBHOOK_SECRET` in `functions/.env`.
+- **Garmin:** until then Garmin workouts arrive through Health Connect and Apple Health. A direct link needs approval for the Garmin Connect Developer Program (new applications reopened October 2026), then an OAuth link flow that writes `garminLinks/{garminUserId}`. The webhook in `functions/index.js` already maps activities to workouts; set `GARMIN_WEBHOOK_SECRET` in `functions/.env`.
 - **Apple Health and Samsung Health / Health Connect:** need native iOS and Android apps (Capacitor or React Native wrapping this page works).
 - **Strava:** its API terms only allow an athlete's data to be shown to that athlete, so it can never feed shared leaderboards.
 - **Global leaderboard:** sample data. Needs a public opt-in and a periodic aggregation function.

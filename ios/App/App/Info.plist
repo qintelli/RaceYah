@@ -43,6 +43,14 @@
 	<string>Race Yah reads your workouts, distance, climb and daily steps from Apple Health so they count in your races without any uploading.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Race Yah does not write to Apple Health.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>app.raceyah.sync</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleURLTypes</key>

@@ -142,7 +142,8 @@ object Syncer {
             })
         }
 
-        val body = JSONObject().put("workouts", workouts).put("days", days).toString()
+        val body = JSONObject().put("workouts", workouts).put("days", days)
+            .put("background", granted.contains(BACKGROUND)).toString()
         val (code, text) = withContext(Dispatchers.IO) { post(token, body) }
         if (code == 401) {
             p.edit().remove("token").apply()

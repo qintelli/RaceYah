@@ -209,7 +209,7 @@ body[data-scr=banter] #subBar,body[data-scr=challenges] #subBar,body[data-scr=ru
   <p class="tag" id="cTag"></p>
   <div class="stats" id="stats"></div>
   <div class="rchips" id="rChips"></div>
-  <div class="rtabs" id="rTabs"><button type="button" data-rt="over" aria-pressed="true">Overview</button><button type="button" data-rt="lb" aria-pressed="false">Leaderboard</button><button type="button" data-rt="up" aria-pressed="false">Updates</button></div>
+  <div class="rtabs" id="rTabs"><button type="button" data-rt="lb" aria-pressed="true">Leaderboard</button><button type="button" data-rt="over" aria-pressed="false">Overview</button><button type="button" data-rt="up" aria-pressed="false">Updates</button></div>
  </div></div>
  <div class="w rbody">
   <div id="rOver"></div>
@@ -1330,8 +1330,8 @@ function obRender(){const b=$('obBody'),d=OB.draft,c=ch();let h='';
   <div class="stack"><button class="btn" data-act="terms" type="button">I agree</button>${OB.gate?'<button type="button" class="sso line" data-act="decline">Not now, sign me out</button>':''}</div>`;
  else if(OB.step==='watch'){const P=platform(),ok=RY.sync&&RY.sync.state==='ok';
   h=`${OB.edit?'<div class="obtop"><button type="button" data-go="" aria-label="Close">‹</button></div>':top('terms')}<h2>Set up sync</h2><p>Race Yah scores the workouts your watch already records. Set this up once and every run, ride and walk comes in by itself.</p>
-  <div class="syncsteps">${P==='ios-app'?`<ol><li>Tap <b>Connect Apple Health</b>.</li><li>Allow Workouts, Distance and Steps.</li><li>Garmin, Strava and others: turn on their Apple Health sharing in their own app.</li></ol>`
-   :P==='android-app'?`<ol><li>Tap <b>Connect</b>. The sync screen opens.</li><li>Allow Health Connect access for workouts and steps.</li><li>Garmin, Samsung Health, Strava and others: turn on Health Connect in their own app.</li><li>Come back here and tap Next.</li></ol>`
+  <div class="syncsteps">${P==='ios-app'?`<ol><li>Tap <b>Connect Apple Health</b>.</li><li>Allow Workouts, Distance and Steps.</li><li>Garmin: in Garmin Connect, open More, Settings, Connected Apps and turn on Apple Health.</li><li>Strava and others: turn on Apple Health in their own app.</li></ol>`
+   :P==='android-app'?`<ol><li>Tap <b>Connect</b>. The sync screen opens.</li><li>Allow everything Health Connect asks for, including <b>background access</b>, and let Race Yah run in the background. That is what keeps it syncing while it\u2019s closed.</li><li>Garmin: in Garmin Connect, open More, Settings, Connected Apps and turn on Health Connect (Android 14 or newer).</li><li>Samsung Health, Strava and others: turn on Health Connect in their own app.</li><li>Come back here and tap Next.</li></ol>`
    :P==='android-web'?`<ol><li>Install the Race Yah app for Android.</li><li>Open it and sign in. This step comes up again there.</li></ol>`
    :`<p>Automatic sync needs the Race Yah app on your phone. The iPhone app is coming to the App Store; on Android, install the app from raceyah.web.app on the phone.</p>`}</div>
   ${ok?'<p class="syncok">✓ Sync is working</p>':''}
@@ -1428,11 +1428,11 @@ function homeUpd(){if(!$('hBanner'))return;const fn=(st.user?.name||'').trim().s
  <a class="btn" href="#challenges">Find a challenge</a>`;
  const R=RY.noRace?[]:myRaces();$('hActive').innerHTML=R.map(raceCard).join('')+NEWCARD;$('rList').innerHTML=R.map(raceCard).join('')+NEWCARD}
 RY.homeUpd=()=>{try{homeUpd()}catch(e){console.error(e)}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(!b)return;const id=b.dataset.race;if(RY.live&&RY.switchRace)RY.switchRace(id);document.body.dataset.rt='over';rtSet('over');location.hash='race'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(!b)return;const id=b.dataset.race;if(RY.live&&RY.switchRace)RY.switchRace(id);rtSet('lb');location.hash='race'});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rset]');if(!b)return;if(RY.live&&RY.switchRace)RY.switchRace(b.dataset.rset);go('rules')});
 function rtSet(t){document.body.dataset.rt=t;document.querySelectorAll('#rTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rt===t))}
 $('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rt==='up'){go('banter');return}rtSet(b.dataset.rt);if(b.dataset.rt==='over'){draw();mapShown()}});
-rtSet('over');
+rtSet('lb');
 function raceOver(){const c=ch();if(!c||!$('rOver'))return;const u=unit(c),t=totals(c),me=t[0],R=rules(c),open=OPEN(c),pct=open?0:Math.min(100,me.v/c.target*100);
  $('rOver').innerHTML=(open?`<div class="pcard"><div class="prow"><b>My total</b><span>${fv(c,me.v)} ${u}</span></div></div>`:`<div class="pcard"><div class="prow"><b>My progress</b><span>${fv(c,me.v)} ${u} / ${fmt(c.target)} ${u}</span></div><div class="pbar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ppct">${pct.toFixed(0)}%</div></div>`)+
  `<div class="tri"><div>${SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.5 5.5"/>')}<b>${t.length}</b><span>Participants</span></div><div>${SV('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>')}<b>${R.format==='battle'?'Battle':'Journey'}</b><span>Format</span></div><div>${SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${hasEnd(c)||open?daysLeft(c):'None'}</b><span>${hasEnd(c)||open?'Days left':'End date'}</span></div></div>
@@ -1454,8 +1454,8 @@ function openAdd(){$('addBox').hidden=false;$('addAct').hidden=true;setTimeout((
 $('addAct').addEventListener('click',openAdd);
 
 // ---------- Banter: the race's group chat, with badge changes dropped in ----------
-$('dHero').addEventListener('click',e=>{if(e.target.closest('a,button'))return;go('race')});
-$('grpName').classList.add('tap');$('grpName').setAttribute('role','link');$('grpName').addEventListener('click',()=>go('race'));
+$('dHero').addEventListener('click',e=>{if(e.target.closest('a,button'))return;rtSet('lb');go('race')});
+$('grpName').classList.add('tap');$('grpName').setAttribute('role','link');$('grpName').addEventListener('click',()=>{rtSet('lb');go('race')});
 const BQ=['Catch me if you can 🏃','Big one planned this weekend','Is that all you’ve got?','Legs are cooked 🥵','Coming for that badge 👑','Sofa’s winning today'];
 function btKey(){return'ry_bt_seen_'+(RY.live?RY.live.raceId:'demo')}
 function btMuted(){try{return JSON.parse(localStorage.getItem('ry_bt_mute')||'[]')}catch(_){return[]}}
