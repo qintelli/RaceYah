@@ -29,14 +29,14 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
     const url = new URL((await fns.garminStart.run({ auth: { uid }, data: {} })).url), state = url.searchParams.get('state');
     return { url, state };
   };
-  await db.doc('users/u1').set({ name: 'Bob <b>' });
+  await db.doc('users/gar1').set({ name: 'Bob <b>' });
 
   // Not signed in, expired and unknown links
   await assert.rejects(async () => fns.garminStart.run({ data: {} }));
   assert.strictEqual((await real(base + 'garminCallback?state=nope&code=x')).status, 400);
 
   // Link: GET only asks, POST links, and a second POST can't reuse it
-  const { url, state } = await link('u1');
+  const { url, state } = await link('gar1');
   assert.strictEqual(url.origin + url.pathname, 'https://connect.garmin.com/oauth2Confirm');
   const ask = await real(base + `garminCallback?state=${state}&code=abc`), askText = await ask.text();
   assert.ok(askText.includes('Connect Garmin?') && askText.includes('Bob &#60;b&#62;') && !askText.includes('<b>'));
@@ -45,11 +45,11 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const tok = calls.find((c) => c.u.endsWith('/token')).body;
   assert.strictEqual(crypto.createHash('sha256').update(tok.get('code_verifier')).digest('base64url'), url.searchParams.get('code_challenge'));
   assert.strictEqual((await post({ state, code: 'abc' })).status, 400);
-  assert.strictEqual((await db.doc('garminLinks/garmin-user-1').get()).data().uid, 'u1');
+  assert.strictEqual((await db.doc('garminLinks/garmin-user-1').get()).data().uid, 'gar1');
 
   // The phone's copy of a run is replaced by Garmin's, and does not come back
   const t = Math.floor(Date.now() / 1000) - 7200;
-  await db.doc('syncTokens/' + sha('phone-token-phone-token')).set({ uid: 'u1', label: 'x' });
+  await db.doc('syncTokens/' + sha('phone-token-phone-token')).set({ uid: 'gar1', label: 'x' });
   const phone = (b) => real(base + 'ingestWorkouts', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer phone-token-phone-token' }, body: JSON.stringify(b) }).then((r) => r.json());
   const hc = { id: 'hc1', sport: 'run', km: 10.1, min: 60, startAt: t * 1000 + 20e3, source: 'Garmin' };
   const other = { id: 'hc2', sport: 'walk', km: 3, min: 30, startAt: (t - 20000) * 1000, source: 'Samsung Health' };
@@ -58,14 +58,14 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   assert.strictEqual((await push({ activities: [run, { ...run, summaryId: 's2', activityType: 'E_BIKE_FITNESS' }, { ...run, userId: 'stranger-id' }] })).added, 1);
   assert.strictEqual((await push({ activities: [run] })).added, 0);
   assert.strictEqual((await phone({ workouts: [hc, other] })).added, 0);
-  let ws = await workouts('u1');
+  let ws = await workouts('gar1');
   assert.deepStrictEqual(ws.map((w) => w.source).sort(), ['Garmin', 'Samsung Health']);
   const g = ws.find((w) => w.source === 'Garmin');
   assert.ok(g.id === 'garmin_s1' && g.sport === 'run' && g.km === 10 && g.up === 210 && g.min === 60);
 
   // Steps: one total a day, the higher of phone and Garmin
   const day = new Date(Date.now() - 864e5).toISOString().slice(0, 10), startAt = Date.now() - 864e5;
-  const steps = async () => (await workouts('u1')).filter((w) => w.sport === 'steps').map((w) => w.steps);
+  const steps = async () => (await workouts('gar1')).filter((w) => w.sport === 'steps').map((w) => w.steps);
   await phone({ days: [{ day, startAt, steps: 5000 }] });
   await push({ dailies: [{ userId: 'garmin-user-1', calendarDate: day, startTimeInSeconds: startAt / 1000, steps: 8000 }] });
   assert.deepStrictEqual(await steps(), [8000]);
@@ -74,21 +74,21 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
   // Permissions, then disconnecting from both sides
   await push({ userPermissionsChange: [{ userId: 'garmin-user-1', permissions: ['HEALTH_EXPORT'] }] });
-  assert.strictEqual((await db.doc('users/u1/private/sync').get()).data().garmin.activity, false);
-  await fns.garminDisconnect.run({ auth: { uid: 'u1' }, data: {} });
+  assert.strictEqual((await db.doc('users/gar1/private/sync').get()).data().garmin.activity, false);
+  await fns.garminDisconnect.run({ auth: { uid: 'gar1' }, data: {} });
   assert.ok(calls.some((c) => c.method === 'DELETE' && c.u.endsWith('/registration')));
-  const gone = async () => { for (const p of ['garminLinks/garmin-user-1', 'garminTokens/u1']) assert.ok(!(await db.doc(p).get()).exists); assert.ok(!(await db.doc('users/u1/private/sync').get()).data().garmin); };
+  const gone = async () => { for (const p of ['garminLinks/garmin-user-1', 'garminTokens/gar1']) assert.ok(!(await db.doc(p).get()).exists); assert.ok(!(await db.doc('users/gar1/private/sync').get()).data().garmin); };
   await gone();
   assert.strictEqual((await push({ activities: [{ ...run, summaryId: 's3', startTimeInSeconds: t - 50000 }] })).added, 0);
-  await post({ state: (await link('u1')).state, code: 'x' });
+  await post({ state: (await link('gar1')).state, code: 'x' });
   await push({ deregistrations: [{ userId: 'garmin-user-1' }] });
   await gone();
 
   // The same Garmin account linked by someone else moves over
-  await post({ state: (await link('u1')).state, code: 'x' });
-  await post({ state: (await link('u2')).state, code: 'x' });
-  assert.strictEqual((await db.doc('garminLinks/garmin-user-1').get()).data().uid, 'u2');
-  assert.ok(!(await db.doc('garminTokens/u1').get()).exists);
+  await post({ state: (await link('gar1')).state, code: 'x' });
+  await post({ state: (await link('gar2')).state, code: 'x' });
+  assert.strictEqual((await db.doc('garminLinks/garmin-user-1').get()).data().uid, 'gar2');
+  assert.ok(!(await db.doc('garminTokens/gar1').get()).exists);
   console.log('Garmin: all checks passed');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
