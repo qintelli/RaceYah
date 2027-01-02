@@ -65,7 +65,7 @@ function rebuild() {
     A.MATES.push({
       id: idOf(p.uid), uid: p.uid, n: p.name || 'Racer', col: p.col || '#888', photo: p.photo || '', mix: [],
       w: entries.filter((e) => e.uid === p.uid && e.startAt).map((e) => ({
-        sport: e.sport, km: e.km, steps: e.steps, up: e.up, dn: e.dn, min: e.min, manual: e.manual, src: e.source, ago: daysAgo(e.startAt),
+        sport: e.sport, km: e.km, steps: e.steps, up: e.up, dn: e.dn, min: e.min, manual: e.manual, src: e.source, device: e.device, ago: daysAgo(e.startAt),
       })),
     });
   }
@@ -351,7 +351,7 @@ async function afterSignIn(opts = {}) {
   unsubUser.push(onSnapshot(
     query(collection(db, 'workouts'), where('uid', '==', uid), orderBy('startAt', 'desc'), limit(40)),
     (s) => {
-      recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source, ago: w.startAt ? daysAgo(w.startAt) : 0, at: w.startAt ? w.startAt.toMillis() : 0 }; });
+      recent = s.docs.map((d) => { const w = d.data(); return { sport: w.sport, km: w.km, steps: w.steps, up: w.up, dn: w.dn, min: w.min, manual: w.manual, src: w.source, device: w.device, ago: w.startAt ? daysAgo(w.startAt) : 0, at: w.startAt ? w.startAt.toMillis() : 0 }; });
       A.recent = recent;
       if (A.live) { A.live.recent = recent; A.all3(); } else A.homeUpd && A.homeUpd();
     },

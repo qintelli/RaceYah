@@ -54,14 +54,14 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const hc = { id: 'hc1', sport: 'run', km: 10.1, min: 60, startAt: t * 1000 + 20e3, source: 'Garmin' };
   const other = { id: 'hc2', sport: 'walk', km: 3, min: 30, startAt: (t - 20000) * 1000, source: 'Samsung Health' };
   assert.strictEqual((await phone({ workouts: [hc, other] })).added, 2);
-  const run = { userId: 'garmin-user-1', summaryId: 's1', activityType: 'TRAIL_RUNNING', startTimeInSeconds: t, durationInSeconds: 3600, distanceInMeters: 10000, steps: 9000, totalElevationGainInMeters: 210.4, totalElevationLossInMeters: 190 };
+  const run = { userId: 'garmin-user-1', summaryId: 's1', deviceName: 'Garmin Forerunner 265', activityType: 'TRAIL_RUNNING', startTimeInSeconds: t, durationInSeconds: 3600, distanceInMeters: 10000, steps: 9000, totalElevationGainInMeters: 210.4, totalElevationLossInMeters: 190 };
   assert.strictEqual((await push({ activities: [run, { ...run, summaryId: 's2', activityType: 'E_BIKE_FITNESS' }, { ...run, userId: 'stranger-id' }] })).added, 1);
   assert.strictEqual((await push({ activities: [run] })).added, 0);
   assert.strictEqual((await phone({ workouts: [hc, other] })).added, 0);
   let ws = await workouts('gar1');
   assert.deepStrictEqual(ws.map((w) => w.source).sort(), ['Garmin', 'Samsung Health']);
   const g = ws.find((w) => w.source === 'Garmin');
-  assert.ok(g.id === 'garmin_s1' && g.sport === 'run' && g.km === 10 && g.up === 210 && g.min === 60);
+  assert.ok(g.id === 'garmin_s1' && g.sport === 'run' && g.km === 10 && g.up === 210 && g.device === 'Garmin Forerunner 265' && g.min === 60);
 
   // Steps: one total a day, the higher of phone and Garmin
   const day = new Date(Date.now() - 864e5).toISOString().slice(0, 10), startAt = Date.now() - 864e5;

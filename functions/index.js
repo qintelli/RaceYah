@@ -37,6 +37,7 @@ function entryFrom(uid, w, race) {
   const e = {
     uid, sport: w.sport, km: +w.km || 0, steps: +w.steps || 0, up: +w.up || 0, dn: +w.dn || 0,
     min: +w.min || 0, manual: !!w.manual, source: w.source || 'Manual', startAt: w.startAt,
+    ...(w.device ? { device: w.device } : {}), // Garmin asks for its device model wherever its data shows
   };
   e.credit = S.score(e, race.challenge, race.rules);
   return e;

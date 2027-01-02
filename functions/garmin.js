@@ -36,6 +36,7 @@ function workoutFrom(a, now = Date.now()) {
     sport, km: num(a.distanceInMeters / 1000, 400), steps: Math.round(num(a.steps, 150000)),
     up: Math.round(num(a.totalElevationGainInMeters, 10000)), dn: Math.round(num(a.totalElevationLossInMeters, 10000)),
     min: Math.round(num(a.durationInSeconds / 60, 1440)), at: t, manual: a.manual === true,
+    device: String(a.deviceName || '').replace(/[^\w .+()/-]/g, '').trim().slice(0, 40),
   };
   return w.km || w.up || w.steps ? w : null;
 }

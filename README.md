@@ -112,7 +112,7 @@ Open http://localhost:5000. Without a Firebase config the page runs in demo mode
 
 ## Not live yet
 
-- **Garmin:** approved for the Garmin Connect Developer Program (Starter access, push only). `functions/garmin.js` holds the OAuth 2.0 PKCE link, the webhook and disconnect. Keys: GitHub Actions secrets `GARMIN_CLIENT_ID` and `GARMIN_CLIENT_SECRET`, written to `functions/.env` at deploy. In the Garmin portal set the redirect URL to `https://africa-south1-raceyah.cloudfunctions.net/garminCallback` and the activities, dailies, deregistrations and user permission endpoints to `https://africa-south1-raceyah.cloudfunctions.net/garminWebhook` (push).
+- **Garmin:** `functions/garmin.js` holds the OAuth 2.0 PKCE link, the webhook and disconnect. Keys: GitHub Actions secrets `GARMIN_CLIENT_ID` and `GARMIN_CLIENT_SECRET`, written to `functions/.env` at deploy. In the Garmin portal set the redirect URL to `https://africa-south1-raceyah.cloudfunctions.net/garminCallback` and the activities, dailies, deregistrations and user permission endpoints to `https://africa-south1-raceyah.cloudfunctions.net/garminWebhook` (push).
 - **Apple Health and Samsung Health / Health Connect:** need native iOS and Android apps (Capacitor or React Native wrapping this page works).
 - **Strava:** its API terms only allow an athlete's data to be shown to that athlete, so it can never feed shared leaderboards.
 - **Global leaderboard:** sample data. Needs a public opt-in and a periodic aggregation function.
